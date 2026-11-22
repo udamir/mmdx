@@ -12,14 +12,15 @@ import { createConnection, isLine, NOOP, reconnect, type LineKind } from './lib.
 import type { ConnScope, ConnState } from './state.js';
 
 /**
- * Where a connector from `side` (at the middle) back to its own box ends: the magnet nearest the pointer, moved off the
- * start when it would be the start itself (a loop needs two ends apart).
+ * Where a connector from `side` (at the middle) back to its own box ends: the magnet nearest the pointer, or on the
+ * start's own side the outer magnet on the pointer's half (a loop needs its two ends well apart to be seen).
  */
 function loopEnd(box: CenterBox, side: Side, cur: Point, free: boolean): { side: Side; at: number } {
   const pr = projectToBox(box, cur, free);
-  if (pr.side !== side || Math.abs(pr.at - 0.5) > 0.1) return pr;
+  if (pr.side !== side || Math.abs(pr.at - 0.5) > 0.3) return pr;
   const along = side === 't' || side === 'b' ? cur.x - box.x : cur.y - box.y;
-  return { side, at: along < 0 ? MAGNETS[0]! : MAGNETS[MAGNETS.length - 1]! };
+  const at = along < 0 ? MAGNETS[0]! : MAGNETS[MAGNETS.length - 1]!;
+  return { side, at: Math.round(at * 1000) / 1000 };
 }
 
 /** Drag from a connection dot to another item, or back onto its own (a connector to itself; prototype `newDrag`). */
