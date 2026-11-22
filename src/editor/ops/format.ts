@@ -4,6 +4,7 @@
 // on the whole text when the range is empty; spaces at the range's ends stay outside the marks (`** a**` is not bold).
 
 import { loadedMediaKit } from '../../core/media/kit.js';
+import { linkSpans, type LinkSpan } from '../../core/text/links.js';
 
 export type TextFormat = 'b' | 'i' | 'u' | 's';
 
@@ -199,4 +200,46 @@ export function toggleFormat(v: string, a0: number, b0: number, f: TextFormat): 
     return { text: before + w.slice(p, q) + after, a: x + d, b: y + d };
   }
   return { text: w, a: x, b: y };
+}
+
+// ---- links ------------------------------------------------------------------------------------------------------
+// A link on a range is written as the `<a href='…'>…</a>` Mermaid draws as a link in any label (a markdown string's
+// `[text](url)` it shows as written); core/text/rich.ts reads both forms. The target goes in single quotes, so the
+// label's double quotes need no `#quot;`.
+
+/** The link the range is in (a caret, or words of one link's text), else null. */
+function linkOf(v: string, a: number, b: number): LinkSpan | null {
+  return linkSpans(v).find((s) => a >= s.textStart && b <= s.textEnd && (a < b || (a > s.textStart && a < s.textEnd))) ?? null;
+}
+
+/** The target of the link at the range (as written), else null. */
+export function linkAt(v: string, a: number, b: number): string | null {
+  const [x, y] = a === b ? [a, b] : words(v, a, b);
+  return linkOf(v, x, y)?.href ?? null;
+}
+
+/** A target as an `<a>` writes it: in single quotes, and no character that would end the tag or the label. */
+const quoteHref = (href: string): string => href.trim().replace(/['"<>\s]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+
+/**
+ * Links the range to `href`, or takes its links off (null): the new text and the range of the linked words in it. A
+ * caret or words inside one link change that link (its target, or its marks come off); else the links the range
+ * touches lose their marks and the words (the whole text when the range is empty) go in a new `<a>`.
+ */
+export function setLink(v: string, a0: number, b0: number, href: string | null): { text: string; a: number; b: number } {
+  const at = linkOf(v, ...(a0 === b0 ? [a0, b0] as const : words(v, a0, b0)));
+  if (at) {
+    const text = v.slice(at.textStart, at.textEnd);
+    const [o, c] = href === null ? ['', ''] : at.form === 'md' ? ['[', `](${quoteHref(href)})`] : [`<a href='${quoteHref(href)}'>`, '</a>'];
+    return { text: v.slice(0, at.start) + o + text + c + v.slice(at.end), a: at.start + o.length, b: at.start + o.length + text.length };
+  }
+  const [a, b] = words(v, a0, b0);
+  // the marks of the links the words touch come off first
+  const touched = linkSpans(v).filter((s) => s.start < b && s.end > a);
+  const marks = touched.flatMap((s): [number, number][] => [[s.start, s.textStart], [s.textEnd, s.end]]);
+  const t = cut(v, marks);
+  const x = t.map(a), y = t.map(b);
+  if (href === null) return { text: t.text, a: x, b: y };
+  const o = `<a href='${quoteHref(href)}'>`;
+  return { text: t.text.slice(0, x) + o + t.text.slice(x, y) + '</a>' + t.text.slice(y), a: x + o.length, b: y + o.length };
 }

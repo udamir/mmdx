@@ -18,6 +18,8 @@ import type { IconResolver } from '../../text/rich.js';
 import type { FontSpec } from '../../text/measure.js';
 import type { CenterBox, Point, Rect } from '../../types.js';
 import { cachedLayout, metaNum, metaPoints, byLine, countBy, Defs, edgePath, firstLine, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, outerBox, pickStyle, presetOf, stackedShapeNodes, textBlock, urlRef, withLink } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
+import type { SafeUrl } from '../../validate.js';
 import { type RenderEnv, type SubResult, type MediaSource } from '../../render/types.js';
 import type { BoxGeom, EdgeGeom, FlowGeometry, Port } from '../../render/types.js';
 import { onOutline } from '../../shapes/outline.js';
@@ -242,7 +244,9 @@ function flowRun(model: FlowchartModel, env: RenderEnv): FlowRun {
   const { kit, given } = mediaKitOnce();
   /** A label needs runs: a markdown string, or a token of a registered pack or Font Awesome (the registry decides). */
   const needsRuns = (label: string, md: boolean | undefined): boolean =>
-    !!md || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+    !!md || hasLinkMarkup(label) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+  // links in labels go through the link policy, as an item's link does
+  const links = (url: string): SafeUrl | null => itemLink(ctx, url);
   // label tokens of registered packs and Font Awesome become icon runs in the text's colour and size
   const icons = (k: MediaKit, color: string | undefined, size: number, line: number | null | undefined): IconResolver =>
     k.iconResolver(ctx, color, size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line });
@@ -250,7 +254,7 @@ function flowRun(model: FlowchartModel, env: RenderEnv): FlowRun {
     model, env, P: flowPresets(env.theme, env.meta), family: env.theme.font, wrapWidth: cfg.wrappingWidth ?? WRAP_WIDTH, kit, given,
     labelLines(label, md, fnt, color, line, maxW, mdW) {
       const k = needsRuns(label, md) ? kit() : null;
-      const runs = k ? k.labelRuns(label, { markdown: !!md, icons: icons(k, color, fnt.size, line), iconSize: fnt.size }) : null;
+      const runs = k ? k.labelRuns(label, { markdown: !!md, icons: icons(k, color, fnt.size, line), iconSize: fnt.size, links }) : null;
       if (!k || !runs) {
         const lines = maxW ? wrap(label, maxW, fnt, ctx.measure) : label.split('\n');
         return { lines, w: textBlockWidth(lines, fnt, ctx.measure) };

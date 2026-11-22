@@ -21,6 +21,7 @@ import { textBlockWidth } from '../../text/wrap.js';
 import type { CenterBox, Rect } from '../../types.js';
 import type { SafeUrl } from '../../validate.js';
 import { baseStyle, byLine, cachedLayout, countBy, crowFoot, edgePath, firstLine, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, metaPoints, outerBox, pickStyle, presetOf, stackedShapeNodes, textBlock, withLink } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult } from '../../render/types.js';
 import type { BoxGeom, EdgeGeom, ErGeometry, Port, RenderContext } from '../../render/types.js';
 import { dashAttrs } from '../../shapes/dash.js';
@@ -96,9 +97,9 @@ export function renderER(model: ErModel, env: RenderEnv): SubResult {
   /** A title's lines: an alias with markdown emphasis as runs (Mermaid draws ER aliases as markdown), else plain. */
   const titleOf = (text: string, markdown: boolean, size: number, weight: number | string | undefined, fam: string): Title => {
     const lines = text.split('\n');
-    if (!markdown || !/[*_]/.test(text)) return { lines };
+    if (!markdown || !(/[*_]/.test(text) || hasLinkMarkup(text, true))) return { lines };
     const k = kit();
-    const runs = k?.labelRuns(text, { markdown: true });
+    const runs = k?.labelRuns(text, { markdown: true, links: (url) => itemLink(ctx, url) });
     if (!k || !runs) return { lines };
     const r = k.wrapRuns(runs, 0, font(size, weight, fam), ctx.measure);
     return k.richLines(r) ? { lines: r.map(k.runsText), rich: r } : { lines };

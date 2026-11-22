@@ -1059,6 +1059,8 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 | `tb.saveLink` | Save link (Enter) |
 | `tb.removeLink` | Remove link |
 | `tb.linkLabel` | Link (opens in View mode) |
+| `tb.textLink` | Link the selected words |
+| `tb.textLinkLabel` | Link of the selected words (opens in View mode) |
 | `tb.opacity` | Opacity |
 | `tb.thickness` | Thickness |
 | `tb.corners` | Rounded corners |

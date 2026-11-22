@@ -115,8 +115,7 @@ export function itemGroup(
   });
 }
 
-/** Links render blue and underlined (prototype `LINK_COLOR`). */
-export const LINK_COLOR = '#2b5bd7';
+export { LINK_COLOR } from '../scene/serialize.js';
 
 /**
  * The item's link — through the host's resolver (`ctx.resolveUrl`) — if the link policy accepts it, else null (rejected

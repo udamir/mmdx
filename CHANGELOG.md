@@ -4,6 +4,10 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 
 ## Unreleased
 
+### Added
+
+- Links in label text: `<a href='…'>words</a>` in any label (drawn as a link by stock Mermaid too) and `[words](url)` in a markdown string are drawn underlined in the link colour and open in View mode, through the link policy. In the editor, while words of a label are selected, the toolbar's **Link** links them, changes their link or takes it off.
+
 ### Changed
 
 - A diagram without stored positions is arranged as stock Mermaid arranges it: flowcharts, state and ER diagrams are laid out with Mermaid's layout engine (dagre, from `dagre-d3-es`, bundled) and its spacing, with room for edge labels, and Mermaid's subgraph rules: a subgraph linked from outside is laid out with the nodes around it, one on its own runs in its `direction` or, without one, across its parent's. Node sizes stay mmdx's own. Files with stored positions keep them; diagrams with more than 500 links (which Mermaid does not draw) keep the faster layered layout. The core and viewer bundles grow by about 22 kB gzip.

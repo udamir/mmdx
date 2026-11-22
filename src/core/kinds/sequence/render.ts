@@ -30,6 +30,7 @@ import type { FontSpec } from '../../text/measure.js';
 import { textBlockWidth, wrap } from '../../text/wrap.js';
 import { fmt } from '../../scene/serialize.js';
 import { baseStyle, countBy, Defs, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, pickStyle, presetOf, shapeNodes, stackedShapeNodes, textBlock, urlRef, withLink } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult, type MediaSource } from '../../render/types.js';
 import { decorate, decorated, decoratedSize, decoration, lazyKit, type Decoration } from '../../render/decorate.js';
 import { assetBox, captionY, mediaAssetNodes, mediaLayout, type MediaBox } from '../../render/media-node.js';
@@ -292,8 +293,8 @@ function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
   const kit = lazyKit();
   const hasIcons = (s: string): boolean => s.includes(':') && [...s.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null);
   const textOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number): Txt => {
-    const k = hasIcons(text) ? kit() : null;
-    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size }) : null;
+    const k = hasIcons(text) || hasLinkMarkup(text) ? kit() : null;
+    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
     if (k && runs) {
       const r = k.wrapRuns(runs, maxW ?? 0, fnt, ctx.measure);
       const out: Txt = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure) };

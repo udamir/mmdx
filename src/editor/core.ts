@@ -83,6 +83,12 @@ export interface TextEditSession {
   formats(): TextFormats;
   /** Toggles a format on the selected words, or on the whole text when nothing is selected. */
   format(f: TextFormat): void;
+  /** The target of the link at the selection (as written), else null. */
+  linkAt(): string | null;
+  /** Links the selected words (the whole text when nothing is selected) to `href`, or takes their link off (null). */
+  link(href: string | null): void;
+  /** Keeps the text open while a popover has the focus (true); false gives the text its focus and selection back. */
+  hold(on: boolean): void;
 }
 
 /** A selected item; `foot` marks the mirrored copy of a participant at the bottom of a sequence diagram. */

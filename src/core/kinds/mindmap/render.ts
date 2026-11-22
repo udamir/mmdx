@@ -22,6 +22,7 @@ import { onOutline } from '../../shapes/outline.js';
 import { shapeDef } from '../../shapes/registry.js';
 import type { Point } from '../../types.js';
 import { baseStyle, countBy, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, pickStyle, presetOf, stackedShapeNodes, textBlock, withLink } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult } from '../../render/types.js';
 import { decorate, decoratedSize, decoration, lazyKit, type Decoration } from '../../render/decorate.js';
 import { assetBox, captionY, mediaAssetNodes, mediaLayout, mediaPort, type MediaBox } from '../../render/media-node.js';
@@ -94,7 +95,7 @@ export function renderMindmap(model: MindmapModel, env: RenderEnv): SubResult {
   const kit = lazyKit();
   // Mermaid reads every mindmap label as markdown: emphasis and icon tokens need runs, plain text does not
   const needsRuns = (label: string): boolean =>
-    /[*_]/.test(label) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+    /[*_]/.test(label) || hasLinkMarkup(label, true) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
 
   // folded subtrees and nodes hidden by layers (a hidden node hides its subtree)
   const hiddenNodes = new Set<string>(), folded = new Set<string>(), inFold = new Set<string>();
@@ -128,7 +129,7 @@ export function renderMindmap(model: MindmapModel, env: RenderEnv): SubResult {
     /** The label's lines at `maxW`: plain, or runs (markdown, icon tokens). */
     const labelAt = (label: string, color: string | undefined, maxW: number): { lines: string[]; w: number; rich?: TextRun[][] } => {
       const k = needsRuns(label) ? kit() : null;
-      const runs = k ? k.labelRuns(label, { markdown: true, icons: k.iconResolver(ctx, color, fs, { diagnostics: env.diagnostics, line }), iconSize: fs }) : null;
+      const runs = k ? k.labelRuns(label, { markdown: true, icons: k.iconResolver(ctx, color, fs, { diagnostics: env.diagnostics, line }), iconSize: fs, links: (url) => itemLink(ctx, url) }) : null;
       if (k && runs) {
         const r = k.wrapRuns(runs, maxW, fnt, ctx.measure);
         const out: { lines: string[]; w: number; rich?: TextRun[][] } = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure) };

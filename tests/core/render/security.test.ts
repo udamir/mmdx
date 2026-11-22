@@ -101,6 +101,22 @@ describe('XSS', () => {
     expect(ok).toContain('<a href="https://example.com/?a=1&amp;b=2" rel="noopener noreferrer">');
     expect(ok).toContain('data-link="https://example.com/?a=1&amp;b=2"');
   });
+
+  it('links in label text go through the link policy: an allowed one is an <a> around its words, a refused one plain text', () => {
+    const src = [
+      'flowchart LR',
+      `  A["see <a href='https://example.com/a?b=1&c=2'>the docs</a>"] --> B["\`[bad](javascript:alert(1)) <a href='//evil.example'>x</a>\`"]`,
+      '  B -- "<a href=\'data:text/html,1\'>edge</a>" --> C["\`**[md](https://example.com/md)**\`"]',
+    ].join('\n');
+    const { svg } = renderProd(src);
+    assertSafe(svg);
+    expect(svg).toContain('<a href="https://example.com/a?b=1&amp;c=2" rel="noopener noreferrer"><tspan text-decoration="underline" fill="#2b5bd7">the docs</tspan></a>');
+    expect(svg).toContain('<a href="https://example.com/md" rel="noopener noreferrer"><tspan font-weight="700" text-decoration="underline" fill="#2b5bd7">md</tspan></a>');
+    expect(svg).not.toMatch(/javascript|evil\.example|data:text/);
+    // the refused links' words are drawn as text, without their marks
+    expect(svg).toContain('bad x');
+    expect(svg).toContain('>edge<');
+  });
 });
 
 describe('ids', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatsAt, hasMarkup, toggleFormat, type TextFormat } from '../../src/editor/ops/format.js';
+import { formatsAt, hasMarkup, linkAt, setLink, toggleFormat, type TextFormat } from '../../src/editor/ops/format.js';
 import { parseInline } from '../../src/core/text/rich.js';
 // the editor code of the types with rich labels loads the media kit (the parser the formats are read with)
 import '../../src/core/shapes/extended.js';
@@ -86,5 +86,40 @@ describe('text formats in a markdown string', () => {
     expect(hasMarkup('plain')).toBe(false);
     expect(hasMarkup('a <u>b</u>')).toBe(true);
     expect(hasMarkup('**a**')).toBe(true);
+  });
+});
+
+/** Links (or unlinks: null) the part of `v` between `[` and `]` (a caret: `|`; none: the whole text); the result with its range bracketed. */
+const lnk = (v: string, href: string | null): string => {
+  const c = v.indexOf('|'), a = v.indexOf('['), b = v.indexOf(']');
+  const plain = v.replace(/[[\]|]/g, '');
+  const r = c >= 0 ? setLink(plain, c, c, href) : a < 0 ? setLink(plain, 0, 0, href) : setLink(plain, a, b - 1, href);
+  return r.text.slice(0, r.a) + '[' + r.text.slice(r.a, r.b) + ']' + r.text.slice(r.b);
+};
+
+describe('links on a range', () => {
+  it('wraps the selected words (or the whole text) in an <a>, its target in single quotes', () => {
+    expect(lnk('see [the docs ]now', 'https://a.io/x')).toBe("see <a href='https://a.io/x'>[the docs]</a> now");
+    expect(lnk('all of it', 'https://a.io')).toBe("<a href='https://a.io'>[all of it]</a>");
+    // quotes, angle brackets and spaces in the target cannot end the tag or the label
+    expect(lnk("[x]", "https://a.io/?q='a b'\"<>")).toBe("<a href='https://a.io/?q=%27a%20b%27%22%3C%3E'>[x]</a>");
+  });
+
+  it('a caret or words inside a link change that link; null takes its marks off', () => {
+    const v = "a <a href='https://old.io'>linked words</a> b";
+    expect(linkAt(v, 30, 30)).toBe('https://old.io');
+    expect(linkAt(v, 0, 1)).toBeNull();
+    expect(lnk("a <a href='https://old.io'>lin|ked words</a> b", 'https://new.io')).toBe("a <a href='https://new.io'>[linked words]</a> b");
+    expect(lnk("a <a href='https://old.io'>linked [words]</a> b", null)).toBe('a [linked words] b');
+    // a markdown link keeps its form
+    expect(setLink('x [ab](https://old.io) y', 4, 4, 'https://new.io')).toEqual({ text: 'x [ab](https://new.io) y', a: 3, b: 5 });
+    expect(setLink('x [ab](https://old.io) y', 3, 5, null)).toEqual({ text: 'x ab y', a: 2, b: 4 });
+  });
+
+  it('a range across links: their marks come off and the words get one new link', () => {
+    expect(lnk("[<a href='https://a.io'>a</a> b ]c", 'https://n.io')).toBe("<a href='https://n.io'>[a b]</a> c");
+    expect(lnk("[<a href='https://a.io'>a</a> b] c", null)).toBe('[a b] c');
+    // the label reads the link back
+    expect(parseInline(lnk('x [y]', 'https://n.io').replace(/[[\]]/g, ''), { links: (u) => u as never }).map((r) => [r.text, r.href])).toEqual([['x ', undefined], ['y', 'https://n.io']]);
   });
 });

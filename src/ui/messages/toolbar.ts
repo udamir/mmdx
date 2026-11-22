@@ -24,6 +24,7 @@ export const TOOLBAR_MESSAGES: Messages = {
   'tb.arrange.hdist': 'Distribute horizontally', 'tb.arrange.vdist': 'Distribute vertically', 'tb.arrange.need3': '{title} — select 3 or more items',
   'tb.moveLayer': 'Move to layer', 'tb.hidden': 'hidden', 'tb.newLayer': '+ New layer', 'tb.themeFont': 'Theme font', 'tb.themeFontNamed': 'Theme font ({name})',
   'tb.saveLink': 'Save link (Enter)', 'tb.removeLink': 'Remove link', 'tb.linkLabel': 'Link (opens in View mode)',
+  'tb.textLink': 'Link the selected words', 'tb.textLinkLabel': 'Link of the selected words (opens in View mode)',
   'tb.opacity': 'Opacity', 'tb.thickness': 'Thickness', 'tb.corners': 'Rounded corners', 'tb.arrowHead': 'Arrow head',
   'tb.start': 'Start', 'tb.end': 'End', 'tb.mermaidArrows': 'Use Mermaid arrows',
   'tb.codeArrow': 'Mermaid arrow', 'tb.codeArrowSolid': 'Solid', 'tb.codeArrowDotted': 'Dotted (reply)',

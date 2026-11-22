@@ -15,10 +15,11 @@ export interface LinkHost {
   emit(type: string, detail: unknown, cancelable?: boolean): boolean;
 }
 
-/** The link under a click: an `<a>` (the viewer's picture) or a `data-link` (the editor's), and the item it is on. */
+/** The link under a click: an `<a>` (the viewer's picture, a link in a label's text) or a `data-link` (the editor's), and the item it is on; a link in the text wins over its item's. */
 function linkAt(target: EventTarget | null): { el: Element; href: string | null; item: Element | null } | null {
   const t = target instanceof Element ? target : null;
-  const el = t?.closest('[data-link]') ?? t?.closest('a') ?? null;
+  const a = t?.closest('a') ?? null, d = t?.closest('[data-link]') ?? null;
+  const el = a && (!d || d.contains(a)) ? a : d ?? a;
   if (!el) return null;
   return { el, href: el.getAttribute('data-link') ?? el.getAttribute('href'), item: el.closest('[data-id]') };
 }

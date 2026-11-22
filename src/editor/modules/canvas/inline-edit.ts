@@ -5,10 +5,11 @@
 // label fields have the picker's button; the canvas shows none over the text). A label
 // that can be a markdown string is rich text (T06 §3.4): the toolbar's text format menu and ⌘/Ctrl+B, I, U and ⇧⌘/Ctrl+X
 // format the selected words, or the whole text when nothing is selected (ops/format.ts), and the label is written as a
-// markdown string once it has formatting.
+// markdown string once it has formatting. The toolbar's Link links the selected words (`<a href='…'>`), the text staying
+// open while its address field has the focus.
 import type { Sel, TextEditSession } from '../../core.js';
 import type { EditorModule } from '../../module.js';
-import { formatsAt, hasMarkup, toggleFormat, type TextFormat } from '../../ops/format.js';
+import { formatsAt, hasMarkup, linkAt, setLink, toggleFormat, type TextFormat } from '../../ops/format.js';
 import { labelSpec } from '../../ops/label.js';
 
 const INLINE_EDIT_CSS = /* css */ `
@@ -89,21 +90,50 @@ export const canvasInlineEditModule: EditorModule = {
         fit();
         changed();
       };
+      // the toolbar's link field takes the focus for a while: the text stays open, its selection kept for when it is back
+      let holding = false;
+      let held: [number, number] = [0, 0];
       const session: TextEditSession = {
         rich,
         // some words selected, not all of them (the editor opens with the whole text selected)
         partial: () => {
-          const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+          const [a, b] = holding ? held : [ta.selectionStart, ta.selectionEnd];
+          const v = ta.value;
           return v.slice(a, b).trim() !== '' && (v.slice(0, a).trim() !== '' || v.slice(b).trim() !== '');
         },
         formats: () => formatsAt(ta.value, ta.selectionStart, ta.selectionEnd),
         format,
+        linkAt: () => linkAt(ta.value, ...(holding ? held : [ta.selectionStart, ta.selectionEnd] as const)),
+        link: (href) => {
+          const [a, b] = holding ? held : [ta.selectionStart, ta.selectionEnd];
+          const r = setLink(ta.value, a, b, href);
+          ta.setRangeText(r.text, 0, ta.value.length);
+          ta.setSelectionRange(r.a, r.b);
+          held = [r.a, r.b];
+          fit();
+          changed();
+        },
+        hold: (on) => {
+          if (on) {
+            if (!holding) held = [ta.selectionStart, ta.selectionEnd];
+            holding = true;
+            return;
+          }
+          // after the popover gave the focus back to its button: then the text takes it
+          setTimeout(() => {
+            holding = false;
+            if (closed) return;
+            ta.focus();
+            ta.setSelectionRange(...held);
+            changed();
+          });
+        },
       };
       // the toolbar follows the selection: what it formats, and the controls that only style a whole label
       let shown = '';
       const changed = (): void => {
         const f = session.formats();
-        const key = `${session.partial()}|${f.b}${f.i}${f.u}${f.s}`;
+        const key = `${session.partial()}|${f.b}${f.i}${f.u}${f.s}|${session.linkAt() ?? ''}`;
         if (key === shown) return;
         shown = key;
         if (core.has('refreshToolbar')) core.run('refreshToolbar');
@@ -184,9 +214,9 @@ export const canvasInlineEditModule: EditorModule = {
           done(true);
         }
       });
-      // the emoji picker takes the focus for a while: the text stays open
+      // the emoji picker and the toolbar's link field take the focus for a while: the text stays open
       ta.addEventListener('blur', () => {
-        if (!picking) done(true);
+        if (!picking && !holding) done(true);
       });
       ta.addEventListener('pointerdown', (ev) => ev.stopPropagation());
       ta.focus();

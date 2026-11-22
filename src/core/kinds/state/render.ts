@@ -23,6 +23,7 @@ import type { CenterBox, Point, Rect } from '../../types.js';
 import { onOutline } from '../../shapes/outline.js';
 import { byShapeId, shapeDef } from '../../shapes/registry.js';
 import { baseStyle, countBy, Defs, edgePath, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, metaPoints, pickStyle, presetOf, stackedShapeNodes, textBlock, urlRef, withLink, boxGrid } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult } from '../../render/types.js';
 import { DECO_GAP, decorate, decoratedSize, decoration, lazyKit, type Decoration } from '../../render/decorate.js';
 import { assetBox, captionY, mediaAssetNodes, mediaLayout, mediaPort, type MediaBox } from '../../render/media-node.js';
@@ -99,11 +100,11 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
   // rich labels, icons and images draw through the media kit (a lazy chunk), asked for only when a label needs it
   const kit = lazyKit();
   const needsRuns = (label: string): boolean =>
-    /[*_]/.test(label) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+    /[*_]/.test(label) || hasLinkMarkup(label, true) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
   /** A text's lines: plain, or runs (markdown, icon tokens) when it needs them; wrapped at `maxW`. */
   const labelOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | null, maxW: number): Label => {
     const k = needsRuns(text) ? kit() : null;
-    const runs = k ? k.labelRuns(text, { markdown: true, icons: k.iconResolver(ctx, color, fnt.size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size }) : null;
+    const runs = k ? k.labelRuns(text, { markdown: true, icons: k.iconResolver(ctx, color, fnt.size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
     if (k && runs) {
       const r = k.wrapRuns(runs, maxW, fnt, ctx.measure);
       const out: Label = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure), h: 0 };
