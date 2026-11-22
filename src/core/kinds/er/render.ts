@@ -142,24 +142,34 @@ export function renderER(model: ErModel, env: RenderEnv): SubResult {
 
   // ---- auto layout: the compound layout with subgraphs, else the layered layout of the earlier renderer. A table
   // with a relationship to itself takes the room of its loop and label (beside it, or below it left to right).
+  // the relationships' label boxes too: the layout leaves room for them, as Mermaid's does
   const loopRoom = new Map<string, number>();
+  const relLabels = new Map<string, { w: number; h: number }>();
   for (const r of model.rels) {
-    if (r.from !== r.to || hidden.rel.has(r.id) || !ents.has(r.from)) continue;
+    if (hidden.rel.has(r.id) || !ents.has(r.from)) continue;
     const st = mergeStyle(ctx, E.rel, baseStyle(meta, 'rel'), presetOf(P.rel, relPreset(r, meta)), pickStyle(meta.rels?.[r.id] ?? EMPTY_META));
     const size = st.labelSize ?? 13, lines = r.label && !opts.hideLabels ? r.label.split('\n') : [];
     const lw = textBlockWidth(lines, font(size, 400, st.fontFamily || family), ctx.measure);
+    if (lines.length) relLabels.set(r.id, { w: lw, h: lines.length * size * 1.25 });
+    if (r.from !== r.to) continue;
     loopRoom.set(r.from, Math.max(loopRoom.get(r.from) ?? 0, 62 + (across(model.direction) ? (lines.length ? lines.length * size * 1.25 + 4 : 0) : lw + 4)));
   }
   const layoutSize = (x: Ent): { w: number; h: number } => {
     const room = loopRoom.get(x.e.id) ?? 0;
     return across(model.direction) ? { w: x.w, h: x.h + 2 * room } : { w: x.w + 2 * room, h: x.h };
   };
-  const CR = model.groups.size ? erCompoundLayout(model, ctx, ents, groups, layoutSize) : null;
+  const CR = model.groups.size ? erCompoundLayout(model, ctx, ents, groups, layoutSize, relLabels) : null;
   const missing = [...ents.values()].filter((x) => Number.isNaN(x.x) || Number.isNaN(x.y));
   if (!CR && missing.length) {
     const ln: LayoutNode[] = missing.map((x) => ({ id: x.e.id, ...layoutSize(x), path: [] }));
-    const le: LayoutEdge[] = model.rels.map((r) => ({ from: r.from, to: r.to, minlen: 1 }));
-    const lo = { dir: model.direction, rankSep: 90, nodeSep: 60 };
+    // a loop takes the room above (loopRoom), not a place in the layout
+    const le: LayoutEdge[] = model.rels.filter((r) => r.from !== r.to).map((r) => {
+      const x: LayoutEdge = { from: r.from, to: r.to, minlen: 1 };
+      const label = relLabels.get(r.id);
+      if (label) x.label = label;
+      return x;
+    });
+    const lo = { dir: model.direction, rankSep: ER_SPACING.rankSep, nodeSep: ER_SPACING.nodeSep };
     const pos = cachedLayout(ctx, ln, le, lo, () => layered(ln, le, lo));
     let maxY = -Infinity;
     for (const x of ents.values()) if (!Number.isNaN(x.x) && !Number.isNaN(x.y)) maxY = Math.max(maxY, x.y + x.h / 2);
@@ -561,14 +571,19 @@ interface RelItem {
  * placed by hand fixed, a kept top-left after "Reset positions"), relationships as edges (to a subgraph: its frame).
  * A subgraph's `direction` is honoured unless a relationship from outside reaches an entity inside (Mermaid's rule).
  */
-function erCompoundLayout(model: ErModel, ctx: RenderEnv['ctx'], ents: ReadonlyMap<string, Ent>, groups: ReadonlyMap<string, GroupItem>, layoutSize: (x: Ent) => { w: number; h: number }): CompoundResult {
+/** Mermaid's ER spacing (`er.nodeSpacing`, `er.rankSpacing`; 25 more between ranks in each subgraph laid out on its own). */
+const ER_SPACING = { rankSep: 80, nodeSep: 140, nestedRankSep: 25 };
+
+function erCompoundLayout(model: ErModel, ctx: RenderEnv['ctx'], ents: ReadonlyMap<string, Ent>, groups: ReadonlyMap<string, GroupItem>, layoutSize: (x: Ent) => { w: number; h: number }, relLabels: ReadonlyMap<string, { w: number; h: number }>): CompoundResult {
   const crossed = crossedOf(model.rels, withinOf((id) => model.entities.get(id)?.parent ?? model.groups.get(id)?.parent ?? null));
   const containers: CompoundContainer[] = [];
   for (const G of groups.values()) {
     const { g: gr, st, title, m: gm } = G;
     const pad = st.pad ?? 14, padTop = st.padTop ?? pad;
     const c: CompoundContainer = { id: gr.id, parent: gr.parent && groups.has(gr.parent) ? gr.parent : null, order: gr.line, pad };
-    if (gr.dir && !crossed(gr.id)) c.dir = gr.dir;
+    // a subgraph linked from outside joins its parent's layout; one on its own runs its `direction`, else across its parent
+    if (crossed(gr.id)) c.cluster = true;
+    else if (gr.dir) c.dir = gr.dir;
     c.title = { w: G.titleW, h: title && st.titleSize ? padTop : pad };
     containers.push(placedContainer(c, gm));
   }
@@ -581,8 +596,13 @@ function erCompoundLayout(model: ErModel, ctx: RenderEnv['ctx'], ents: ReadonlyM
     if (x.hidden) c.hidden = true;
     cn.push(c);
   }
-  const ce: CompoundEdge[] = model.rels.filter((r) => r.from !== r.to).map((r) => ({ id: r.id, from: r.from, to: r.to }));
-  const R = layoutCompound({ nodes: cn, containers, edges: ce }, { dir: model.direction, rankSep: 90, nodeSep: 60, padding: 14, margin: 60, placedGap: 80, cache: ctx.layoutCache });
+  const ce: CompoundEdge[] = model.rels.filter((r) => r.from !== r.to).map((r) => {
+    const x: CompoundEdge = { id: r.id, from: r.from, to: r.to };
+    const label = relLabels.get(r.id);
+    if (label) x.label = label;
+    return x;
+  });
+  const R = layoutCompound({ nodes: cn, containers, edges: ce }, { dir: model.direction, ...ER_SPACING, flipDir: true, padding: 14, margin: 60, placedGap: 80, cache: ctx.layoutCache });
   placeAuto(R, ents);
   for (const G of groups.values()) {
     const r = R.containers.get(G.g.id);

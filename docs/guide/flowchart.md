@@ -71,7 +71,7 @@ The frontmatter's `flowchart.curve` (or `%%{init: {"flowchart": {"curve": …}}}
 
 ## Subgraphs
 
-Each subgraph is laid out as a container of its own, so subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends. `direction LR` (or `TB`, `BT`, `RL`) inside a subgraph lays out its contents that way, as Mermaid does: unless a link from outside reaches a node inside it, in which case the subgraph takes its parent's direction (a link to the subgraph itself, `A --> sub`, does not count). A link to a subgraph ends on its frame. See [the editor's auto layout](/components/editor#auto-layout) for diagrams with hand-placed items.
+A flowchart without stored positions is arranged as stock Mermaid arranges it (its layout engine and spacing; see [the editor's auto layout](/components/editor#auto-layout)). Subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends. As in Mermaid, a subgraph that a link from outside reaches into is laid out with its parent (its nodes take their ranks among the others), in its parent's direction; a link to the subgraph itself, `A --> sub`, does not count. A subgraph on its own is laid out as a box of its own: `direction LR` (or `TB`, `BT`, `RL`) inside it lays out its contents that way, and without one it runs across its parent (left to right in a `TB` or `TD` flowchart, top to bottom in the others). A link to a subgraph ends on its frame. See [the editor's auto layout](/components/editor#auto-layout) for diagrams with hand-placed items.
 
 ## Classes and styles
 

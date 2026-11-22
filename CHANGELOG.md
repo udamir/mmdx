@@ -2,6 +2,18 @@
 
 All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Changed (breaking)**.
 
+## Unreleased
+
+### Changed
+
+- A diagram without stored positions is arranged as stock Mermaid arranges it: flowcharts, state and ER diagrams are laid out with Mermaid's layout engine (dagre, from `dagre-d3-es`, bundled) and its spacing, with room for edge labels, and Mermaid's subgraph rules: a subgraph linked from outside is laid out with the nodes around it, one on its own runs in its `direction` or, without one, across its parent's. Node sizes stay mmdx's own. Files with stored positions keep them; diagrams with more than 500 links (which Mermaid does not draw) keep the faster layered layout. The core and viewer bundles grow by about 22 kB gzip.
+
+### Fixed
+
+- Editor: dragging a connection dot back onto its own node creates a connector to itself (`A --> A`), without first connecting to another node.
+- A connector to itself without stored sides is drawn beside its node instead of through it.
+- A curved connector next to a subgraph no longer cuts its corner when its ports move after routing.
+
 ## 0.5.0 — 2026-11-14
 
 Smart guides in the editor.

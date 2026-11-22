@@ -136,6 +136,7 @@
     "@storybook/addon-docs": "^10.6.5",
     "@storybook/web-components-vite": "^10.6.5",
     "@types/node": "^24.19.2",
+    "dagre-d3-es": "7.0.14",
     "diff": "^9.0.0",
     "emojibase-data": "^18.0.0",
     "esbuild": "^0.28.2",

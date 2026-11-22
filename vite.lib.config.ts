@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 import { cssTemplatesPlugin } from './tools/css-templates.mjs';
 import { noBuiltinIcons, workerSourcePlugin } from './tools/worker-source.mjs';
 
-// Library build (§16): one ESM file per public entry, shared chunks split out; no runtime dependencies bundled
-// except what core needs (none). `mermaid` stays external (the optional peer; the code never imports it by name).
+// Library build (§16): one ESM file per public entry, shared chunks split out; no runtime dependencies, what core needs
+// is bundled: dagre (from dagre-d3-es, the build stock Mermaid lays out with, and the lodash-es functions it uses).
+// `mermaid` stays external (the optional peer; the code never imports it by name).
 export default defineConfig({
   plugins: [cssTemplatesPlugin(), workerSourcePlugin()],
   // relative asset URLs: the render worker is found next to the chunk that starts it (`../assets/…`), so apps that

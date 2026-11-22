@@ -202,11 +202,24 @@ export function routeAroundScopes<X extends GraphEdge>(R: CompoundResult, o: Rou
   }
   if (!routed.size) return;
   ports = o.replacePorts();
+  // every line again: placing the ports again moves the ends of lines that were clear too
   for (const x of todo) {
-    if (!routed.has(x.e.id)) continue;
     const obs = obstacles.get(x)!;
-    const line = drawn(x, routed.get(x.e.id)!);
-    if (line && polylineCrosses(line, obs)) around(x, obs, margins[1]);
+    if (!obs.length) continue;
+    const was = routed.get(x.e.id);
+    const line = drawn(x, was ?? []);
+    if (!line || !polylineCrosses(line, obs)) continue;
+    around(x, obs, margins[was ? 1 : 0]);
+    // a curve leaving its port far along the side's normal can still swing into a frame next to it (even when the
+    // straight line between the ports is clear): a short lead out of each port keeps it close
+    const pp = ports.get(x.e.id), r = routed.get(x.e.id) ?? [];
+    const again = drawn(x, r);
+    if (!pp || !again || !polylineCrosses(again, obs)) continue;
+    const [a, b] = o.ends(x, pp);
+    const lead = margins[0];
+    const led: [number, number][] = [[a.x + a.n.x * lead, a.y + a.n.y * lead], ...r, [b.x + b.n.x * lead, b.y + b.n.y * lead]];
+    const viaLead = drawn(x, led);
+    if (viaLead && !polylineCrosses(viaLead, obs)) routed.set(x.e.id, led);
   }
 }
 

@@ -536,7 +536,8 @@ function edgePathPlain(p1: Port, p2: Port, routing: string, curve: number): Omit
     return { d: roundedPolyline(pts), at: (t) => polylinePoint(pts, t) };
   }
   const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-  const k = clamp(dist * 0.42, 24, 220) * curve;
+  // both ends on one side (a loop): deep enough to read as one
+  const k = clamp(dist * 0.42, p1.n.x === p2.n.x && p1.n.y === p2.n.y ? 40 : 24, 220) * curve;
   const c1 = { x: p1.x + p1.n.x * k, y: p1.y + p1.n.y * k };
   const c2 = { x: p2.x + p2.n.x * k, y: p2.y + p2.n.y * k };
   return {

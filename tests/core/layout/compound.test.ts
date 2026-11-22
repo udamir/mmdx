@@ -176,6 +176,63 @@ describe('compound layout (T07.1)', () => {
   });
 });
 
+describe("Mermaid's subgraph rules", () => {
+  it('a cluster joins its parent\'s layout: its contents rank among the nodes outside, inside its box', () => {
+    // a → [s: s1 → s2] → b, and a → b: as a block, s would sit in one rank; as a cluster s1 and s2 take two
+    const input: CompoundInput = {
+      containers: [box('s', undefined, { cluster: true, pad: 10 })],
+      nodes: [node('a'), node('s1', 's'), node('s2', 's'), node('b')],
+      edges: [edge('a', 's1'), edge('s1', 's2'), edge('s2', 'b'), edge('a', 'b')],
+    };
+    const R = layoutCompound(input);
+    checkNesting(input, R);
+    const y = (id: string): number => R.nodes.get(id)!.y;
+    expect(y('a')).toBeLessThan(y('s1'));
+    expect(y('s1')).toBeLessThan(y('s2'));
+    expect(y('s2')).toBeLessThan(y('b'));
+    const s = R.containers.get('s')!;
+    expect(s.auto).toBe(true);
+    for (const id of ['a', 'b']) expect(overlap(s, nodeRect(R, input.nodes.find((n) => n.id === id)!)), id).toBe(false);
+    // its title band and padding, at least
+    expect(y('s1') - 20).toBeGreaterThanOrEqual(s.y + 30 - 1e-6);
+    expect(R.nodes.get('s1')!.x - 40).toBeGreaterThanOrEqual(s.x + 10 - 1e-6);
+  });
+
+  it('an edge to a cluster ends on its first member; a cluster with hand-placed contents is a block again', () => {
+    const input: CompoundInput = {
+      containers: [box('s', undefined, { cluster: true })],
+      nodes: [node('a'), node('s1', 's'), node('s2', 's')],
+      edges: [edge('a', 's'), edge('s1', 's2')],
+    };
+    const R = layoutCompound(input);
+    expect(R.nodes.get('a')!.y).toBeLessThan(R.nodes.get('s1')!.y);
+    const placed = layoutCompound({ ...input, nodes: [node('a'), node('s1', 's', { fixed: { x: 300, y: 300 } }), node('s2', 's')] });
+    expect(placed.nodes.get('s1')).toEqual({ x: 300, y: 300 });
+    expect(placed.containers.get('s')!.auto).toBe(false);
+  });
+
+  it('flipDir: a block without a direction runs across its parent; a cluster keeps its parent\'s', () => {
+    const input: CompoundInput = {
+      containers: [box('iso'), box('linked', undefined, { cluster: true })],
+      nodes: [node('i1', 'iso'), node('i2', 'iso'), node('l1', 'linked'), node('l2', 'linked'), node('out')],
+      edges: [edge('i1', 'i2'), edge('l1', 'l2'), edge('out', 'l1')],
+    };
+    const R = layoutCompound(input, { dir: 'TB', flipDir: true });
+    expect(R.containers.get('iso')!.dir).toBe('LR');
+    expect(R.nodes.get('i2')!.x).toBeGreaterThan(R.nodes.get('i1')!.x);
+    expect(R.nodes.get('l2')!.y).toBeGreaterThan(R.nodes.get('l1')!.y);
+    expect(layoutCompound(input, { dir: 'LR', flipDir: true }).containers.get('iso')!.dir).toBe('TB');
+    expect(layoutCompound(input, { dir: 'TB' }).containers.get('iso')!.dir).toBe('TB');
+  });
+
+  it('an edge label takes room between the ranks', () => {
+    const plain: CompoundInput = { containers: [], nodes: [node('a'), node('b')], edges: [edge('a', 'b')] };
+    const labelled: CompoundInput = { ...plain, edges: [edge('a', 'b', { label: { w: 60, h: 80 } })] };
+    const gap = (R: CompoundResult): number => R.nodes.get('b')!.y - R.nodes.get('a')!.y;
+    expect(gap(layoutCompound(labelled))).toBeGreaterThan(gap(layoutCompound(plain)) + 40);
+  });
+});
+
 describe('regions (T07.2)', () => {
   const regions = (k: number, dir: 'TB' | 'LR'): { input: CompoundInput; R: CompoundResult } => {
     const nodes: CompoundNode[] = [];
@@ -316,8 +373,8 @@ describe('per-scope cache (T07.4)', () => {
     // the same edit again is all cache hits
     expect(layoutCompound(big(140), { cache }).stats.laidOut).toBe(0);
     expect([...layoutCompound(big(140)).nodes]).toEqual([...second.nodes]);
-    // < 5 ms on a laptop; generous here so a busy CI machine does not fail it
-    expect(ms).toBeLessThan(50);
+    // about 15 ms on a laptop (dagre, as Mermaid lays out); generous here so a busy CI machine does not fail it
+    expect(ms).toBeLessThan(150);
   });
 });
 

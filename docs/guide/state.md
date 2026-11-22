@@ -161,7 +161,7 @@ stateDiagram-v2
 
 ## Layout
 
-mmdx lays a state diagram out with the compound layout: each composite — and each of its concurrency regions — is laid out as a container of its own, in its own direction, then moves as one box in its parent, so composites never overlap each other or other states. Notes sit beside their state, on the side the code gives. Transitions go around composites that hold neither of their ends, and a transition to a composite ends on its frame.
+mmdx lays a state diagram out with the compound layout, arranged as stock Mermaid arranges it (its layout engine and spacing): a composite that a transition from outside reaches into is laid out with its parent, its states ranked among the others; any other composite — and each concurrency region — is laid out as a container of its own, in its own direction, then moves as one box in its parent. Composites never overlap each other or other states. Notes sit beside their state, on the side the code gives. Transitions go around composites that hold neither of their ends, and a transition to a composite ends on its frame.
 
 As in a flowchart, a state moved by hand keeps its place (metadata `x` / `y`), a composite resized by hand keeps its frame (`x`, `y`, `w`, `h`), and the auto-placed items are arranged around them; transitions take bend points, ports and routing (`curved`, `orthogonal`, `straight`) from their metadata (`%%@ edge Idle->Busy {…}`). The editor's **Auto layout** and **Reset positions in this group** work as for flowcharts ([Auto layout](/components/editor#auto-layout)).
 

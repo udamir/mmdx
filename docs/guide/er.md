@@ -106,11 +106,11 @@ ER diagrams have no icons or images: an icon token in an alias (`CUSTOMER["fa:fa
 
 Frames take the flowchart's subgraph style (`flowchart.group`) and its group presets, `box` by default; `classDef`, `class`, `:::` and `style` apply to subgraphs too, and a class naming a group preset gives the frame that preset.
 
-`direction LR` inside a subgraph lays out its contents that way, unless a relationship from outside reaches a table inside it (Mermaid's rule); without one, a subgraph follows the direction around it.
+`direction LR` inside a subgraph lays out its contents that way, unless a relationship from outside reaches a table inside it (Mermaid's rule); without one, a subgraph on its own runs across the direction around it (left to right in a `TB` diagram, top to bottom otherwise), as in Mermaid.
 
 ## Layout
 
-A diagram without subgraphs is laid out in layers, in its `direction` (`TB` without one). With subgraphs, mmdx uses the compound layout: each subgraph is laid out as a container of its own and moves as one box, so frames never overlap each other or other tables, and relationships between auto-placed tables go around the frames and tables that hold neither of their ends.
+A diagram without stored positions is arranged as stock Mermaid arranges it: its layout engine, in the diagram's `direction` (`TB` without one), with Mermaid's ER spacing and room for the relationships' labels. With subgraphs, mmdx uses the compound layout: a subgraph a relationship from outside reaches into is laid out with its parent, its tables ranked among the others; one on its own is laid out as a container of its own and moves as one box. Frames never overlap each other or other tables, and relationships between auto-placed tables go around the frames and tables that hold neither of their ends.
 
 As in a flowchart, a table moved by hand keeps its place (metadata `x` / `y`), a subgraph resized by hand keeps its frame, and relationships take bend points, ports and routing from their metadata (`%%@ rel CUSTOMER--ORDER {…}`); subgraphs are `%%@ group <id>` lines. The editor's **Auto layout** and **Reset positions in this group** work as for flowcharts ([Auto layout](/components/editor#auto-layout)).
 

@@ -246,8 +246,16 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
     notes.set(note.id, { note, m: nm, st, preset, label, w: Math.max(st.minW ?? 0, label.w + 2 * padX + 8), h: Math.max(st.minH ?? 0, label.h + 2 * padY), x: NaN, y: NaN });
   }
 
-  // ---- layout
-  const CR = stateLayout(model, ctx, groups, nodes, notes, ownDir, hiddenNodes);
+  // ---- layout (the transitions' labels take their room, as in Mermaid's)
+  const labelSizes = new Map<string, { w: number; h: number }>();
+  if (!opts.hideLabels)
+    for (const e of model.edges) {
+      if (!e.label) continue;
+      const st = mergeStyle(ctx, S.transition, baseStyle(meta, 'edge'), presetOf(P.edge, stateEdgePreset(e, meta)), pickStyle(m('edges', e.id)));
+      const L = labelOf(e.label, font(st.labelSize ?? 12, 400, st.fontFamily || family), undefined, e.src, WRAP);
+      labelSizes.set(e.id, { w: L.w, h: L.h });
+    }
+  const CR = stateLayout(model, ctx, groups, nodes, notes, ownDir, hiddenNodes, labelSizes);
   placeAuto(CR, nodes);
   for (const it of notes.values()) {
     const p = CR.nodes.get(noteKey(it.note.id));
@@ -363,14 +371,16 @@ interface EdgeItem {
 }
 
 /** The compound layout's input: states and notes as nodes, composites as containers, transitions as edges. */
-function stateLayout(model: StateModel, ctx: RenderEnv['ctx'], groups: ReadonlyMap<string, GroupItem>, nodes: ReadonlyMap<string, NodeItem>, notes: ReadonlyMap<string, NoteItem>, ownDir: ReadonlyMap<string, Direction | undefined>, hiddenNodes: ReadonlySet<string>): CompoundResult {
+function stateLayout(model: StateModel, ctx: RenderEnv['ctx'], groups: ReadonlyMap<string, GroupItem>, nodes: ReadonlyMap<string, NodeItem>, notes: ReadonlyMap<string, NoteItem>, ownDir: ReadonlyMap<string, Direction | undefined>, hiddenNodes: ReadonlySet<string>, labelSizes: ReadonlyMap<string, { w: number; h: number }>): CompoundResult {
   const containers: CompoundContainer[] = [];
   for (const G of groups.values()) {
     const { g, st, title, m: gm } = G;
     const pad = st.pad ?? 14, padTop = st.padTop ?? pad;
     const c: CompoundContainer = { id: g.id, parent: g.parent && groups.has(g.parent) ? g.parent : null, region: g.region, order: g.line, pad, regions: g.regions };
     const d = ownDir.get(g.id);
+    // a composite reached from outside joins its parent's layout (Mermaid's cluster)
     if (d) c.dir = d;
+    else c.cluster = true;
     c.title = { w: title?.w ?? 0, h: title ? padTop : pad };
     containers.push(placedContainer(c, gm));
   }
@@ -387,8 +397,14 @@ function stateLayout(model: StateModel, ctx: RenderEnv['ctx'], groups: ReadonlyM
     if (!t) continue;
     cn.push({ id: noteKey(it.note.id), w: it.w, h: it.h, parent: t.parent && groups.has(t.parent) ? t.parent : null, region: t.region, order: it.note.line, beside: { of: it.note.target, side: it.note.side } });
   }
-  const ce: CompoundEdge[] = model.edges.map((e) => ({ id: e.id, from: e.from, to: e.to }));
-  return layoutCompound({ nodes: cn, containers, edges: ce }, { dir: model.direction, rankSep: 56, nodeSep: 40, padding: 14, margin: 60, placedGap: 60, besideGap: 24, cache: ctx.layoutCache });
+  const ce: CompoundEdge[] = model.edges.map((e) => {
+    const x: CompoundEdge = { id: e.id, from: e.from, to: e.to };
+    const label = labelSizes.get(e.id);
+    if (label) x.label = label;
+    return x;
+  });
+  // Mermaid's state spacing (`nodeSpacing`, `rankSpacing`; 25 more between ranks in each composite laid out on its own)
+  return layoutCompound({ nodes: cn, containers, edges: ce }, { dir: model.direction, rankSep: 50, nodeSep: 50, nestedRankSep: 25, padding: 14, margin: 60, placedGap: 60, besideGap: 24, cache: ctx.layoutCache });
 }
 
 /** What routing around composites reads, and how it places the ports again (5.8, R1). */
