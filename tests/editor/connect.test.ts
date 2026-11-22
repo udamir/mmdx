@@ -50,6 +50,24 @@ describe('connect: new connection', () => {
     expect(core.code).toBe(before);
   });
 
+  test('dragging a dot of A back onto A creates A --> A, ending on a side apart from the start', () => {
+    const { core } = mount(FLOW, [connectModule]);
+    core.select([{ kind: 'node', id: 'A' }]);
+    const a = box(core, 'A');
+    // out of the right dot, back in near the middle of the right side: the end moves off the start
+    drag(core, handle(core, '[data-handle="new"][data-side="r"]'), { x: a.x + a.w / 2 + 16, y: a.y }, { x: a.x + a.w / 2 - 2, y: a.y + 1 });
+    expect(lines(core)).toContain('A --> A');
+    const e = core.primary()!;
+    expect(e).toEqual({ kind: 'edge', id: 'A->A' });
+    const m = core.getM('edge', e.id);
+    expect([m.fromSide, m.fromAt, m.toSide, m.toAt]).toEqual(['r', 0.5, 'r', MAGNETS[MAGNETS.length - 1]]);
+    // deep inside A still ends on a side (the top here, nearest the pointer)
+    core.select([{ kind: 'node', id: 'A' }]);
+    drag(core, handle(core, '[data-handle="new"][data-side="r"]'), { x: a.x + a.w / 2 + 16, y: a.y }, { x: a.x - a.w / 4, y: a.y - a.h / 2 + 8 });
+    const e2 = core.primary()!;
+    expect(core.getM('edge', e2.id).toSide).toBe('t');
+  });
+
   test('ER: entity to entity creates a relationship', () => {
     const { core } = mount('erDiagram\n  A {\n    string id\n  }\n  B {\n    string id\n  }\n', [connectModule]);
     core.select([{ kind: 'entity', id: 'A' }]);

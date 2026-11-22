@@ -337,7 +337,10 @@ export function assignPorts(
     e.items.push(it);
   };
   for (const L of links) {
-    const auto = pickSides(L.a, L.b, L.prefer !== undefined ? L.prefer : prefer);
+    const pref = L.prefer !== undefined ? L.prefer : prefer;
+    // a connection to itself leaves and comes back on one side, beside the flow (the right; below in a horizontal one),
+    // its two ends spread apart like any two ends on a side
+    const auto: [Side, Side] = L.aKey === L.bKey ? (pref === 'h' ? ['b', 'b'] : ['r', 'r']) : pickSides(L.a, L.b, pref);
     const sa = L.fromSide || auto[0], sb = L.toSide || auto[1];
     sides.set(L.id, { sa, sb });
     add(L.aKey, sa, L.a, { id: L.id, other: L.b, which: 'a', fixed: L.fromAt });
