@@ -145,7 +145,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
   // 160.7 kB (160.3 measured): the Compare timeline's pair from the last two dots clicked and After / Before dragged to another row, measured + 0.4 kB
   // viewer + History opened 185.2 kB (184.8 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
   // viewer + History opened 185.8 kB (185.4 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-  report('viewer + History opened', v.size(loaded) + v.size(new Set(hist)), 185.8 * KB);
+  // viewer + History opened 186.2 kB (185.8 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+  report('viewer + History opened', v.size(loaded) + v.size(new Set(hist)), 186.2 * KB);
 }
 // core includes the diff engine (diffs, merged model, annotations, reports, renderDiffToSvg)
 // editor: 180 kB once the editor loads diagram types on demand (T01.9: 178.2 kB without the code of the types not shown; every type's editor code is a chunk of its own, measured in the "editor (first <type>)" rows); 188.2 kB with the view kernel (187.7 kB after the kernel split, the blocks merge and the element lifecycle; 173.2 kB measured in phase 3; 184.3 kB summed per chunk once History loads the clipboard ops on demand, which splits them into chunks of their own: 177.9 kB as one stream, as before; 165 kB before the kernel), provisional like the viewer's
@@ -188,7 +189,9 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // core 152.9 kB (152.5 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
 // theme-editor 202.4 kB (202.0 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
 // editor 212.6 kB (212.2 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 152.9], ['theme-editor', 202.4], ['editor', 212.6], ['diff', 96.5]]) {
+// core 153.3 kB (152.9 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+// diff 97 kB (96.6 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 153.3], ['theme-editor', 202.4], ['editor', 212.6], ['diff', 97]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {
@@ -323,7 +326,8 @@ for (const [entry, budget] of [['core', 152.9], ['theme-editor', 202.4], ['edito
     // 253.9 kB (253.5 measured): the Compare timeline's pair from the last two dots clicked and After / Before dragged to another row, measured + 0.4 kB
     // 256.9 kB (256.5 measured): 0.5.0's smart guides (task 005: the guide engine, session and overlay in the editor's first chunk, +2.8–3.1 kB; the flowchart's legacy layout removed, −0.2 kB in its chunk), re-set to measured + 0.4 kB
     // editor + History opened 258.4 kB (258.0 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-    report('editor + History opened', b.size(b.base) + b.size(lazy(b, 'src/diff/history.ts', b.base)), 258.4 * KB);
+    // editor + History opened 258.8 kB (258.4 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+    report('editor + History opened', b.size(b.base) + b.size(lazy(b, 'src/diff/history.ts', b.base)), 258.8 * KB);
   }
 }
 
@@ -451,7 +455,8 @@ const rows = [
   // 170 kB (169.6 measured): the Compare timeline's pair from the last two dots clicked and After / Before dragged to another row, measured + 0.4 kB
   // viewer + History opened 192 kB (191.6 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
   // viewer + History opened 192.9 kB (192.5 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-  ['viewer + History opened', ['src/viewer.ts', FLOW, 'src/view/modules/tool-dock.ts', ...HISTORY, FLOW_DIFF], 192.9],
+  // viewer + History opened 193.3 kB (192.9 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+  ['viewer + History opened', ['src/viewer.ts', FLOW, 'src/view/modules/tool-dock.ts', ...HISTORY, FLOW_DIFF], 193.3],
   // the editor loads diagram types on demand (T01.9): 181 kB (178.8 kB measured; 194.6 kB before), the first document's type a chunk of its own; 191.6 kB with the shape catalogue (191.2 kB measured); 187.4 kB once the shapes beyond the 17 load with the flowchart's editor code (T02.9, 187 kB measured)
   // 188.4 kB with media in the scene (T03, 188 kB measured); 191.1 kB with the icon registry (T04, 190.7 kB measured)
   // 194.5 kB with the insert dock (T05, 194.1 kB measured: the dock's buttons, shortcuts and labels, the inline editor's emoji button, the media hooks of the toolbar and Properties; the pickers and the emoji data are lazy)
@@ -611,7 +616,8 @@ const rows = [
   // 237.1 kB (236.7 measured): the Compare timeline's pair from the last two dots clicked and After / Before dragged to another row, measured + 0.4 kB
   // 240.0 kB (239.6 measured): 0.5.0's smart guides (task 005: the guide engine, session and overlay in the editor's first chunk, +2.8–3.1 kB; the flowchart's legacy layout removed, −0.2 kB in its chunk), re-set to measured + 0.4 kB
   // editor + History opened 241.5 kB (241.1 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-  ['editor + History opened', ['src/editor.ts', ...HISTORY], 241.5],
+  // editor + History opened 242 kB (241.6 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+  ['editor + History opened', ['src/editor.ts', ...HISTORY], 242],
   // 125.2 kB while the entry re-exported the all-kinds diff
   // 92.5 kB once the per-type diffs left the entry for the diff kinds (90.9 kB measured); 94.6 kB before; 91.5 kB with the shapes on demand (T02.9, 91.1 kB measured)
   // 92.5 kB with media in the scene (T03, 92.1 kB measured); 95.1 kB with the icon registry (T04, 94.7 kB measured)
@@ -624,7 +630,8 @@ const rows = [
   // 101 kB (100.6 kB measured) kind registries open to plugin types: KindInfo, kind modules, extras, theme sections, KindUi (A11c)
   // 101.1 kB (100.7 kB measured) the final size pass (BUG-017): re-set to measured + 0.4 kB, the headroom of every row (it had 0.3 kB)
   // 102.2 kB (101.8 measured): the 001 view/diff stream (BUG-013–016, BUG-023: the kernel lists and services, the shared attribute parsers and kernel options, History on the session's one shown model) after the size pass, re-set to measured + 0.4 kB; then ComponentShell without the dialogs (the studio and the theme editor make their own, BUG-017: −0.8 to −1.1 kB in every viewer and diff row), tightened to measured + 0.4 kB
-  ['diff', ['src/diff.ts'], 101.2],
+  // diff 101.8 kB (101.4 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+  ['diff', ['src/diff.ts'], 101.8],
   // a flowchart pair with the default panels (the change list) and the flowchart's diff kind; 128 kB with the shape catalogue (127.6 kB measured); 124 kB once the shapes beyond the 17 load on demand (T02.9, 123.6 kB measured)
   // 125 kB with media in the scene (T03, 124.6 kB measured); 127.7 kB with the icon registry (T04, 127.3 kB measured)
   // 133.1 kB with flowchart content (T06, 132.7 kB measured: the flowchart's parser and renderer)
@@ -646,7 +653,8 @@ const rows = [
   // 153.9 kB (153.5 measured): the Compare timeline's pair from the last two dots clicked and After / Before dragged to another row, measured + 0.4 kB
   // diff (first flowchart) 175.9 kB (175.5 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
   // diff (first flowchart) 176.7 kB (176.3 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-  ['diff (first flowchart)', ['src/diff.ts', FLOW, FLOW_DIFF, 'src/diff/modules/panels.ts'], 176.7],
+  // diff (first flowchart) 177.2 kB (176.8 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+  ['diff (first flowchart)', ['src/diff.ts', FLOW, FLOW_DIFF, 'src/diff/modules/panels.ts'], 177.2],
   // 65.8 kB with the kind descriptor: the same code in more, smaller chunks (one per kind and layer), each compressed on its own (54.6 kB as one esbuild stream); 63 kB before; 76.8 kB with the shape catalogue (76.4 kB measured); 77 kB with the shapes beyond the 17 in chunks of their own (T02.9, 76.6 kB measured: the name table and the geometry apart)
   // 78.5 kB with media in the scene (T03, 78.1 kB measured: the image policy check, `safeImageUrl` / `checkImageUrl`, is exported)
   // 84.1 kB with the icon registry (T04, 83.7 kB measured: the registry, `createIconRegistry` with its decoder for synchronous lookups on the server, `iconNamesOf`)
@@ -664,7 +672,8 @@ const rows = [
   // 150.5 kB (150.1 kB measured) the final size pass (BUG-017): tightened to measured + 0.4 kB
   // core 172.9 kB (172.5 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
   // core 174.1 kB (173.7 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
-  ['core', ['src/core.ts'], 174.1],
+  // core 174.6 kB (174.2 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
+  ['core', ['src/core.ts'], 174.6],
 ];
 for (const [name, keys, budget] of rows) report(name, (await loads(keys)).n, budget * KB);
 // the pickers' chunks (T05), beyond what the editor with a flowchart has loaded

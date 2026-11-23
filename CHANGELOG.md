@@ -17,6 +17,7 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 - Editor: dragging a connection dot back onto its own node creates a connector to itself (`A --> A`), without first connecting to another node.
 - A connector to itself without stored sides is drawn beside its node instead of through it.
 - A curved connector next to a subgraph no longer cuts its corner when its ports move after routing.
+- Diff with Layout off: the Before and Merged pictures place a kept or changed item where the After version draws it and a removed one where the Before version drew it, also for items laid out automatically (they were laid out again, so kept items moved and removed ones landed elsewhere).
 
 ## 0.5.0 — 2026-11-14
 

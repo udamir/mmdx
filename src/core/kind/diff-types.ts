@@ -18,6 +18,11 @@ export interface DiffKind<M extends SupportedModel = SupportedModel, G extends G
   diffLines(model: M, ref: ItemRef): Set<number>;
   /** Item ids are positions (sequence messages…): layout metadata cannot be transplanted between versions by id. */
   positionalIds?: boolean;
+  /**
+   * Its nodes and tables are placed by hand at `x` / `y` (their centre) and its groups as frames (`x` / `y` / `w` /
+   * `h`, the top-left and the size): with layout off, both versions' drawn boxes are pinned so (core/diff/render.ts).
+   */
+  placesByXY?: boolean;
 }
 
 export type DiffKinds = Partial<Record<DiagramType, DiffKind>>;

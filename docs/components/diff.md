@@ -188,7 +188,7 @@ The bottom bar has the views (icon buttons), a filter for each kind of change th
 | `added` | Items only in the new version (green, `+`) are left out of the highlights and the change list |
 | `removed` | Items only in the old version (red, dashed, `−`) are left out of the highlights and the change list |
 | `content` | Changed content of kept items (amber, `C`: labels, shapes, connections, attributes, message text) is ignored |
-| `layout` | Position, size, bend points, ports and layers (blue, `L`) are ignored: the old version is drawn on the new layout |
+| `layout` | Position, size, bend points, ports and layers (blue, `L`) are ignored: the old version is drawn on the new layout — in the Before and Merged pictures an item both versions have is where the new version draws it (laid out automatically or placed by hand), a removed item where the old version drew it, and an added item where the new version draws it |
 | `style` | Colours, fonts, presets, classes and theme (purple, `S`) are ignored: both versions are drawn unstyled |
 
 Dim fades every unchanged item.
