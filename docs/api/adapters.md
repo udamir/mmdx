@@ -1,14 +1,15 @@
 # Adapters
 
-`@mmdx/studio/adapters` holds the host adapters: where the components keep UI preferences (`StorageAdapter`), where they read and save themes (`ThemeSource`, `ThemeStore`), how the editor loads and saves its document (`DocumentAdapter`), where the History reads the versions of a diagram (`HistoryAdapter`), where the editor's image tool finds and uploads pictures (`ImageStore`), and what the image and link URLs in a diagram point at (`UrlResolver`). The library never talks to a backend by itself: every adapter is an object of a few async functions, and the built-in ones cover memory, `localStorage`, plain HTTP and static files. The entry defines no element and loads no diagram code.
+`@mmdx/studio/adapters` holds the host adapters: where the components keep UI preferences (`StorageAdapter`), where they read and save themes (`ThemeSource`, `ThemeStore`) and styles (`StyleSource`, `StyleStore`), how the editor loads and saves its document (`DocumentAdapter`), where the History reads the versions of a diagram (`HistoryAdapter`), where the editor's image tool finds and uploads pictures (`ImageStore`), and what the image and link URLs in a diagram point at (`UrlResolver`). The library never talks to a backend by itself: every adapter is an object of a few async functions, and the built-in ones cover memory, `localStorage`, plain HTTP and static files. The entry defines no element and loads no diagram code.
 
 ```ts
 import {
   memoryStorage, localStorageAdapter, preloadedStorage,
   memoryThemeStore, fetchThemeSource, localStorageThemeStore, isLocalEdit,
+  memoryStyleStore, localStorageStyleStore,
   memoryDocumentAdapter, httpDocumentAdapter,
   staticHistory, httpHistoryAdapter, contentId, memoryImageStore, httpImageStore, relativeUrlResolver,
-  type StorageAdapter, type ThemeSource, type ThemeStore, type DocumentAdapter, type HistoryAdapter, type ImageStore, type UrlResolver,
+  type StorageAdapter, type ThemeSource, type ThemeStore, type StyleSource, type StyleStore, type DocumentAdapter, type HistoryAdapter, type ImageStore, type UrlResolver,
 } from '@mmdx/studio/adapters';
 ```
 
@@ -18,7 +19,7 @@ Some element entries re-export the adapters they use, so a page that already imp
 |---|---|
 | `@mmdx/studio/adapters` | Everything on this page |
 | `@mmdx/studio/editor` | The [document adapters](#documents): `DocumentAdapter`, `LoadResult`, `DocumentSaveResult`, `memoryDocumentAdapter`, `httpDocumentAdapter` |
-| `@mmdx/studio/theme-editor` | The [theme](#themes) and [storage](#storage) adapters (all of them), plus the `ThemeFile` and `ThemeInfo` types |
+| `@mmdx/studio/theme-editor` | The [theme](#themes) and [storage](#storage) adapters (all of them), the `StyleSource`, `StyleStore` and `StyleSaveResult` types, plus the `ThemeFile` and `ThemeInfo` types |
 | `@mmdx/studio/diff` | `staticHistory`, `httpHistoryAdapter`, `contentId`, `HistoryAdapter`, `StaticVersion`, `VersionInfo` |
 
 ## Storage
@@ -307,6 +308,74 @@ const store: ThemeStore = {
 ::: tip
 Return `version` from `list()`: the theme editor takes the version it sends to `save` from there (and from the last save), so a store that leaves it out gets no conflict detection.
 :::
+
+## Styles
+
+A [style](/guide/themes#styles) is how the standard items of every diagram type look; a diagram picks it with `%%@ canvas {"style": …}`. The built-in styles (Clean, Sketch, Mermaid) are bundled. A host adds its own through a `StyleSource` — the `styleSource` property of `<mmdx-viewer>`, `<mmdx-editor>` and `<mmdx-diff>`, which registers every style of the source when it is set — or with [`registerStyles(files)`](/api/configuration#registerstyles). The theme editor saves styles through a `StyleStore` (its `styleStore` property); without one, its Style part shows the built-in styles read only. The adapters do not validate style files: the registry validates them when it registers them. See the [style file reference](/api/theme-file#style-file).
+
+### `StyleSource`
+
+```ts
+interface StyleSource {
+  list(): Promise<StyleInfo[]>;
+  get(id: string): Promise<StyleFile>;
+  subscribe?(cb: () => void): () => void;
+}
+
+interface StyleInfo {
+  id: string;
+  name: string;
+  extends: string | null;
+}
+```
+
+| Member | Description |
+|---|---|
+| `list()` | The styles the source has, as `StyleInfo` (`id`, `name`, `extends`; the built-in adapters add a `version`) |
+| `get(id)` | The style file with that id; rejects when there is none |
+| `subscribe(cb)` | Optional. Calls `cb` when the styles changed; returns an unsubscribe function |
+
+### `StyleStore`
+
+```ts
+interface StyleStore extends StyleSource {
+  save(style: StyleFile, opts: { version?: string }): Promise<StyleSaveResult>;
+  delete?(id: string): Promise<void>;
+}
+
+type StyleSaveResult = { version: string } | { conflict: StyleFile };
+```
+
+| Member | Description |
+|---|---|
+| `list()`, `get(id)`, `subscribe(cb)` | As in `StyleSource` |
+| `save(style, opts)` | Writes the whole style file; `opts.version` is the version the editor started from. Resolves with the new version or `{ conflict }` with the stored file, as [`SaveResult`](#saveresult) does for themes |
+| `delete(id)` | Optional. Removes the style |
+
+### `memoryStyleStore()`
+
+```ts
+function memoryStyleStore(initial?: readonly StyleFile[]): StyleStore
+```
+
+Styles held in memory, for tests and pages that keep nothing. Versions are counters starting at `"1"`; `save` with an `opts.version` that is not the current one returns `{ conflict }`, and `save` without a version overwrites. It has `delete` and `subscribe` (called after every save and delete). Files are copied in and out.
+
+### `localStorageStyleStore()`
+
+```ts
+function localStorageStyleStore(storage: StorageAdapter, key?: string): StyleStore
+```
+
+Styles edited in this browser: the store `<mmdx-studio>` gives its theme editor. The files are kept as one object under `key` (default `styles`, so `mmdx.styles` with `localStorageAdapter()`) of `storage`. `save` stores the whole file and returns `{ version: String(Date.now()) }`; it ignores `opts.version` and never reports a conflict. `subscribe(cb)` calls `cb` after every save and delete in this store.
+
+```ts
+import '@mmdx/studio/theme-editor';
+import { localStorageAdapter, localStorageStyleStore } from '@mmdx/studio/adapters';
+
+const styles = localStorageStyleStore(localStorageAdapter());
+document.querySelector('mmdx-theme-editor')!.styleStore = styles;   // edit and save styles
+document.querySelector('mmdx-viewer')!.styleSource = styles;        // diagrams that name them draw with them
+```
 
 ## Documents
 

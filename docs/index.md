@@ -24,7 +24,7 @@ hero:
 features:
   - icon: ✏️
     title: Two-way visual editing
-    details: Drag boxes, route connectors, pick colours and presets for flowcharts, sequence diagrams, ER diagrams, mindmaps and state diagrams. Every canvas edit is written back to the Mermaid code, and code edits update the canvas live.
+    details: Drag boxes, route connectors, pick colours, styles and presets for flowcharts, sequence diagrams, ER diagrams, mindmaps and state diagrams. Every canvas edit is written back to the Mermaid code, and code edits update the canvas live.
     link: /components/editor
     linkText: <mmdx-editor>
   - icon: 🔍
@@ -38,8 +38,8 @@ features:
     link: /components/diff
     linkText: <mmdx-diff>
   - icon: 🎨
-    title: Themes
-    details: Palette-based theme files with per-type styles and presets, light / dark pairs, and a theme editor with live previews and contrast checks. Diagrams follow theme switches.
+    title: Themes and styles
+    details: Palette-based theme files with light / dark pairs, style files for how every item type looks — crisp, hand-drawn or Mermaid's classic — and a theme editor with live previews and contrast checks. Diagrams follow theme switches.
     link: /guide/themes
     linkText: Themes
   - icon: 🧩

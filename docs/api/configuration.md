@@ -1,6 +1,6 @@
 # Configuration
 
-App-level settings that every component on the page reads: `configure()` sets the shared defaults (theme registry, theme source, text measurer, UI language, link and image policies, stock Mermaid, PNG fonts), `registerThemes()` and `registerBuiltinThemes()` fill the shared theme registry, `setWorkerUrl()` decides where the render worker comes from, and `upgradeMermaidBlocks()` turns Mermaid code blocks of a rendered page into viewers.
+App-level settings that every component on the page reads: `configure()` sets the shared defaults (theme registry, theme source, text measurer, UI language, link and image policies, stock Mermaid, PNG fonts), `registerThemes()`, `registerBuiltinThemes()` and `registerStyles()` fill the shared theme registry, `setWorkerUrl()` decides where the render worker comes from, and `upgradeMermaidBlocks()` turns Mermaid code blocks of a rendered page into viewers.
 
 ```ts
 import { configure, registerThemes, registerBuiltinThemes, setWorkerUrl, upgradeMermaidBlocks, type Config } from '@mmdx/studio/viewer';
@@ -19,7 +19,7 @@ configure({
 
 | Export | Entries |
 |---|---|
-| `configure`, `registerThemes`, `registerBuiltinThemes`, type `Config` | `@mmdx/studio/viewer`, `@mmdx/studio/editor`, `@mmdx/studio/theme-editor`, `@mmdx/studio/diff`, `@mmdx/studio` (also `@mmdx/studio/studio`) |
+| `configure`, `registerThemes`, `registerBuiltinThemes`, `registerStyles`, type `Config` | `@mmdx/studio/viewer`, `@mmdx/studio/editor`, `@mmdx/studio/theme-editor`, `@mmdx/studio/diff`, `@mmdx/studio` (also `@mmdx/studio/studio`) |
 | `setWorkerUrl`, `upgradeMermaidBlocks` | `@mmdx/studio/viewer` |
 | `useInlineWorker`, `workerSource` | `@mmdx/studio/worker-inline` (see [Inline worker](/api/worker-inline)) |
 
@@ -162,6 +162,21 @@ const diagnostics = registerThemes([...BUILTIN_THEMES, github]);
 ```
 
 After `registerThemes(BUILTIN_THEMES)` the components load nothing for the built-in themes.
+
+### `registerStyles()`
+
+```ts
+function registerStyles(styles: Iterable<unknown>): Diagnostic[];
+```
+
+Registers [style files](/api/theme-file#style-file) into the same shared registry: a diagram names a style with `%%@ canvas {"style": "<id>"}`. A file with the id of a registered style replaces it. Each file is validated with [`validateStyle`](/api/core#validatestyle); the function returns the diagnostics. The built-in styles Clean, Sketch and Mermaid are always registered. A component's `styleSource` property registers every style of a [`StyleSource`](/api/adapters#styles) the same way.
+
+```ts
+import { registerStyles } from '@mmdx/studio/viewer';
+import house from './house.style.json';
+
+const diagnostics = registerStyles([house]);
+```
 
 ### `registerBuiltinThemes()`
 
@@ -542,7 +557,7 @@ The in-component confirmation and name dialogs (`src/ui/kit/dialog.ts`).
 
 :::
 
-::: details Editor (430 keys)
+::: details Editor (431 keys)
 
 Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-media.ts`): code panel, problems, properties, attributes, page settings, presets, images and icons, and document commands.
 
@@ -581,6 +596,17 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `problems.metaShape1` | 1 shape is only in layout data — stock Mermaid shows a rectangle |
 | `problems.metaShapeN` | `{n} shapes are only in layout data — stock Mermaid shows rectangles` |
 | `problems.fixMetaShape` | Write shapes to the Mermaid code |
+| `problems.unknownPreset1` | `Preset “{name}” is not defined in this diagram: 1 item draws with the standard look` |
+| `problems.unknownPresetN` | `Preset “{name}” is not defined in this diagram: {n} items draw with the standard look` |
+| `problems.fixAddPreset` | `Add the preset “{name}” as it was` |
+| `problems.fixDropPreset` | Remove the preset name |
+| `problems.presetShape` | `Preset “{name}” sets a shape: presets no longer do, its items draw their own shape` |
+| `problems.fixPresetShape` | Give its items the shape |
+| `problems.pagePreset` | `Page preset “{name}” is ignored: page presets are gone, the page uses its own settings` |
+| `problems.fixPagePreset` | Write its settings into the page |
+| `problems.fixDropPagePreset` | Remove the page preset name |
+| `problems.attrPreset` | `Attribute looks of earlier versions in table {table} are ignored` |
+| `problems.fixAttrPreset` | Write them as bold, italic and colour |
 | `problems.count1` | `{n} problem` |
 | `problems.countN` | `{n} problems` |
 | `problems.inCode` | in the Mermaid code |
@@ -662,7 +688,6 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `attr.line` | `Attribute {n}` |
 | `attr.style` | Style |
 | `attr.styleOf` | `Style of {name}` |
-| `attr.preset` | Preset |
 | `attr.textStyle` | Text |
 | `attr.italic` | Italic |
 | `attr.font` | Font |
@@ -697,8 +722,6 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `page.numbers` | Message numbers |
 | `page.numbersOff` | Off |
 | `page.numbersOn` | Numbered (autonumber) |
-| `page.preset` | Page preset |
-| `page.presetNone` | None — theme defaults |
 | `page.size` | Size |
 | `page.pageSize` | Page size |
 | `page.fit` | Fit content |
@@ -715,20 +738,19 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `page.lock` | Lock proportions |
 | `page.unlock` | Unlock proportions |
 | `page.seqLayout` | Sequence layout |
+| `page.style` | Style |
 | `page.mindLayout` | Mindmap |
+| `page.stateLayout` | State diagram |
 | `page.colorBy` | Colours |
 | `page.colorByBranch` | by branch |
 | `page.colorByDepth` | by depth |
 | `page.badgeTip` | `{type} — click for the page settings (type, preset, background, size…)` |
 | `presets.default` | default |
-| `presets.auto` | auto |
 | `presets.autoArrow` | `auto → {name}` |
-| `presets.tip` | `Style preset "{name}"` |
-| `presets.tipLocal` | `Style preset "{name}" (this diagram)` |
-| `presets.tipAuto` | Automatic: from the Mermaid class / shape |
+| `presets.tip` | `Style preset "{name}" of this diagram` |
+| `presets.tipAuto` | Automatic: the preset the Mermaid class names |
 | `presets.tipDefault` | The default style |
 | `presets.tipModified` | modified on this item (Save as preset keeps it as a preset) |
-| `presets.thisDiagram` | This diagram |
 | `presets.saveTitle` | Save as preset |
 | `presets.saveLabel` | Name of the new preset (stored in this diagram) |
 | `presets.saveOk` | Save |
@@ -865,12 +887,6 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `table.newAttr` | New attribute |
 | `table.editAttr` | Attribute |
 | `table.badAttr` | `Write an attribute as: type name [PK\|FK\|UK] (comment)` |
-| `attrPreset.none` | Plain |
-| `attrPreset.key` | Key |
-| `attrPreset.foreign` | Foreign key |
-| `attrPreset.important` | Important |
-| `attrPreset.muted` | Muted |
-| `attrPreset.note` | Note |
 | `history.relationship` | Relationship |
 | `history.layer` | Move to layer |
 | `history.newLayer` | New layer |
@@ -886,12 +902,12 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `history.resetAll` | Reset overrides |
 | `history.resetLabel` | Reset label offset |
 | `history.resetCurve` | Reset curve |
+| `history.pageStyle` | Diagram style |
 | `history.frame` | Fixed frame |
 | `history.animation` | Animation |
 | `props.anim.off` | Off |
 | `props.anim.fast` | Fast |
 | `props.anim.slow` | Slow |
-| `history.pagePreset` | Page preset |
 | `history.pageSize` | Page size |
 | `history.pageRatio` | Proportions |
 | `history.direction` | Direction |
@@ -1134,8 +1150,6 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 | `ptb.diagram` | Diagram |
 | `ptb.type` | `Diagram type — {label}` |
 | `ptb.direction` | `Direction — {label}` |
-| `ptb.preset` | `Page preset — {label}` |
-| `ptb.presetNone` | none (theme defaults) |
 | `ptb.background` | Page background — transparent by default |
 | `ptb.border` | Page border — transparent (none) by default |
 | `ptb.sizeCustom` | Page size — custom |
@@ -1152,12 +1166,12 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 | `ptb.blockSpanFull` | Block width — full width |
 | `ptb.mirror` | Participants also at the bottom |
 | `ptb.autonumber` | Number the messages (autonumber) |
+| `ptb.style` | `Style — {label}` |
+| `ptb.styleLabel` | Style |
 | `ptb.on` | on |
 | `ptb.off` | off |
 | `ptb.typeLabel` | Diagram type |
 | `ptb.directionLabel` | Direction |
-| `ptb.presetLabel` | Page preset — from the theme |
-| `ptb.presetNoneLong` | None — theme defaults |
 | `ptb.sizeLabel` | Page size |
 | `ptb.fitContent` | Fit content |
 | `ptb.customSize` | Custom size |
@@ -1190,7 +1204,7 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 
 :::
 
-::: details Theme editor (165 keys)
+::: details Theme editor (198 keys)
 
 Registered by `<mmdx-theme-editor>` (`src/theme-editor/messages.ts`): keys `te.*`.
 
@@ -1287,11 +1301,9 @@ Registered by `<mmdx-theme-editor>` (`src/theme-editor/messages.ts`): keys `te.*
 | `te.pageBorder` | Page border |
 | `te.grid` | Grid colour |
 | `te.default` | Default |
-| `te.shapeDefault` | `{shape} — default` |
 | `te.addPreset` | `+ Preset` |
 | `te.addPresetTitle` | A named style items can use (Mermaid class A:::name or the Style preset of an item) |
 | `te.deletePreset` | Delete this preset |
-| `te.shapePresets` | `{label} — {n} presets` |
 | `te.lowContrast` | `Low contrast: text on fill is {ratio}:1 (WCAG AA needs 4.5:1)` |
 | `te.allProps` | `All properties — {name}` |
 | `te.inherit` | Inherit |
@@ -1361,6 +1373,41 @@ Registered by `<mmdx-theme-editor>` (`src/theme-editor/messages.ts`): keys `te.*
 | `te.counterpartNone` | None — the house theme is used |
 | `te.counterpartHint` | `Shown instead of this theme when the UI switches to {other}. Saving links it back.` |
 | `te.counterpartMissing` | Not linked: in the other UI mode diagrams show Default Light / Default Dark. |
+| `te.parts` | Theme or style |
+| `te.part.colours` | Colours |
+| `te.part.coloursTitle` | The theme: its colours — every style draws with them |
+| `te.part.style` | Style |
+| `te.part.styleTitle` | How the items of every diagram type look — a diagram picks its style |
+| `te.roles` | Roles |
+| `te.roleUnset` | not set |
+| `te.role.page` | Page colour of the page settings |
+| `te.role.canvas` | Background of every diagram (not set: none) |
+| `te.role.grid` | Grid lines on the page |
+| `te.role.border` | Outlines of nodes, participants, notes and tables |
+| `te.role.lifeline` | Sequence lifelines |
+| `te.previewWith` | Preview with |
+| `te.look` | Look |
+| `te.lookHint` | For every diagram type: how hand-drawn the lines are, how fills are painted, the fonts. |
+| `te.handDrawn` | Hand-drawn |
+| `te.fillStyle` | Fill style |
+| `te.handFont` | Hand-drawn font |
+| `te.fill.solid` | Solid |
+| `te.fill.hachure` | Hachure |
+| `te.fill.cross-hatch` | Cross-hatch |
+| `te.fill.dots` | Dots |
+| `te.fill.zigzag` | Zigzag |
+| `te.fill.none` | None |
+| `te.canvasCard` | Canvas |
+| `te.pagePad` | Padding |
+| `te.diagramType` | Diagram type |
+| `te.tag.builtin` | built-in |
+| `te.tag.extends` | `extends {name}` |
+| `te.duplicateStyleTitle` | A new style based on this one, to change |
+| `te.importStyleTitle` | Add a style from a .style.json file |
+| `te.exportStyleTitle` | Download this style as a .style.json file |
+| `te.noStyleStore` | This page saves no styles: the built-in styles can be looked at, not changed. |
+| `te.invalidStyle` | Not a valid style file |
+| `te.styleBuiltinId` | `A built-in style is called "{id}": give the file another id.` |
 
 :::
 

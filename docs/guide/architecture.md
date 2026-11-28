@@ -107,14 +107,14 @@ Each diagram type (flowchart, sequence, ER, mindmap, state) plugs in through its
 | Info | `src/core/kinds/info.ts` | every bundle | The header that detects the type, the source a new diagram starts from, the name's i18n key |
 | View kind | `src/core/kinds/<type>/view.ts` | the viewer and the diff on demand, core statically | Parser, renderer, the items and their containers and connectors (layers), hover frames, the accessible name |
 | Diff kind | `src/core/kinds/<type>/diff-kind.ts` | the diff and History on demand, core statically | Item changes, the merged picture, highlight shapes, code lines |
-| Ops kind | `src/core/kinds/<type>/ops-kind.ts` | the editor | Code order, positional ids and their metadata, the clipboard, presets, geometry lookups, the code filter's search, the styles the code gives |
+| Ops kind | `src/core/kinds/<type>/ops-kind.ts` | the editor | Code order, positional ids and their metadata, the clipboard, the diagram's presets, geometry lookups, the code filter's search, the styles the code gives |
 | Extras | `src/core/kinds/<type>/extras.ts` | core statically, the editor with the type, the diff before a portable export | The text outline, the style lines of a portable Mermaid file |
 | Edit kind | `src/editor/kinds/<type>/index.ts` | the editor | Item text, delete, group, connect, the Shapes menu and drop placement, page settings, the code panel's fixes |
 | UI | `src/ui/diagram/kind-ui.ts` | the UIs that list types | The names, the look of the item previews, the "Start a diagram" pictogram, a theme editor sample |
 
 Each type's code is one folder, `src/core/kinds/<type>/`: its parser (`parse.ts`), renderer (`render.ts`, `presets.ts`), ops (`ops.ts`), diff (`diff.ts`) and the kinds that bring them together; its editor side is `src/editor/kinds/<type>/` and its editor module. The architecture check gives each file the layer of the stage it implements (a parser, a renderer, ops…), as for the shared code. The kinds' contract (what each kind holds) is in `src/core/kind`. Loaded kinds are registered (`src/core/kinds/registry.ts`, `src/editor/kinds/registry.ts`), and the generic helpers find a model's kind there: a model only exists once its type's parser ran, so a missing kind is a bug and the lookup fails closed (`requireKind`; the diff reports it as `kind.not-loaded`). Where each type's kinds load from is one manifest (`kindModules` in `src/platform/kinds.ts`), whose loaders share one load in flight per chunk.
 
-`DiagramType` is open: the five built-in types are `BuiltinType`, and a kind plugin adds another with one call (`registerKindPlugin` in `src/view/kind-plugin.ts`: its info, where its kinds load from, its theme editor section and its UI; the editor's side is `registerEditorKind`). The plugin API is internal for now; `tests/arch/kind-plugin.test.ts` registers a test-only type and shows that nothing else needs an edit.
+`DiagramType` is open: the five built-in types are `BuiltinType`, and a kind plugin adds another with one call (`registerKindPlugin` in `src/view/kind-plugin.ts`: its info, where its kinds load from, its theme editor section (`themeSection`: a `title` and its `items`, one tile each in the Style part) and its UI; the editor's side is `registerEditorKind`). The plugin API is internal for now; `tests/arch/kind-plugin.test.ts` registers a test-only type and shows that nothing else needs an edit.
 
 The editor loads a type's view, ops and edit kinds in one chunk the first time a document of that type is shown (`src/editor/kinds/loader.ts`): an editor of flowcharts never downloads the sequence and ER code. The document draws once they arrive, and `whenLoaded()` waits for them. A type's own editor modules (the ER table editing, the sequence gestures) are installed by kind: `when: { kind: ['er'] }` installs a module, and loads its code, only while the document is of that type.
 
@@ -130,14 +130,14 @@ What the types have in common is written once, in kits the kinds use:
 | Diff kit | `src/core/diff/kit.ts`, `merge.ts` | Items matched by id or aligned by position; class and Mermaid-style fields; removed items kept in the merged picture |
 | Group trees | `src/core/ops/tree.ts` | What a group holds at any depth, and the groups around an item, with one cycle guard |
 
-Each type's theme section (`OpsKind.theme.slots`) says where its item kinds take their theme styles; `tests/core/theme/sections.test.ts` checks every theme file against it.
+Each type's style section (`OpsKind.theme.slots`) says where its item kinds take their defaults in a style; `tests/core/theme/sections.test.ts` checks every style file against it. Themes hold only colours, so they have no sections.
 
 ## Folder map
 
 | Folder | Contents |
 |---|---|
 | `src/reactive` | Signals and `Owner` |
-| `src/core` | Parsers, layout, renderers, metadata, themes, diff — pure TypeScript, no DOM; `core/kind` holds the kinds' contract |
+| `src/core` | Parsers, layout, renderers, metadata, themes and styles, diff — pure TypeScript, no DOM; `core/kind` holds the kinds' contract |
 | `src/ports.ts`, `src/i18n.ts` | Host interfaces; the message catalogue |
 | `src/platform` | `configure()`, the shared themes, the stock Mermaid bridge, the kinds loaded on demand |
 | `src/dom` | DOM patcher, viewport, `DiagramCanvas`, pen strokes, worker client, export |
@@ -149,7 +149,7 @@ Each type's theme section (`OpsKind.theme.slots`) says where its item kinds take
 | `src/elements` | The web components |
 | `src/adapters`, `src/markdown`, `src/wrappers` | Host adapters, Markdown plugins, React wrappers |
 | `src/*.ts` | The entry points (`viewer.ts`, `editor.ts`, `core.ts`, …) |
-| `themes/` | Built-in theme files (the two core bundles are generated into `src/core/theme/data` by `tools/build-theme-data.mjs`) |
+| `themes/`, `styles/` | Built-in theme and style files (the two core themes and the three styles are generated into `src/core/theme/data` by `tools/build-theme-data.mjs`) |
 | `examples/` | Example diagrams and their version histories |
 
 See [Contributing](/guide/contributing) for the rest of the repository.

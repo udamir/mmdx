@@ -54,6 +54,19 @@ const diagnostics = registerThemes([...BUILTIN_THEMES, dracula, roseDawn]);
 
 A file with the id of a registered theme replaces it.
 
+## registerStyles()
+
+`registerStyles(files)` registers [style files](/guide/themes#styles) into the same shared registry; a diagram names a style with `%%@ canvas {"style": "<id>"}`. Every element entry exports it, and it returns the validation diagnostics. The built-in styles Clean, Sketch and Mermaid are always there:
+
+```ts
+import { registerStyles } from '@mmdx/studio/editor';
+import house from './house.style.json';
+
+registerStyles([house]);
+```
+
+A file with the id of a registered style replaces it. A component's `styleSource` property registers the styles of a host's store the same way.
+
 ## registerBuiltinThemes()
 
 `registerBuiltinThemes()` registers Default Dark next to Default Light (it loads as a chunk of the library) and resolves once both are in the shared registry. Components that list themes call it themselves on start; call it when you need the pair registered before anything is shown. After `registerThemes(BUILTIN_THEMES)` nothing loads.

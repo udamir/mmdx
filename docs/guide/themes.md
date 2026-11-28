@@ -1,10 +1,10 @@
 # Themes
 
-A theme is a JSON file with a colour palette, the default style of every item type, named presets and page settings. Diagrams refer to the palette by name, so the same diagram restyles itself when the theme changes, and light and dark themes are linked so a diagram follows the page's light / dark mode.
+mmdx keeps colours and looks apart. A **theme** is colours only: a palette of named colours, a few of them role colours such as the page and the outlines. A **style** is how the standard items of every diagram type look — sizes, corners, line widths, arrows, fonts, hand-drawn lines and fill patterns — and it refers to colours only by their palette names. The host picks the theme, and light and dark themes are linked, so a diagram follows the page's light / dark mode; the diagram picks its style, so a hand-drawn diagram stays hand-drawn wherever it is shown. Presets belong to neither: they are the diagram's own.
 
 ## A theme file
 
-Only the base theme (Default Light) defines everything; other themes `extend` it and store only what they change:
+A theme is identity plus a palette. Only the base theme (Default Light) defines every name; other themes `extend` it and store only what they change:
 
 ```json
 {
@@ -13,8 +13,8 @@ Only the base theme (Default Light) defines everything; other themes `extend` it
   "extends": "default-light",
   "appearance": "light",
   "counterpart": "ocean-dark",
-  "palette": { "sky": "#cfe8ff", "ink": "#0b2545" },
-  "flowchart": { "node": { "radius": 12 }, "nodePresets": { "core": { "fill": "@sky" } } }
+  "schemaVersion": 2,
+  "palette": { "sky": "#cfe8ff", "ink": "#0b2545", "border": "#0b2545", "canvas": "#f4f9ff" }
 }
 ```
 
@@ -22,23 +22,32 @@ Only the base theme (Default Light) defines everything; other themes `extend` it
 |---|---|
 | `id`, `name`, `extends` | Identity and the theme it builds on (`default-light` when omitted) |
 | `appearance`, `counterpart` | `light` or `dark`, and the linked theme of the other appearance |
-| `palette`, `font` | Named colours (`"sky": "#cfe8ff"`, referenced as `@sky`) and the font stack |
-| `canvas` | Page padding, background, grid and border |
-| `flowchart` | `node`, `group`, `edge`, their `…Presets`, `nodeShapes` (per-shape defaults) and `pagePresets` |
-| `sequence` | `participant`, `message`, `note`, `block`, `box`, `lifeline`, `activation`, their `…Presets`, `participantShapes`, `layout` and `pagePresets` |
-| `er` | `entity`, `rel`, their `…Presets` and `pagePresets` |
-| `mindmap` | `root`, `node` and `nodePresets`, `nodeShapes`, `branch`, `sections` (the section colours) and `pagePresets` |
-| `state` | `node`, `composite`, `transition`, `note`, their `…Presets`, `start`, `end`, `choice`, `fork`, `nodeShapes`, `compositeColors` and `pagePresets` |
+| `palette` | Named colours (`"sky": "#cfe8ff"`, referenced as `@sky`), the role colours among them |
+| `schemaVersion`, `description`, `source` | The file format version (2), a description and where a generated theme comes from |
 
-The [theme file reference](/api/theme-file) lists every key.
+Any other key — the item sections, `canvas` and `font` of earlier theme files — is reported (`theme.not-colour`) and ignored. Version-1 files load the same way, with their palette. The [theme file reference](/api/theme-file) lists every key.
+
+### Role colours
+
+Some palette names are roles the styles draw with, which every theme sets for its own page:
+
+| Role | Colours |
+|---|---|
+| `page` | The page background of the page settings |
+| `canvas` | The default background of every diagram (Default Light leaves it unset: no background) |
+| `grid` | The page grid lines |
+| `border` | The outlines of nodes, participants, notes and tables |
+| `lifeline` | Sequence lifelines |
+
+Default Light's palette also holds the Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) that the Mermaid style draws with, so every theme has them. The colour pickers do not offer the role names (except `page` in the page toolbar) or the Mermaid colours, and a picked colour is never stored relative to one of them.
 
 ## Extends
 
-A theme names the theme it builds on in `extends` (`default-light` when omitted). Its values are merged over that theme's, section by section, so a theme that only changes a few colours and a radius is a few lines long. A component that loads a theme whose base it does not have loads the base too (see [Theme sources](#theme-sources)).
+A theme names the theme it builds on in `extends` (`default-light` when omitted). Its palette is merged over that theme's, name by name, so a theme that only changes a few colours is a few lines long. A component that loads a theme whose base it does not have loads the base too (see [Theme sources](#theme-sources)). Styles extend styles the same way (`clean` when omitted).
 
 ## Palette references
 
-Colours in themes and diagrams are usually references to the palette, not literal colours:
+Colours in styles and diagrams are usually references to the palette, not literal colours:
 
 | Value | Meaning |
 |---|---|
@@ -50,9 +59,80 @@ When a user picks a colour in the editor, it is stored as the nearest palette co
 
 `@mmdx/studio/core` exposes the same resolution: `resolveColor(value, palette)` and `relativeColor(hex, palette)`.
 
+## Styles
+
+A style defines how the standard items of every diagram type look: a `look` (font, hand-drawn %, fill style, hand-drawn font), the page defaults (`canvas`) and one default per item type of each diagram type — node, group and edge of a flowchart; participant, lifeline, activation, message, note, block, box and the layout of a sequence diagram; and so on. Its colours are palette names, so every theme recolours it. A style holds no presets and nothing per shape. See the [style file reference](/api/theme-file#style-file).
+
+### Picking a style
+
+A diagram picks its style in its page settings; without one it is drawn with Clean:
+
+```mmdx
+%%@ canvas {"v":1,"style":"sketch"}
+```
+
+In the editor, the page toolbar and Properties → Page have a **Style** choice and a **Hand-drawn** slider. The viewer and the host pick only the theme, as before: switching the theme recolours the diagram, its style stays.
+
+```mermaid controls="zoom code"
+flowchart LR
+  a([Request]) --> b{Cached?}
+  b -->|yes| c[Serve]
+  b -->|no| d[(Database)]
+  d --> c
+
+%%@ canvas {"v":1,"style":"sketch"}
+```
+
+### Built-in styles
+
+| Style | Id | Look |
+|---|---|---|
+| Clean | `clean` | The standard mmdx look: crisp lines and solid fills. The base style every other style extends |
+| Sketch | `sketch` | Clean drawn by hand: `handDrawn: 60`, `fillStyle: hachure` |
+| Mermaid | `mermaid` | Stock Mermaid's classic look: `#ECECFF` fill, `#9370DB` border, `#333` text and lines, `"trebuchet ms"` 16 px, Mermaid's subgraph, note and lifeline colours and sizes from Mermaid's defaults |
+
+The built-in styles are bundled in every component and are also files in `@mmdx/studio/styles/*` (`clean.style.json`, `sketch.style.json`, `mermaid.style.json`). With the Mermaid style and the Mermaid Default or Mermaid Dark theme, a diagram looks as stock Mermaid draws it.
+
+### Hand-drawn and fill styles
+
+`look.handDrawn` (0–100) draws every item's lines by hand: `0` is crisp, Sketch uses `60`. A diagram overrides its style's value with `%%@ canvas {"handDrawn": 40}`. The lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. `look.handFont` is a font used while the diagram is hand-drawn.
+
+`fillStyle` paints a fill `solid`, `hachure`, `cross-hatch`, `dots`, `zigzag` or `none`. The style's `look.fillStyle` is the default; an item, a preset or the diagram's base style overrides it, and the editor shows a **Fill style** field for every item that has a fill:
+
+```mmdx
+%%@ style.node _base {"fillStyle":"cross-hatch"}
+%%@ node cache {"fillStyle":"dots"}
+```
+
+Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
+
+### Presets live in the diagram
+
+A preset is a named look the diagram defines for itself and its items use, by metadata or by a Mermaid class of that name:
+
+```mmdx
+%%@ style.node core {"fill":"@lime","stack":true}
+%%@ node api {"preset":"core"}
+```
+
+or, in the code, `api:::core`. Themes and styles ship no presets, and a Mermaid shape or line type picks none. A preset never sets a shape: the editor's preset picker lists Default, the diagram's presets and Save as preset, each tile drawn in the selected item's own shape. A diagram of an earlier version that names a preset of the old built-in themes keeps loading; its items draw with the standard look, and the editor's Problems list offers to add the preset as it was. See [The .mmdx format](/guide/mmdx-format#style-resolution).
+
+### Registering styles
+
+`registerStyles(files)` registers style files into the shared registry, like `registerThemes`, and returns the validation diagnostics; every element entry exports it. A host that keeps styles elsewhere gives `<mmdx-viewer>`, `<mmdx-editor>` and `<mmdx-diff>` a `styleSource` (see [Styles adapters](/api/adapters#styles)):
+
+```ts
+import { registerStyles } from '@mmdx/studio/viewer';
+import house from './house.style.json';
+
+registerStyles([house]);   // a diagram with %%@ canvas {"style":"house"} draws with it
+```
+
+A diagram that names a style the page does not have is drawn with Clean, with an info diagnostic (`style.missing`).
+
 ## Light and dark pairs
 
-Every theme has an `appearance` (`light` or `dark`) and names the linked theme of the other appearance in `counterpart`. When a component's chrome is dark and its `theme-dark` is `auto`, it shows the counterpart of its `theme`. A theme without a usable link falls back to the house pair, Default Light and Default Dark.
+Every theme has an `appearance` (`light` or `dark`) and names the linked theme of the other appearance in `counterpart`. When a component's chrome is dark and its `theme-dark` is `auto`, it shows the counterpart of its `theme`. A theme without a usable link falls back to the house pair, Default Light and Default Dark. The diagram's style is the same in both.
 
 ```html
 <!-- GitHub Light on a light page, GitHub Dark on a dark one -->
@@ -70,8 +150,9 @@ Every theme has an `appearance` (`light` or `dark`) and names the linked theme o
 | GitHub Light (`github-light`) | GitHub Dark (`github-dark`) |
 | Catppuccin Latte (`catppuccin-latte`) | Catppuccin Mocha (`catppuccin-mocha`) |
 | Rosé Pine Dawn (`rose-pine-dawn`) | Dracula (`dracula`) |
+| Mermaid Default (`mermaid-default`) | Mermaid Dark (`mermaid-dark`) |
 
-Default Light and Default Dark are bundled: Default Light is part of every component, Default Dark loads as a chunk of the library on first use. The others are files in `@mmdx/studio/themes/*` (`github-light.theme.json`, …, with a manifest `index.json`); load them through a [theme source](#theme-sources) or [register](#registering-themes) them. The ids `studio`, `baseline` and `studio-dark` of earlier versions are still accepted.
+Default Light and Default Dark are bundled: Default Light is part of every component, Default Dark loads as a chunk of the library on first use. The others are files in `@mmdx/studio/themes/*` (`github-light.theme.json`, …, with a manifest `index.json`); load them through a [theme source](#theme-sources) or [register](#registering-themes) them. Mermaid Default and Mermaid Dark hold stock Mermaid's colours; with the Mermaid style they show a diagram as stock Mermaid draws it. The ids `studio`, `baseline` and `studio-dark` of earlier versions are still accepted.
 
 The `theme` control adds the light / dark toggle and the theme menu to a viewer; switch between the registered themes here (this page registers only the bundled pair):
 
@@ -123,23 +204,25 @@ In Node, `renderToSvg` and the Markdown plugins use their own context; register 
 
 ## Validation
 
-Theme files are untrusted input. They are validated when loaded, registered or saved, and invalid values are dropped with a diagnostic; the rest of the file still applies. `validateTheme(file)` and `migrateTheme(file)` from `@mmdx/studio/core` run the same checks.
+Theme and style files are untrusted input. They are validated when loaded, registered or saved, and invalid values are dropped with a diagnostic; the rest of the file still applies. `validateTheme(file)`, `migrateTheme(file)` and `validateStyle(file)` from `@mmdx/studio/core` run the same checks.
 
 ## The theme editor
 
-`<mmdx-theme-editor>` edits the palette and every item type's style with live previews, checks text contrast, and imports and exports `.theme.json` files. It reads from a `ThemeSource` and saves through a `ThemeStore` (`list`, `get`, `save`, `delete?`, `publish?`, `usage?`, `listWithUsage?`):
+`<mmdx-theme-editor>` has two parts. **Colours** edits a theme: its palette, with the role colours first, its appearance and its linked theme. **Style** edits a style: its look, its canvas and one tile per item type of the chosen diagram type, previewed with a theme of your choice, with text contrast checks. It imports and exports `.theme.json` and `.style.json` files. It reads themes from a `ThemeSource`, saves them through a `ThemeStore` (`list`, `get`, `save`, `delete?`, `publish?`, `usage?`, `listWithUsage?`) and saves styles through a `StyleStore`:
 
 ```ts
 import '@mmdx/studio/theme-editor';
 import { fetchThemeSource, localStorageAdapter, localStorageThemeStore } from '@mmdx/studio/theme-editor';
+import { localStorageStyleStore } from '@mmdx/studio/adapters';
 
 const base = fetchThemeSource('/themes/index.json');  // read-only themes to start from
 const te = document.querySelector('mmdx-theme-editor')!;
 te.store = localStorageThemeStore(localStorageAdapter(), base); // or your own ThemeStore
 te.source = base;
+te.styleStore = localStorageStyleStore(localStorageAdapter()); // without one, the built-in styles are read only
 ```
 
-Saved themes are validated and registered in the shared registry, so open viewers and editors redraw with them. Try it on an in-memory store of the built-in themes:
+Saved themes and styles are validated and registered in the shared registry, so open viewers and editors redraw with them. Try it on an in-memory store of the built-in themes:
 
 <MmdxDemo kind="theme-editor" />
 

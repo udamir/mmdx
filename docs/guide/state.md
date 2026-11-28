@@ -115,7 +115,7 @@ stateDiagram-v2
   }
 ```
 
-By default composites take the theme's one composite style. The page setting `composites: "palette"` — the **Coloured composites** page preset of the built-in themes — gives each composite a colour of its own, in turn by its place in the code, as Mermaid 12's `redux-color` look does ([Theme file → state](/api/theme-file#state)).
+By default composites take the style's one composite look. The page setting `composites: "palette"` (`%%@ canvas {"composites":"palette"}`, **Composite colours** in the page's Properties) gives each composite a colour of its own from the style's `state.compositeColors`, in turn by its place in the code, as Mermaid 12's `redux-color` look does ([Style file → state](/api/theme-file#state)).
 
 ## Choice, fork and join
 
@@ -139,7 +139,7 @@ stateDiagram-v2
 
 ## Classes, styles and presets
 
-`classDef` and `style` are applied as in Mermaid: `fill`, `stroke`, `color`, `stroke-width`, `stroke-dasharray` and `font-size` (see [Flowchart content → Classes and styles](/guide/flowchart#classes-and-styles)). A class that names a preset — of the theme's `state.nodePresets` (`active`, `done`, `waiting`, `error`, `idle`, `highlight` in the built-in themes), `state.compositePresets` (`plain`, `tinted`, `lane`) or the diagram's own (`%%@ style.node <name>`) — draws the item with that preset instead. A preset chosen in the editor goes into the metadata (`preset`), as do the toolbar's looks; transitions and notes have presets too (`success`, `error`, `async`, `strong`; `info`, `warning`), from the metadata only. A class used but defined nowhere, neither as a `classDef` nor as a preset, is listed in the editor's Problems.
+`classDef` and `style` are applied as in Mermaid: `fill`, `stroke`, `color`, `stroke-width`, `stroke-dasharray` and `font-size` (see [Flowchart content → Classes and styles](/guide/flowchart#classes-and-styles)). A class that names a preset of the diagram (`%%@ style.node <name>` for states, `%%@ style.group <name>` for composites) draws the item with that preset instead; themes and styles have none. A preset chosen in the editor goes into the metadata (`preset`), as do the toolbar's looks; transitions and notes take presets too (`%%@ style.edge <name>`, `%%@ style.note <name>`), from the metadata only. A class used but defined nowhere, neither as a `classDef` nor as a preset, is listed in the editor's Problems.
 
 `classDef default` styles every state in mmdx, but stock Mermaid fails to parse a state diagram with it (`state.classdef-default`).
 

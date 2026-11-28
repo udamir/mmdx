@@ -15,7 +15,7 @@ A node with an `icon` key is an icon node, whatever its shape says (as in Mermai
 | Key | Values | Drawn |
 |---|---|---|
 | `icon` | `pack:name` of a registered pack, `fa:car` style Font Awesome names | The icon; an unknown icon or pack is a "?" placeholder with an `icon.unknown` warning |
-| `form` | `square`, `circle`, `rounded`; none | A frame around the icon, painted with the node's fill and stroke (`style`, `classDef`, presets, the theme's `flowchart.nodeShapes.icon`); without it, the bare icon |
+| `form` | `square`, `circle`, `rounded`; none | A frame around the icon, painted with the node's fill and stroke (`style`, `classDef`, the diagram's presets, the style's `flowchart.node`); without it, the bare icon |
 | `label` | text | The caption; without a label (neither here nor in a bracket) there is none — not the id, as in Mermaid |
 | `pos` | `t`, `b` (default) | The caption above or below the icon |
 | `h`, `w` | numbers | The icon is `max(h, w)` square, 48 when neither is given (Mermaid's rule) |
@@ -81,6 +81,7 @@ A flowchart without stored positions is arranged as stock Mermaid arranges it (i
 - `class a,b c1,c2` gives several items several classes, applied in order; `A:::c1:::c2` too (stock Mermaid 11 reads one `:::` class, so mmdx notes it).
 - Classes on a subgraph (`class s1 hot`) style its frame.
 - `stroke-dasharray: none` in a `classDef` or `style` draws a solid line over a dashed preset.
+- A class with the name of a preset the diagram defines (`%%@ style.node core {…}`, then `A:::core`) gives the item that preset. Shapes and line types pick none: a cylinder, a diamond, a dotted (`-.->`) or a thick (`==>`) link is drawn with the style's node or connector look, the lines with their own dash and width.
 
 ## Interaction, title and accessibility
 
@@ -93,7 +94,7 @@ A flowchart without stored positions is arranged as stock Mermaid arranges it (i
 
 ## Settings in the code
 
-The frontmatter's `config:` and `%%{init}%%` are kept on round-trip and ignored for the theme and the look, by design: the theme is mmdx's. A few settings change what the content means and are read: `flowchart.curve`, `htmlLabels` (mmdx always draws SVG text), `markdownAutoWrap` and `flowchart.wrappingWidth`. Mermaid Chart's `layout: fixed` is kept and ignored — positions come from the layout metadata once a diagram is moved in mmdx, and from the automatic layout before.
+The frontmatter's `config:` and `%%{init}%%` are kept on round-trip and ignored for the theme and the look, by design: the theme is the host's and the look is the diagram's style (`%%@ canvas {"style": …}`, see [Styles](/guide/themes#styles)); Mermaid's `config.look` is not read. The portable export of a hand-drawn diagram writes `config.look: handDrawn`. A few settings change what the content means and are read: `flowchart.curve`, `htmlLabels` (mmdx always draws SVG text), `markdownAutoWrap` and `flowchart.wrappingWidth`. Mermaid Chart's `layout: fixed` is kept and ignored — positions come from the layout metadata once a diagram is moved in mmdx, and from the automatic layout before.
 
 ## Files from Mermaid Chart
 

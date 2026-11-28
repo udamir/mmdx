@@ -6,7 +6,21 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 
 ### Added
 
+- Styles: how the items of every diagram type look is a style, separate from the theme (colours). A diagram picks its style with `%%@ canvas {"style": …}`; the built-in styles are Clean (the standard look), Sketch (hand-drawn, hatched fills) and Mermaid (stock Mermaid's classic look), and hosts add their own (`styles/*.style.json`, `registerStyles`, a `styleSource` on the viewer, editor and diff, a `styleStore` on the theme editor, `memoryStyleStore` and `localStorageStyleStore`). The themes Mermaid Default and Mermaid Dark show a diagram with the Mermaid style as stock Mermaid draws it.
+- Hand-drawn lines and fill styles: a style's look draws every item by hand (0–100 %, a diagram's `handDrawn` over its style's) and paints fills solid, hatched, cross-hatched, dotted, zigzagged or not at all (`fillStyle` on an item, a preset, the diagram's base style or the style). The drawing is the same on every render, in the diff and in exports; layout, hit testing and guides use the crisp shapes. A hand-drawn diagram exports Mermaid's `look: handDrawn`.
+- Editor: the page toolbar and Properties pick the diagram's style and its hand-drawn %; shape-like items get a Fill style field; the sequence page's block kind tags and the state page's coloured composites are page settings of their own.
+- Theme editor: a Colours part (the palette with its role colours, the appearance and the linked theme) and a Style part (the styles, their look and canvas, a diagram-type switcher and one tile per item type, previewed with a chosen theme).
+- The Problems list explains what earlier diagrams lose and offers fixes: a preset the diagram names but does not define ("Add the preset as it was", with its shape moved onto the items, or "Remove the preset name"), a Mermaid class naming such a preset, a page preset ("Write its settings into the page"), a preset that sets a shape ("Give its items the shape") and the ER attribute looks ("Write them as bold, italic and colour").
+
 - Links in label text: `<a href='…'>words</a>` in any label (drawn as a link by stock Mermaid too) and `[words](url)` in a markdown string are drawn underlined in the link colour and open in View mode, through the link policy. In the editor, while words of a label are selected, the toolbar's **Link** links them, changes their link or takes it off.
+
+### Changed (breaking)
+
+- Themes are colours only: a theme file (schema 2) holds its palette, with the role colours `page`, `canvas`, `grid`, `border` and `lifeline`, its appearance and its linked theme; any other key (sections, font, canvas) is reported and ignored. Default Light's sizes, fonts and looks are the Clean style. Colour pickers no longer offer the role colours.
+- Presets are the diagram's own (`%%@ style.<kind> <name> …`): themes and styles ship none, so the presets Default Light had (`core`, `api`, `sync`, `lane`…) and all page presets (Whiteboard, Grid paper, Technical, Slide…) are gone. Mermaid shapes and lines no longer pick presets (a cylinder `db`, a diamond `decision`, a dotted line `sync`, a thick line `strong`), and ER attributes have no built-in looks. Diagrams that name them draw those items with the standard look; the Problems list restores them.
+- A preset never sets a shape: an item's shape is its own, its code's or the style's. The preset picker lists every preset of the item type, each drawn in the item's shape; Save as preset keeps no shape and Reset style keeps it.
+- Nothing is per shape: `nodeShapes` and `participantShapes` are gone, and the theme editor's shape tabs with them.
+- Sequence messages and ER relationships take the line colour (`@line`) in the light themes, as flowchart edges do.
 
 ### Changed
 

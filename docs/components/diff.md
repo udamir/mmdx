@@ -91,6 +91,7 @@ Each attribute sets the `DiffOptions` option of the same name in camelCase (`the
 | — | `actions` | `readonly DiffAction[]` | — | Host buttons in the top right corner: `{ id, label, title?, primary?, enabled?(pair), run() }` |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where UI preferences are kept (panels, light / dark, theme pick) |
 | — | `themeSource` | `ThemeSource` | `configure({ themeSource })` | Where themes the page has not loaded come from |
+| — | `styleSource` | `StyleSource` | — | Styles of the host (`{ list, get, subscribe? }`): every style of the source is registered when it is set, so diagrams that name one (`%%@ canvas {"style": …}`) draw with it. See [Styles](/guide/themes#styles) |
 | — | `ctx` | `Partial<CoreContext>` | the shared context | Read when the component is created |
 | — | — | `iconPacks: IconPack[]` | — | `DiagramDiff` option: icon packs of this component over the shared ones (see [Icons](/guide/icons#registering-packs)); read when it is created |
 

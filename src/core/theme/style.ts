@@ -47,12 +47,14 @@ function cleanLook(v: unknown, out: Diagnostic[]): LookSettings | undefined {
   return look;
 }
 
-/** A style holds no presets, of items or pages (they are the diagram's): an old file's `…Presets` are reported and dropped. */
+/** A style holds no presets (they are the diagram's) and nothing per shape: an old file's `…Presets` and `…Shapes` are reported and dropped. */
 function withoutPresets(section: Record<string, unknown>, type: string, out: Diagnostic[]): Record<string, unknown> {
   const res: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(section)) {
     if (k.endsWith('Presets'))
       out.push(diag('warning', 'style.no-presets', `"${type}.${k}" is ignored: presets are saved in each diagram`, undefined, { params: { key: `${type}.${k}` } }));
+    else if (k.endsWith('Shapes'))
+      out.push(diag('warning', 'style.no-shapes', `"${type}.${k}" is ignored: a style has one look per item type, whatever its shape`, undefined, { params: { key: `${type}.${k}` } }));
     else res[k] = v;
   }
   return res;

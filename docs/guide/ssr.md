@@ -101,6 +101,8 @@ const svg = await renderToSvg(source, { theme: 'github-dark', ctx });
 
 A theme the registry does not have is reported as an info diagnostic (`theme.missing`) and Default Light is used. The theme files are plain JSON in `node_modules/@mmdx/studio/themes/`; read them with `fs` where JSON imports are not available.
 
+The diagram's style comes from the diagram (`%%@ canvas {"style": …}`). The built-in styles Clean, Sketch and Mermaid are in every context; register a style of your own with `ctx.themes.registerStyle(file)` before rendering. A style the registry does not have is reported as `style.missing` (info) and Clean is used.
+
 ## Measuring text in Node
 
 Layout depends on text widths. In a browser the components measure with a canvas; where there is no canvas, `createStaticMeasurer()` estimates widths from a table of advance widths for a humanist sans (close to Open Sans), so output is deterministic across machines. Bold adds about 6 %, monospace families count 0.6 em per character, and zero-width characters count as nothing.

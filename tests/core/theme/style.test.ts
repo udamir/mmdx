@@ -46,8 +46,8 @@ describe('validateStyle', () => {
   });
 
   it('a style holds no presets: an old file\'s item and page presets are reported and dropped', () => {
-    const r = validateStyle({ id: 'old', flowchart: { node: { radius: 2 }, nodePresets: { core: { fill: '@lime' } }, pagePresets: { p: { pad: 4 } } } });
+    const r = validateStyle({ id: 'old', flowchart: { node: { radius: 2 }, nodePresets: { core: { fill: '@lime' } }, pagePresets: { p: { pad: 4 } }, nodeShapes: { cylinder: { fill: '@sky' } } } });
     expect(r.style).toEqual({ id: 'old', flowchart: { node: { radius: 2 } } });
-    expect(r.diagnostics.map((d) => [d.code, d.params?.['key']])).toEqual([['style.no-presets', 'flowchart.nodePresets'], ['style.no-presets', 'flowchart.pagePresets']]);
+    expect(r.diagnostics.map((d) => [d.code, d.params?.['key']])).toEqual([['style.no-presets', 'flowchart.nodePresets'], ['style.no-presets', 'flowchart.pagePresets'], ['style.no-shapes', 'flowchart.nodeShapes']]);
   });
 });

@@ -1,6 +1,6 @@
 # Styling
 
-The components render in shadow DOM and need no global CSS. Restyle their chrome — toolbars, panels, menus, the zoom bar — with CSS custom properties on the element and with `::part()`. The diagrams themselves are styled by [themes](/guide/themes), not by CSS.
+The components render in shadow DOM and need no global CSS. Restyle their chrome — toolbars, panels, menus, the zoom bar — with CSS custom properties on the element and with `::part()`. The diagrams themselves are styled by [themes and styles](/guide/themes), not by CSS.
 
 ```css
 mmdx-editor {

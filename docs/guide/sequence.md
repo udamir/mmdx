@@ -95,7 +95,7 @@ Icon tokens in messages and notes are drawn too (without markdown); emoji are te
 
 ## Messages
 
-A message is an arrow from its sender's lifeline to its receiver's, with its text above the line (or on it, with `labelOnLine`); a message to the sender itself is a loop. A dotted message (`-->>`, `-->`, `--x`, `--)` and the dotted half arrows) is dashed with the theme's `replyDash` (`4 3` in the built-in themes), unless a preset or the message's own metadata sets a `dash`. Half arrows draw half a triangle, or a single stroke, above or below the line at the receiver, or, reversed, at the sender.
+A message is an arrow from its sender's lifeline to its receiver's, with its text above the line (or on it, with `labelOnLine`); a message to the sender itself is a loop. A dotted message (`-->>`, `-->`, `--x`, `--)` and the dotted half arrows) is dashed with the style's `replyDash` (`4 3` in Clean), unless a preset of the diagram or the message's own metadata sets a `dash`. Half arrows draw half a triangle, or a single stroke, above or below the line at the receiver, or, reversed, at the sender.
 
 A central connection's end is a small circle on the lifeline's centre, where the arrow stops. Mermaid opens a process at such an end that it never closes, so it draws no activation bar there, and neither does mmdx.
 
@@ -111,7 +111,7 @@ A central connection's end is a small circle on the lifeline's centre, where the
 
 `loop`, `alt`, `opt`, `par`, `critical` and `break` are frames around their statements, with their condition at the top and a tag with the block's kind in the corner, as Mermaid draws them; `else`, `and` and `option` start a branch, under a dashed divider with its condition. `rect` is a filled region without a tag or text. Nested blocks are inset per level.
 
-The kind tags are on by default (the theme's `block.showTag`). The page preset **Blocks without kind tags** (`plain-blocks`) of the built-in themes hides them, and so does the page setting `blockTags: false` (`%%@ canvas {"blockTags":false}`); a block's own `showTag` (its metadata or its preset) still wins. See [Theme file → sequence](/api/theme-file#sequence).
+The kind tags are on by default (the style's `block.showTag`). The page setting `blockTags: false` (`%%@ canvas {"blockTags":false}`, **Block kind tags** in the page's Properties) hides them; a block's own `showTag` (its metadata or its preset) still wins. See [Style file → sequence](/api/theme-file#sequence).
 
 `box` … `end` groups the participants declared inside it under a title, in its colour.
 
@@ -123,7 +123,7 @@ The kind tags are on by default (the theme's `block.showTag`). The page preset *
 
 ## Layout
 
-The layout follows the code: participants from left to right in the order they are declared or first mentioned, messages, notes and blocks in rows from top to bottom. The page settings `gap`, `rowH`, `mirror` (heads at the bottom too), `blockSpan` (`full` or `touched`) and `margin`, from a page preset or `%%@ canvas`, set the spacing ([Theme file → layout](/api/theme-file#layout)); metadata `x` and `w` move and size a participant, and `dy` adds space above a message, a note or a block.
+The layout follows the code: participants from left to right in the order they are declared or first mentioned, messages, notes and blocks in rows from top to bottom. The page settings `gap`, `rowH`, `mirror` (heads at the bottom too), `blockSpan` (`full` or `touched`) and `margin`, from `%%@ canvas` (the page toolbar and Properties set them), set the spacing over the style's ([Style file → layout](/api/theme-file#layout)); metadata `x` and `w` move and size a participant, and `dy` adds space above a message, a note or a block.
 
 ## Editing
 
