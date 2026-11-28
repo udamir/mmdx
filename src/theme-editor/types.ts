@@ -1,5 +1,5 @@
 // Types of the theme editor: its public options and events, and the shapes its modules share.
-import type { ThemeSource, ThemeStore, StorageAdapter } from '../ports.js';
+import type { StorageAdapter, StyleStore, ThemeSource, ThemeStore } from '../ports.js';
 import type { CoreContext } from '../core/context.js';
 import type { FieldDef, FieldOption } from '../core/schema/style-fields.js';
 import type { ThemeFile } from '../core/theme/types.js';
@@ -14,6 +14,10 @@ export interface ThemeEditorOptions {
   source?: ThemeSource;
   /** Theme selected on open (default: baseline). */
   theme?: string;
+  /** Where styles are saved (design 006; none: the built-in styles can be looked at, not edited). */
+  styleStore?: StyleStore;
+  /** Style selected on open in the Style part (default: the base style, Clean). */
+  style?: string;
   canEdit?: boolean;
   canPublish?: boolean;
   canDelete?: boolean;

@@ -6,7 +6,7 @@
 // Edits change a draft (tiles and the sample preview follow); Save validates it, writes it through the ThemeStore and
 // registers it in the shared ThemeRegistry so open viewers and editors pick it up. Export downloads a .theme.json.
 // Behind the element is the ThemeEditor class (theme-editor/editor.ts), which can also be mounted into any element.
-import type { ThemeSource, ThemeStore, StorageAdapter } from '../ports.js';
+import type { ThemeSource, StyleStore, ThemeStore, StorageAdapter } from '../ports.js';
 import { BASELINE } from '../core/theme/registry.js';
 import { TYPES } from '../theme-editor/constants.js';
 import { ThemeEditor } from '../theme-editor/editor.js';
@@ -24,7 +24,7 @@ const flag = attr.bool;
 
 /** Attributes and the option each one sets (`samples`: JSON per diagram type; not JSON is ignored). */
 const ATTRS: Readonly<Record<string, AttrSpec<ThemeEditorOptions>>> = {
-  theme: ['theme', attr.nonEmpty], 'can-edit': ['canEdit', flag], 'can-publish': ['canPublish', flag], 'can-delete': ['canDelete', flag],
+  theme: ['theme', attr.nonEmpty], style: ['style', attr.nonEmpty], 'can-edit': ['canEdit', flag], 'can-publish': ['canPublish', flag], 'can-delete': ['canDelete', flag],
   presentation: ['presentation', attr.oneOf(['dialog', 'inline'])],
   ui: ['ui', attr.ui],
   samples: ['samples', (v) => {
@@ -60,6 +60,13 @@ export class MmdxThemeEditorElement extends MmdxElement<ThemeEditorOptions, Them
   }
   set store(v: ThemeStore | undefined) {
     if (v) this.setOpt({ store: v });
+  }
+  /** Where styles are saved (design 006); without one the Style part shows the built-in styles read only. */
+  get styleStore(): StyleStore | undefined {
+    return this.live?.options.styleStore ?? this.props.styleStore;
+  }
+  set styleStore(v: StyleStore | undefined) {
+    if (v) this.setOpt({ styleStore: v });
   }
   get source(): ThemeSource | undefined {
     return this.live?.options.source ?? this.props.source;

@@ -1,6 +1,7 @@
-// The theme editor (§8.3, UC3): the composition of the theme library (library.ts), the draft (draft.ts, signals) and
-// the views — the theme list, the main column (header, palette and page cards, item and page-preset galleries, field
-// rows), the floating style toolbar and the live preview. Effects keep the views in step with the draft; edits redraw
+// The theme editor (§8.3, UC3; design 006): two parts — Colours, the theme library (library.ts) and its draft: the
+// palette with its role colours, the appearance and the light / dark link; and Style, the style library
+// (style-library.ts) and its draft: how the items of every diagram type look (style-part.ts). Each part has its list,
+// its main column, the floating style toolbar over the selected tile and the live preview. Effects keep the views in step with the draft; edits redraw
 // the tiles they affect and the preview after a short pause. Can be mounted into any element; <mmdx-theme-editor>
 // wraps it.
 import { memoryThemeStore } from '../adapters/themes.js';
@@ -9,7 +10,6 @@ import { Owner } from '../reactive/owner.js';
 import { type StorageAdapter } from '../ports.js';
 import { ensureBuiltinThemes } from '../platform/themes.js';
 import type { CoreContext } from '../core/context.js';
-import { THEME_SECTIONS } from '../core/schema/style-fields.js';
 import { BUILTIN_THEMES } from '../core/theme/builtin.js';
 import type { ThemeFile } from '../core/theme/types.js';
 import type { DiagramType } from '../core/types.js';
@@ -40,10 +40,14 @@ import { card } from './cards/card.js';
 import { pageCard } from './cards/page.js';
 import { paletteCard } from './cards/palette.js';
 import { UNDRAWN } from './constants.js';
-import { Draft } from './draft.js';
+import { Draft, type DraftKind } from './draft.js';
+import { BASE_STYLE_ID } from '../core/theme/style.js';
+import type { StyleFile } from '../core/theme/types.js';
+import { StyleLibrary } from './style-library.js';
+import { stylePart, styleListView } from './style-part.js';
+import { createTabs } from '../ui/blocks/tabs.js';
 import type { Env, GalleryRef } from './env.js';
 import { disableIfReadOnly, renderErrors } from './fields.js';
-import { itemGallery, pagePresetGallery } from './gallery.js';
 import { header } from './header.js';
 import { ThemeLibrary } from './library.js';
 import { listView, type ListView } from './list-view.js';
@@ -82,14 +86,20 @@ export class ThemeEditor {
   private readonly owner = new Owner('theme editor');
   private readonly draft: Draft;
   private readonly lib: ThemeLibrary;
+  /** The part shown: the theme's colours or the style (design 006). */
+  private readonly part = signal<'colours' | 'style'>('colours');
+  private readonly styleDraft: Draft;
+  private readonly styleLib: StyleLibrary;
+  private readonly styleType = signal<DiagramType>('flowchart');
+  /** The theme the style is previewed with. */
+  private readonly previewTheme = signal<string>('default-light');
+  private styleList!: { render(): void; destroy(): void };
   private readonly env: Env;
   private readonly listView: ListView;
   private readonly preview: Preview;
 
   // view state
   private readonly sel = signal<TileSel | null>(null);
-  /** The selected page preset (the preview shows its type's sample on that page). */
-  private readonly pagePreset = signal<{ type: DiagramType; preset: string } | null>(null, (a, b) => a?.type === b?.type && a?.preset === b?.preset);
   private readonly previewType = signal<DiagramType>('flowchart');
   private readonly samples = signal<Readonly<Record<string, string>>>({});
   private readonly zoom = signal(1);
@@ -136,8 +146,20 @@ export class ThemeEditor {
     this.pops = shell.popovers;
     this.toaster = new Toaster(this.shadow);
 
-    // the draft reads the library's registry (created next) only when it resolves
-    this.draft = new Draft(derived(() => this.lib.reg()), () => this.canEdit());
+    // the drafts read the library's registry (created next) only when they resolve; the theme is previewed with the
+    // open style when there is one, the style with the theme picked for it
+    const themeKind: DraftKind = {
+      baseId: 'default-light',
+      resolve: (reg, file) => reg.resolveDraft(file as unknown as ThemeFile, this.styleDraft?.current() ? this.styleDraft.id() : BASE_STYLE_ID),
+      parent: (reg, ext) => reg.merged(ext) as unknown as Record<string, unknown> | null,
+    };
+    const styleKind: DraftKind = {
+      baseId: BASE_STYLE_ID,
+      resolve: (reg, file) => reg.resolveDraft(reg.raw(this.previewTheme()), file as unknown as StyleFile),
+      parent: (reg, ext) => reg.style(ext) as unknown as Record<string, unknown>,
+    };
+    this.draft = new Draft(derived(() => this.lib.reg()), () => this.canEdit(), themeKind);
+    this.styleDraft = new Draft(derived(() => this.lib.reg()), () => this.styleLib.canEdit(), styleKind);
     this.lib = new ThemeLibrary(options.store ?? memoryThemeStore(BUILTIN_THEMES), this.draft, {
       dialogs: this.dialogs,
       toast: (text, error) => this.toaster.show(text, error ? { error: true } : {}),
@@ -148,17 +170,31 @@ export class ThemeEditor {
       ctx: this.ctx,
       t,
     });
+    this.styleLib = new StyleLibrary(options.styleStore, this.styleDraft, derived(() => this.lib.reg()), {
+      dialogs: this.dialogs,
+      toast: (text, error) => this.toaster.show(text, error ? { error: true } : {}),
+      showErrors: (title, lines) => this.showErrors(title, lines),
+      download: (name, text) => download(name, text, 'application/json'),
+      options: () => this.o,
+      ctx: this.ctx,
+      t,
+    });
     const galleries = new Set<GalleryRef>();
+    const style = (): boolean => this.part.peek() === 'style';
+    const self = this;
     this.env = {
       t, tf: (key, fallback) => {
         const v = t(key);
         return v === key ? fallback : v;
       },
       ctx: this.ctx, shadow: this.shadow, dlg: this.dlg, main: this.main, body: this.body,
-      draft: this.draft, lib: this.lib, dialogs: this.dialogs, pops: this.pops,
+      get draft() {
+        return style() ? self.styleDraft : self.draft;
+      },
+      lib: this.lib, dialogs: this.dialogs, pops: this.pops,
       sel: this.sel, zoom: this.zoom, openCards: new Set(['palette']), galleries,
       scope: () => this.mainScope,
-      canEdit: () => this.canEdit(),
+      canEdit: () => (style() ? this.styleLib.canEdit() : this.canEdit()),
       presentation: () => this.presentation(),
       selectTile: (s) => this.selectTile(s),
       showPreview: (type) => this.previewType.set(type),
@@ -182,17 +218,14 @@ export class ThemeEditor {
     }, sig);
     this.preview = createPreview(this.env, this.side, {
       type: this.previewType, samples: this.samples, hostSamples: () => this.o.samples, view: this.view,
-      pagePreset: derived(() => {
-        const p = this.pagePreset();
-        return p && p.type === this.previewType() ? p.preset : null;
-      }),
       keep: (samples) => this.storage.set('teSamples', samples),
     });
     this.listView = listView(this.env, this.list, () => this.o, () => this.fileInput.click());
+    this.styleList = styleListView(this.env, this.list, this.styleLib, () => this.fileInput.click());
     this.wire();
     this.wireKeys();
     this.owner.add(effect(() => void this.host.setAttribute('data-ui', shell.scheme())));
-    this.ready = this.lib.load(options.theme);
+    this.ready = this.lib.load(options.theme).then(() => this.styleLib.load(options.style));
   }
 
   // ---- public API -------------------------------------------------------------------------------------------------
@@ -201,9 +234,9 @@ export class ThemeEditor {
     return this.o;
   }
 
-  /** The draft differs from the saved theme. */
+  /** The theme's or the style's draft differs from its saved copy. */
   get dirty(): boolean {
-    return !!this.draft.current() && this.draft.dirty.peek();
+    return (!!this.draft.current() && this.draft.dirty.peek()) || (!!this.styleDraft.current() && this.styleDraft.dirty.peek());
   }
 
   /** Id of the theme being edited. */
@@ -235,6 +268,11 @@ export class ThemeEditor {
       this.ready = this.lib.load(this.o.theme ?? id());
       return this.ready.then(id);
     }
+    if ('styleStore' in patch && patch.styleStore !== prev.styleStore) {
+      this.styleLib.store = patch.styleStore;
+      void this.styleLib.load(this.o.style ?? this.styleDraft.id.peek());
+    }
+    if ('style' in patch && patch.style && this.styleLib.files.peek().has(patch.style)) void this.styleLib.select(patch.style, false);
     let done: Promise<unknown> = Promise.resolve();
     if ('theme' in patch && patch.theme) {
       // before the list is in, the theme waits for it
@@ -253,12 +291,13 @@ export class ThemeEditor {
     return this.lib.save();
   }
 
+  /** Undoes the last change of the part shown (Colours or Style). */
   undo(): void {
-    this.draft.undo();
+    this.env.draft.undo();
   }
 
   redo(): void {
-    this.draft.redo();
+    this.env.draft.redo();
   }
 
   /** Switches to another theme (asks about unsaved changes). */
@@ -284,7 +323,7 @@ export class ThemeEditor {
   /** Dialog presentation: closes after asking about unsaved changes. Resolves false when the user stays. */
   async close(): Promise<boolean> {
     if (this.presentation() !== 'dialog') return true;
-    if (!(await this.lib.confirmLeave()) || this.destroyed) return false;
+    if (!(await this.lib.confirmLeave()) || !(await this.styleLib.confirmLeave()) || this.destroyed) return false;
     this.frame.hidden = true;
     emit(this.host, 'mmdx-theme-close', { id: this.draft.id.peek() });
     return true;
@@ -296,6 +335,9 @@ export class ThemeEditor {
     this.destroyed = true;
     clearTimeout(this.viewT);
     this.lib.destroy();
+    this.styleLib.destroy();
+    this.styleList.destroy();
+    this.styleDraft.dispose();
     this.dialogs.destroy();
     this.ac.abort();
     this.owner.dispose();
@@ -356,36 +398,49 @@ export class ThemeEditor {
   /** The effects that keep the views in step with the draft and the library. */
   private wire(): void {
     const fx = (f: () => void): void => this.owner.effect(f);
-    // the main column: a theme opened, undo / redo / discard, or the options it shows changed
-    fx(() => {
-      this.draft.epoch();
-      this.rev();
-      untracked(() => this.renderMain());
-    });
-    // the theme list
+    // each part's draft drives the views while its part is shown
+    for (const [d, part] of [[this.draft, 'colours'], [this.styleDraft, 'style']] as const) {
+      const shown = (): boolean => this.part.peek() === part;
+      // the main column: a theme / style opened, undo / redo / discard, or the options it shows changed
+      fx(() => {
+        d.epoch();
+        this.rev();
+        untracked(() => shown() && this.renderMain());
+      });
+      // unsaved changes are marked: elements carry data-dirty="path|path…" (paths into the file)
+      fx(() => {
+        d.changed();
+        untracked(() => shown() && this.marks(this.dlg));
+      });
+      fx(() => {
+        d.errors();
+        untracked(() => shown() && renderErrors(this.env));
+      });
+      // edits: tiles and the preview follow after a short pause, so dragging a slider is not interrupted
+      fx(() => {
+        d.version();
+        untracked(() => {
+          if (!shown()) return;
+          clearTimeout(this.viewT);
+          this.viewT = setTimeout(() => this.refreshView(), 120);
+        });
+      });
+    }
+    // the list of the part shown
     fx(() => {
       this.lib.files();
+      this.styleLib.files();
       this.draft.id();
       this.draft.dirty();
+      this.styleDraft.id();
+      this.styleDraft.dirty();
       this.rev();
-      untracked(() => this.listView.render());
+      untracked(() => this.renderList());
     });
-    // unsaved changes are marked: elements carry data-dirty="path|path…" (paths into the theme)
+    // the style is previewed with another theme: its tiles and the preview redraw
     fx(() => {
-      this.draft.changed();
-      untracked(() => this.marks(this.dlg));
-    });
-    fx(() => {
-      this.draft.errors();
-      untracked(() => renderErrors(this.env));
-    });
-    // edits: tiles and the preview follow after a short pause, so dragging a slider is not interrupted
-    fx(() => {
-      this.draft.version();
-      untracked(() => {
-        clearTimeout(this.viewT);
-        this.viewT = setTimeout(() => this.refreshView(), 120);
-      });
+      this.previewTheme();
+      untracked(() => this.part.peek() === 'style' && this.view.update((n) => n + 1));
     });
     let dirty = false;
     fx(() => {
@@ -399,7 +454,7 @@ export class ThemeEditor {
   private wireKeys(): void {
     const t = this.i18n.t;
     this.keys.add(
-      { id: 'save', keys: ['mod+s'], label: t('te.saveBtn'), group: 'theme', inText: true, run: () => void this.save() },
+      { id: 'save', keys: ['mod+s'], label: t('te.saveBtn'), group: 'theme', inText: true, run: () => void (this.part.peek() === 'style' ? this.styleLib.save() : this.save()) },
       { id: 'undo', keys: ['mod+z'], label: t('te.undo', { keys: formatKeys('mod+z') }), group: 'theme', run: () => this.undo() },
       { id: 'redo', keys: ['mod+shift+z', 'mod+y'], label: t('te.redo', { keys: formatKeys('mod+shift+z') }), group: 'theme', run: () => this.redo() },
       // Esc: colour picker / menu → style toolbar popover → selected tile → the dialog
@@ -423,39 +478,62 @@ export class ThemeEditor {
 
   // ---- views ------------------------------------------------------------------------------------------------------
 
-  /** The main column, rebuilt from the draft (its cards keep their open state). */
+  /** The main column, rebuilt from the open part's draft (its cards keep their open state). */
   private renderMain(): void {
     const t = this.i18n.t;
     const env = this.env;
+    const style = this.part.peek() === 'style';
+    const draft = env.draft;
     this.mainScope = this.mainRounds.renew();
     // built from the draft as it is: nothing is left to catch up with
     clearTimeout(this.viewT);
-    this.draft.takeTouched();
+    draft.takeTouched();
     this.selectTile(null);
     this.main.replaceChildren();
-    if (!this.draft.current()) {
+    // Colours (the theme) | Style (how items look, design 006)
+    const tabs = createTabs<'colours' | 'style'>({
+      label: t('te.parts'), class: 'te-parts', value: this.part,
+      tabs: [{ value: 'colours', label: t('te.part.colours'), title: t('te.part.coloursTitle') }, { value: 'style', label: t('te.part.style'), title: t('te.part.styleTitle') }],
+      onChange: (v) => void this.showPart(v),
+    });
+    this.mainScope.add(() => tabs.destroy());
+    this.main.append(tabs.el);
+    if (!draft.current()) {
       this.main.append(h('div', { class: 'te-loading' }, t('te.loading')));
       return;
     }
-    this.dlg.classList.toggle('te-ro', !this.canEdit());
-    this.roTag.hidden = this.canEdit();
+    const editable = env.canEdit();
+    this.dlg.classList.toggle('te-ro', !editable);
+    this.roTag.hidden = editable;
     this.main.style.setProperty('--tz', String(this.zoom.peek()));
-    this.main.append(header(env, this.roTag, { save: () => void this.save(), undo: () => this.undo(), redo: () => this.redo(), zoomed: () => this.zoomed() }), h('div', { class: 'te-errors', role: 'alert', hidden: true }));
-    const base = this.draft.isBase();
-    this.main.append(
-      card(env, { key: 'palette', title: t('te.palette'), fill: (box) => paletteCard(env, box), hint: base ? t('te.paletteHintBase') : t('te.paletteHintTheme'), dirty: ['palette'] }),
-      card(env, { key: 'page', title: t('te.page'), fill: (box) => pageCard(env, box), dirty: ['appearance', 'font', 'canvas'] }),
-    );
-    for (const sec of THEME_SECTIONS) {
-      this.main.append(h('div', { class: 'te-type', role: 'heading', 'aria-level': '3', dataset: { dirty: sec.type } }, env.tf(`te.section.${sec.type}`, sec.title)));
-      const onOpen = (): void => this.previewType.set(sec.type);
-      for (const it of sec.items) {
-        const dirty = [`${sec.type}.${it.key}`, it.presets ? `${sec.type}.${it.presets}` : ''].filter(Boolean);
-        this.main.append(card(env, { key: `${sec.type}.${it.key}`, title: env.tf(`te.item.${sec.type}.${it.key}`, env.tf(`te.item.${it.key}`, it.label)), fill: (box) => itemGallery(env, box, sec.type, it), onOpen, dirty }));
-      }
-      this.main.append(card(env, { key: `${sec.type}.pagePresets`, title: t('te.pageCard'), fill: (box) => pagePresetGallery(env, box, sec.type), hint: t('te.pageHint'), onOpen, dirty: [`${sec.type}.pagePresets`] }));
+    const save = (): void => void (style ? this.styleLib.save() : this.save());
+    this.main.append(header(env, this.roTag, { save, undo: () => this.undo(), redo: () => this.redo(), zoomed: () => this.zoomed() }), h('div', { class: 'te-errors', role: 'alert', hidden: true }));
+    if (style) stylePart(env, this.main, { type: this.styleType, previewTheme: this.previewTheme }, () => this.renderMain());
+    else {
+      const base = this.draft.isBase();
+      this.main.append(
+        card(env, { key: 'palette', title: t('te.palette'), fill: (box) => paletteCard(env, box), hint: base ? t('te.paletteHintBase') : t('te.paletteHintTheme'), dirty: ['palette'] }),
+        card(env, { key: 'page', title: t('te.page'), fill: (box) => pageCard(env, box), dirty: ['appearance', 'counterpart'] }),
+      );
     }
     this.decorate(this.main);
+  }
+
+  /** Switches between the Colours and the Style part (the open part's unsaved changes stay in its draft). */
+  private showPart(part: 'colours' | 'style'): void {
+    if (part === this.part.peek()) return;
+    this.toolbar.close(true);
+    this.part.set(part);
+    // the style is previewed with the theme open in Colours
+    if (part === 'style') this.previewTheme.set(this.draft.id.peek());
+    this.renderMain();
+    this.renderList();
+    this.view.update((n) => n + 1);
+  }
+
+  private renderList(): void {
+    if (this.part.peek() === 'style') this.styleList.render();
+    else this.listView.render();
   }
 
   /** Unsaved-change marks, field errors and the read-only state of `root`'s elements. */
@@ -468,13 +546,13 @@ export class ThemeEditor {
   private marks(root: Element): void {
     const els = [...root.querySelectorAll<HTMLElement>('[data-dirty]')];
     if (root instanceof HTMLElement && root.dataset['dirty'] !== undefined) els.push(root);
-    for (const e of els) e.classList.toggle('dirty', (e.dataset['dirty'] ?? '').split('|').some((p) => !!p && this.draft.isChanged(p)));
+    for (const e of els) e.classList.toggle('dirty', (e.dataset['dirty'] ?? '').split('|').some((p) => !!p && this.env.draft.isChanged(p)));
   }
 
   /** The draft's changes since the last time: the tiles they affect, the preview and the selected tile's toolbar. */
   private refreshView(): void {
     clearTimeout(this.viewT);
-    const paths = this.draft.takeTouched();
+    const paths = this.env.draft.takeTouched();
     if (![...paths].some((p) => !UNDRAWN.has(p.split('.')[0]!))) return;
     for (const g of [...this.env.galleries]) g.refresh(paths);
     this.view.update((n) => n + 1);
@@ -489,7 +567,7 @@ export class ThemeEditor {
   }
 
   private flush(): void {
-    this.draft.endGroup();
+    this.env.draft.endGroup();
     this.refreshView();
   }
 
@@ -502,7 +580,6 @@ export class ThemeEditor {
 
   private selectTile(s: TileSel | null): void {
     this.sel.set(s);
-    this.pagePreset.set(s?.kind === 'page' && s.preset ? { type: s.type, preset: s.preset } : null);
     this.main.querySelectorAll<HTMLElement>('.te-props').forEach((p) => {
       if (!s || p !== s.props) p.replaceChildren();
     });
@@ -516,7 +593,7 @@ export class ThemeEditor {
   private async importFile(): Promise<void> {
     const f = this.fileInput.files?.[0];
     this.fileInput.value = '';
-    if (f) await this.lib.importText(await f.text());
+    if (f) await (this.part.peek() === 'style' ? this.styleLib.importText(await f.text()) : this.lib.importText(await f.text()));
   }
 
   private async showErrors(title: string, lines: readonly string[]): Promise<void> {

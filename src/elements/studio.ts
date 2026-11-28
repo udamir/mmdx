@@ -8,10 +8,10 @@ import { Owner } from '../reactive/owner.js';
 import { attr, MmdxElement, warnOnce, type AttrSpec, type Patch } from './base.js';
 import type { ImageStore } from '../ports.js';
 import { type StorageAdapter, type ThemeSource, type HistoryAdapter } from '../ports.js';
-import { fetchThemeSource, localStorageThemeStore } from '../adapters/themes.js';
+import { fetchThemeSource, localStorageStyleStore, localStorageThemeStore } from '../adapters/themes.js';
 import { okFetch } from '../adapters/http.js';
 import { getShared } from '../platform/config.js';
-import { ensureBuiltinThemes } from '../platform/themes.js';
+import { ensureBuiltinThemes, loadStyleSource } from '../platform/themes.js';
 import { type DiagramEditor } from '../editor/editor.js';
 import { defineEditor, type MmdxEditorElement } from './editor.js';
 import { ExamplesGallery, type ExampleInfo } from './studio-gallery.js';
@@ -269,6 +269,8 @@ export class DiagramStudio {
     this.themeSource = store;
     try {
       for (const info of await store.list()) shared.themes.register(await store.get(info.id));
+      // styles edited in this browser (design 006, `mmdx.styles`): every component can draw a diagram naming one
+      await loadStyleSource(shared.themes, localStorageStyleStore(this.storage));
     } catch (e) {
       this.toaster.show(`Themes could not be loaded: ${e instanceof Error ? e.message : String(e)}`, { error: true });
     }
@@ -441,9 +443,10 @@ export class DiagramStudio {
       return;
     }
     mod.defineThemeEditor();
-    const te = document.createElement('mmdx-theme-editor') as HTMLElement & { store?: unknown; source?: unknown };
+    const te = document.createElement('mmdx-theme-editor') as HTMLElement & { store?: unknown; source?: unknown; styleStore?: unknown };
     const store = localStorageThemeStore(this.storage, this.themeSource);
     te.store = store;
+    te.styleStore = localStorageStyleStore(this.storage);
     te.setAttribute('ui', this.shell.scheme.peek());
     // the theme the diagram is shown in (component state, §7.5; documents no longer carry one)
     const current = this.editorEl.instance?.theme;

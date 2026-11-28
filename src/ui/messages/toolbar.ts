@@ -57,7 +57,7 @@ export const TOOLBAR_MESSAGES: Messages = {
   'ptb.routing.curved': 'Curved', 'ptb.routing.orthogonal': 'Right angles', 'ptb.routing.straight': 'Straight',
   'ptb.gapN': 'Participant gap — {n}px', 'ptb.rowHN': 'Row height — {n}px', 'ptb.blockSpanTouched': 'Block width — only its participants',
   'ptb.blockSpanFull': 'Block width — full width', 'ptb.mirror': 'Participants also at the bottom', 'ptb.autonumber': 'Number the messages (autonumber)',
-  'ptb.on': 'on', 'ptb.off': 'off', 'ptb.typeLabel': 'Diagram type', 'ptb.directionLabel': 'Direction',
+  'ptb.style': 'Style — {label}', 'ptb.styleLabel': 'Style', 'ptb.on': 'on', 'ptb.off': 'off', 'ptb.typeLabel': 'Diagram type', 'ptb.directionLabel': 'Direction',
   'ptb.sizeLabel': 'Page size', 'ptb.fitContent': 'Fit content', 'ptb.customSize': 'Custom size',
   'ptb.ratioLabel': 'Proportions', 'ptb.freeLabel': 'Free', 'ptb.linesLabel': 'Lines', 'ptb.gap': 'Participant gap', 'ptb.rowH': 'Row height',
   'ptb.blockSpan': 'Block width', 'ptb.fullWidth': 'Full width', 'ptb.onlyParticipants': 'Only its participants',

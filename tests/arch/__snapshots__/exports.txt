@@ -12,6 +12,9 @@ PreloadedStorageOptions (type)
 SaveResult (type)
 StaticVersion (type)
 StorageAdapter (type)
+StyleSaveResult (type)
+StyleSource (type)
+StyleStore (type)
 ThemeSource (type)
 ThemeStore (type)
 UrlResolver (type)
@@ -23,10 +26,12 @@ httpHistoryAdapter
 httpImageStore
 isLocalEdit
 localStorageAdapter
+localStorageStyleStore
 localStorageThemeStore
 memoryDocumentAdapter
 memoryImageStore
 memoryStorage
+memoryStyleStore
 memoryThemeStore
 preloadedStorage
 relativeUrlResolver
@@ -292,6 +297,7 @@ diffReport
 httpHistoryAdapter
 ignoreFacets
 registerBuiltinThemes
+registerStyles
 registerThemes
 renderDiffToSvg
 staticHistory
@@ -330,6 +336,7 @@ defineEditor
 httpDocumentAdapter
 memoryDocumentAdapter
 registerBuiltinThemes
+registerStyles
 registerThemes
 
 ## markdown
@@ -355,6 +362,7 @@ StudioOptions (type)
 configure
 defineStudio
 registerBuiltinThemes
+registerStyles
 registerThemes
 
 ## theme-editor
@@ -364,6 +372,9 @@ MmdxThemeEditorElement
 PreloadedStorageOptions (type)
 SaveResult (type)
 StorageAdapter (type)
+StyleSaveResult (type)
+StyleSource (type)
+StyleStore (type)
 ThemeEditor
 ThemeEditorEventMap (type)
 ThemeEditorOptions (type)
@@ -383,6 +394,7 @@ memoryStorage
 memoryThemeStore
 preloadedStorage
 registerBuiltinThemes
+registerStyles
 registerThemes
 
 ## viewer
@@ -406,6 +418,7 @@ ViewerOptions (type)
 configure
 defineViewer
 registerBuiltinThemes
+registerStyles
 registerThemes
 setWorkerUrl
 upgradeMermaidBlocks

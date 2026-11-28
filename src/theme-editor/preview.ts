@@ -24,8 +24,6 @@ export interface PreviewProps {
   samples: Signal<Readonly<Record<string, string>>>;
   /** The host's samples (option), before the defaults. */
   hostSamples: () => ThemeSamples | undefined;
-  /** The selected page preset of the type shown (its page frames the sample). */
-  pagePreset: ReadSignal<string | null>;
   /** Bumps when the draft's changes should show (debounced edits). */
   view: ReadSignal<number>;
   /** Stores the edited samples. */
@@ -37,7 +35,9 @@ export interface Preview {
 }
 
 export function createPreview(env: Env, side: HTMLElement, p: PreviewProps): Preview {
-  const { t, draft } = env;
+  const { t } = env;
+  // the draft of the part shown (Colours or Style), read at each paint
+  const self = { get draft() { return env.draft; } };
   const scope = new Scope();
   const showCode = signal(false);
   let refit = true;
@@ -96,22 +96,21 @@ export function createPreview(env: Env, side: HTMLElement, p: PreviewProps): Pre
   scope.effect(() => void (reset.hidden = !showCode() || p.samples()[p.type()] === undefined));
   scope.effect(() => {
     p.view();
-    draft.epoch();
+    self.draft.epoch();
     p.samples();
     // another type: fitted to the box again
     const type = p.type();
     if (type !== shownType) refit = true;
     shownType = type;
-    p.pagePreset();
     untracked(paint);
   });
 
   // the sample parsed once while its text stays (P19: a theme edit repaints, the sample is the same)
   let parsed: { text: string; doc: ReturnType<typeof splitSource>['doc']; model: ReturnType<typeof parse> } | null = null;
   function paint(): void {
-    if (!draft.current()) return;
+    if (!self.draft.current()) return;
     try {
-      const T = draft.resolved.peek();
+      const T = self.draft.resolved.peek();
       const text = sample(p.type.peek());
       if (parsed?.text !== text) {
         const { doc } = splitSource(text);
@@ -121,9 +120,6 @@ export function createPreview(env: Env, side: HTMLElement, p: PreviewProps): Pre
       if (!model.type) throw new Error(model.diagnostics.find((d) => d.severity === 'error')?.message ?? t('te.notDiagram'));
       const meta = { ...doc.meta, canvas: { ...doc.meta.canvas } };
       delete meta.canvas.theme;
-      // a selected page preset: the sample on that page
-      const preset = p.pagePreset.peek();
-      if (preset) meta.canvas.preset = preset;
       const rctx = renderContext(env.ctx, T, { code: doc.code, meta });
       const res = render(model, meta, T, rctx);
       canvas.show({ defs: res.defs, page: pageScene(res, rctx), body: res.body });

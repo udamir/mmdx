@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES } from '../../src/core/theme/builtin.js';
-import { BASELINE, ThemeRegistry } from '../../src/core/theme/registry.js';
+import { ThemeRegistry } from '../../src/core/theme/registry.js';
 import { Draft } from '../../src/theme-editor/draft.js';
 import { effect, signal } from '../../src/reactive/signal.js';
 
@@ -81,18 +81,6 @@ describe('Draft', () => {
     vi.useRealTimers();
   });
 
-  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
-  it.skip('an edit neither serialises nor diffs the whole theme', () => {
-    const d = make(BUILTIN_THEMES[0] as unknown as Record<string, unknown>);
-    const root = d.current();
-    const spy = vi.spyOn(JSON, 'stringify');
-    d.set(['palette', 'lime'], '#123456');
-    d.set(['flowchart', 'node', 'fill'], '#ffffff');
-    expect(spy.mock.calls.every(([v]) => v !== root)).toBe(true);
-    // only the values edited (leaves here), never an object around them
-    expect(spy.mock.calls.length).toBeGreaterThan(0);
-    expect(spy.mock.calls.every(([v]) => typeof v !== 'object' || v === null)).toBe(true);
-  });
 
   it('touched paths: the paths edited since the last call (the views redraw what they show of them)', () => {
     const d = make();
@@ -136,24 +124,6 @@ describe('Draft', () => {
     expect(low.stylePath({ ...sel, preset: null })).toEqual(['flowchart', 'node']);
   });
 
-  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
-  it.skip('a tile\'s own values and what its empty fields inherit (X18: the inheritance chain in one place)', () => {
-    const d = make();
-    const item = { type: 'flowchart' as const, kind: 'node', presets: 'nodePresets', preset: null, fields: [], props: null as never };
-    const core = { ...item, preset: 'core' };
-    const parentNode = (d.parent.peek()!['flowchart'] as Record<string, Record<string, unknown>>)['node']!;
-    expect(d.ownFor(item)).toEqual({ fill: '@cream' });
-    expect(d.ownFor(core)).toEqual({ fill: '#ffffff', text: '#111111' });
-    expect(d.ownFor({ ...item, kind: 'edge' })).toEqual({});
-    // an item's default inherits the parent's item style; a preset the item style under the parent's preset
-    expect(d.inheritedFor(item)).toEqual(parentNode);
-    expect(d.inheritedFor(core)['stroke']).toBe(parentNode['stroke']);
-    // in a theme every field inherits; in the baseline only presets and shape defaults do
-    expect([d.inheritsFor(item), d.inheritsFor(core)]).toEqual([true, true]);
-    const base = make({ id: BASELINE, flowchart: { node: { fill: '#eeeeee' } } });
-    expect([base.inheritsFor(item), base.inheritsFor(core)]).toEqual([false, true]);
-    expect(base.inheritedFor(core)).toEqual({ fill: '#eeeeee' });
-  });
 });
 
 describe('Draft.merged (P19)', () => {

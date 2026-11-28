@@ -14,11 +14,13 @@ ImageStore (type): { list, get, put, delete?, subscribe? }
 isLocalEdit: (store: ThemeStore, source: ThemeSource | undefined, id: string) => Promise<boolean>
 LoadResult (type): { source, name?, version? }
 localStorageAdapter: (namespace?: string) => StorageAdapter
+localStorageStyleStore: (storage: StorageAdapter, key?: string) => StyleStore
 localStorageThemeStore: (storage: StorageAdapter, base?: ThemeSource | undefined, key?: string) => ThemeStore
 memoryDocumentAdapter: (initial: string, name?: string) => DocumentAdapter & { readonly current: string; setRemote(src: string): void; }
 memoryImageStore: (initial?: readonly ImageInfo[], o?: MemoryImageStoreOptions) => ImageStore
 MemoryImageStoreOptions (type): { url?, pageSize? }
 memoryStorage: (initial?: Record<string, unknown>) => StorageAdapter
+memoryStyleStore: (initial?: readonly StyleFile[]) => StyleStore
 memoryThemeStore: (initial?: readonly ThemeFile[]) => ThemeStore
 preloadedStorage: (read: () => Promise<Record<string, unknown>>, write: (key: string, value: unknown) => Promise<void>, opts?: PreloadedStorageOptions) => Promise<StorageAdapter>
 PreloadedStorageOptions (type): { onError? }
@@ -27,6 +29,9 @@ SaveResult (type): = { version: string } | { conflict: ThemeFile }
 staticHistory: (versions: readonly StaticVersion[]) => HistoryAdapter
 StaticVersion (type): = VersionInfo & { source: string }
 StorageAdapter (type): { get, set, remove }
+StyleSaveResult (type): = { version: string } | { conflict: StyleFile }
+StyleSource (type): { list, get, subscribe? }
+StyleStore (type): { save, delete?, list, get, subscribe? }
 ThemeSource (type): { list, get, subscribe? }
 ThemeStore (type): { save, delete?, publish?, usage?, listWithUsage?, list, get, subscribe? }
 UrlResolver (type): = (url: string, kind: ContentUrlKind) => string | null | undefined
@@ -262,7 +267,7 @@ DiffFeature (type): = 'history' | 'code' | 'changes' | 'views' | 'filters' | 'pe
 DiffFilter (type): = 'added' | 'removed' | ChangeFacet
 DiffMode (type): = 'compare' | 'history'
 diffModules: (scene: DiffScene, o: { actions: ReadSignal<readonly DiffAction[]>; }) => ViewModule<ViewCore<ViewActions, Readonly<Record<string, boolean>>, ViewEvents>>[]
-DiffOptions (type): { before?, after?, beforeSource?, afterSource?, history?, base?, head?, mode?, view?, filters?, dim?, panels?, features?, theme?, themeDark?, ui?, compact?, wheel?, name?, label?, loader?, storage?, ctx?, iconPacks?, themeSource?, actions? }
+DiffOptions (type): { before?, after?, beforeSource?, afterSource?, history?, base?, head?, mode?, view?, filters?, dim?, panels?, features?, theme?, themeDark?, ui?, compact?, wheel?, name?, label?, loader?, storage?, ctx?, iconPacks?, themeSource?, styleSource?, actions? }
 DiffPair (type): { base, head, viewing }
 DiffPanel (type): = 'history' | 'code' | 'changes'
 diffReport: (diff: DiagramDiff, o: ReportOptions) => string
@@ -284,6 +289,7 @@ ItemChange (type): { kind, id, beforeId?, label, status, facets, fields }
 MmdxDiffElement: typeof MmdxDiffElement
 ModuleScope (type): { core, id, active, slot, mount, listen, area, canvas, on, provide, provideDefault, effect, computed, shortcut, gesture, painter, contribute, contributeAll, claim, register, onDispose, load }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 renderDiffToSvg: (before: string, after: string, o?: DiffRenderOptions & DiffSvgOptions & { ctx?: CoreContext; }) => Promise<string>
 SceneSource (type): { id, attach, detach, invalidate, bounds, destroy? }
@@ -308,7 +314,7 @@ EditorEventMap (type): { mmdx-load, mmdx-save, mmdx-saved, mmdx-conflict, mmdx-c
 EditorFeatures (type): { codePanel, metadataTab, properties, layers, pen, copyStyle, styleToolbar, pageToolbar, autoLayout, plainMermaid, open, themePicker, schemeToggle, export, exportFormats, help, fullscreen, history }
 EditorModule (type): = ViewModule<EditorModuleApi>
 EditorModuleApi (type): = Pick< EditorCore, // typing of the scope's events and actions | '$actions' | '$events' // kernel: context, state, services, events and actions | 'product' | 'host' | 'ctx' | 'i18n' | 'storage' | 'mode' | 'stage' | 'tool' | 'panels' | 'display' | 'scheme' | 'compact' | 'features' | 'toast' | 'emit' | 'on' | 'fire' | 'run' | 'has' | 'setPanel' | 'setTool' | 'setMode' // the…
-EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, ui?, theme?, themeDark?, compact?, wheel?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }
+EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, styleSource?, ui?, theme?, themeDark?, compact?, wheel?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }
 Gesture (type): { move, end?, cancel?, click?, threshold? }
 GestureSource (type): { id, priority, down }
 HistorySession (type): { setPair, viewVersion, setView, setFilters, select, next, prev, pair, getDiff, exportAs, close }
@@ -321,6 +327,7 @@ MmdxEditorElement: typeof MmdxEditorElement
 ModuleScope (type): { core, id, active, slot, mount, listen, area, canvas, on, provide, provideDefault, effect, computed, shortcut, gesture, painter, contribute, contributeAll, claim, register, onDispose, load }
 OverlayPainter (type): { id, order, paint, exclusive? }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 SaveOutcome (type): = 'saved' | 'cancelled' | 'conflict' | 'failed' | 'no-adapter'
 SceneSource (type): { id, attach, detach, invalidate, bounds, destroy? }
@@ -348,6 +355,7 @@ IconifyJSON (type): { prefix, icons, aliases?, left?, top?, width?, height?, inf
 IconPack (type): { name, icons?, loader? }
 MmdxStudioElement: typeof MmdxStudioElement
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 StudioOptions (type): { examples?, themes?, persist?, initial?, storage?, images?, wheel? }
 ## theme-editor
@@ -366,12 +374,16 @@ MmdxThemeEditorElement: typeof MmdxThemeEditorElement
 preloadedStorage: (read: () => Promise<Record<string, unknown>>, write: (key: string, value: unknown) => Promise<void>, opts?: PreloadedStorageOptions) => Promise<StorageAdapter>
 PreloadedStorageOptions (type): { onError? }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 SaveResult (type): = { version: string } | { conflict: ThemeFile }
 StorageAdapter (type): { get, set, remove }
+StyleSaveResult (type): = { version: string } | { conflict: StyleFile }
+StyleSource (type): { list, get, subscribe? }
+StyleStore (type): { save, delete?, list, get, subscribe? }
 ThemeEditor: typeof ThemeEditor
 ThemeEditorEventMap (type): { mmdx-theme-save, mmdx-theme-saved, mmdx-theme-dirty, mmdx-theme-select, mmdx-theme-close }
-ThemeEditorOptions (type): { store?, source?, theme?, canEdit?, canPublish?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
+ThemeEditorOptions (type): { store?, source?, theme?, styleStore?, style?, canEdit?, canPublish?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
 ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, description?, source? }
 ThemeInfo (type): { id, name, appearance, extends, version? }
 ThemeSamples (type): = Partial<Record<DiagramType, string>>
@@ -390,6 +402,7 @@ IconPack (type): { name, icons?, loader? }
 MmdxViewerElement: typeof MmdxViewerElement
 ModuleScope (type): { core, id, active, slot, mount, listen, area, canvas, on, provide, provideDefault, effect, computed, shortcut, gesture, painter, contribute, contributeAll, claim, register, onDispose, load }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 SceneSource (type): { id, attach, detach, invalidate, bounds, destroy? }
 setWorkerUrl: (url: string | URL, opts?: { type?: WorkerType; }) => void
@@ -399,7 +412,7 @@ ViewCore: typeof ViewCore
 VIEWER_MODULES: readonly ViewModule<ViewCore<ViewActions, Readonly<Record<string, boolean>>, ViewEvents>>[]
 ViewerControl (type): = 'zoom' | 'layers' | 'pen' | 'fullscreen' | 'export' | 'code' | 'history' | 'theme'
 ViewerEventMap (type): { mmdx-render, mmdx-error, mmdx-link, mmdx-fullscreen, mmdx-fullscreen-request, mmdx-ui, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
-ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
+ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, styleSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
 ## worker-inline
 useInlineWorker: () => boolean

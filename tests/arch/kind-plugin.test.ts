@@ -61,7 +61,7 @@ const EXTRAS = {
 registerKindPlugin({
   info: { type: 'checklist', header: /^checklist\b/, starter: 'checklist\n', label: 'type.checklist', styleStatements: false },
   modules: { view: async () => ({ VIEW }), extras: async () => ({ EXTRAS }) },
-  themeSection: { title: 'Checklist', routing: false, items: [] },
+  themeSection: { title: 'Checklist', items: [] },
   ui: { names: { name: 'Checklist', title: 'Checklist', blurb: 'Things to do, ticked off' }, sample: 'checklist\n  [x] Sample' },
 });
 

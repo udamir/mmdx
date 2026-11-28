@@ -5,7 +5,7 @@ import type { HistoryEventMap } from '../view/history.js';
 import type { Diagnostic } from '../core/types.js';
 import type { ChangeReason } from '../editor/store.js';
 import type { StaticVersion } from '../adapters/history.js';
-import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, ThemeSource } from '../ports.js';
+import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, StyleSource, ThemeSource } from '../ports.js';
 import { attr, MmdxElement, readInlineSource, warnOnce, words, type AttrSpec, type Patch } from '../elements/base.js';
 import { DEFAULT_FEATURES, type EditorFeatures } from '../editor/core.js';
 import type { EditorModule } from '../editor/module.js';
@@ -118,6 +118,9 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
         case 'themeSource':
           core.setThemeSource(p.themeSource);
           break;
+        case 'styleSource':
+          core.setStyleSource(p.styleSource);
+          break;
         case 'features':
           // modules read the features while installing: they are installed again (History, if open, stays)
           Object.assign(core.features, DEFAULT_FEATURES, p.features);
@@ -197,6 +200,12 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
   }
   set themeSource(s: ThemeSource | undefined) {
     this.setOpt({ themeSource: s });
+  }
+  get styleSource(): StyleSource | undefined {
+    return this.props.styleSource;
+  }
+  set styleSource(s: StyleSource | undefined) {
+    this.setOpt({ styleSource: s });
   }
   get modules(): readonly EditorModule[] | undefined {
     return this.props.modules;

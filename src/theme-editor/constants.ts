@@ -86,7 +86,6 @@ export const defaultSample = (type: DiagramType): string =>
   (Object.hasOwn(DEFAULT_SAMPLES, type) ? DEFAULT_SAMPLES[type as BuiltinType] : undefined) ?? kindUi(type).sample ?? kindInfo(type)?.starter ?? '';
 export const TYPES: readonly DiagramType[] = DIAGRAM_TYPES;
 
-export const LINE_KINDS = new Set(['edge', 'message', 'rel', 'lifeline', 'transition']);
 /** The text colour key of box-like kinds (contrast check on their fill). */
 export const TEXT_ON_FILL: Readonly<Record<string, string>> = { node: 'text', participant: 'text', note: 'text', entity: 'text', box: 'text', group: 'titleColor', block: 'labelColor', composite: 'titleColor' };
 /** Top-level theme keys that change nothing drawn (tiles and the preview need not follow them). */

@@ -29,15 +29,3 @@ describe('B37: concurrent diff kind loads register once', () => {
     expect(spy.mock.calls.filter(([d]) => 'mindmap' in d)).toHaveLength(1);
   });
 });
-
-describe('B26: theme editor page fields follow FIELD_DEFS', () => {
-  it('mindLayout is a select with its three layouts; gap keeps its own label', async () => {
-    const { pageField } = await import('../../src/theme-editor/props.js');
-    const env = { t: (k: string) => k, tf: (_k: string, fallback: string) => fallback };
-    const f = pageField(env as never, 'mindLayout');
-    expect(f.type).toBe('select');
-    expect(f.options?.map((o) => (Array.isArray(o) ? o[0] : o))).toEqual(['both', 'right', 'down']);
-    expect(pageField(env as never, 'gap')).toMatchObject({ type: 'number', label: 'te.ppGap' });
-    expect(pageField(env as never, 'unknownKey')).toMatchObject({ type: 'text' });
-  });
-});

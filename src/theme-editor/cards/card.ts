@@ -1,6 +1,5 @@
 // A card of the main column: a Disclosure whose body is built on first open, with a "n changed" badge (the theme's
 // own values in it) and the theme paths it shows in `data-dirty` (marked while they have unsaved changes).
-import { THEME_SECTIONS } from '../../core/schema/style-fields.js';
 import { createDisclosure } from '../../ui/blocks/disclosure.js';
 import { h } from '../../ui/kit/h.js';
 import type { Env } from '../env.js';
@@ -20,14 +19,11 @@ export interface CardOptions {
 /** How many of the theme's own values a card shows. */
 function changedCount(env: Env, key: string): number {
   const raw = env.draft.current() ?? {};
-  if (key === 'palette') return Object.keys(obj(raw['palette'])).length;
-  if (key === 'page') return ['appearance', 'font'].filter((k) => raw[k] !== undefined).length + Object.keys(obj(raw['canvas'])).length;
+  if (key === 'page') return ['appearance', 'counterpart'].filter((k) => raw[k] !== undefined).length;
+  // the palette, the style's look and canvas: their own values
+  if (!key.includes('.')) return Object.keys(obj(raw[key])).length;
   const [type, item] = key.split('.') as [string, string];
-  const o = obj(raw[type]);
-  const count = (presets: unknown): number => Object.values(obj(presets)).reduce<number>((a, p) => a + Object.keys(obj(p)).length, 0);
-  if (item === 'pagePresets') return count(o['pagePresets']);
-  const presets = THEME_SECTIONS.find((s) => s.type === type)?.items.find((i) => i.key === item)?.presets;
-  return Object.keys(obj(o[item])).length + (presets ? count(o[presets]) : 0);
+  return Object.keys(obj(obj(raw[type])[item])).length;
 }
 
 export function card(env: Env, o: CardOptions): HTMLElement {

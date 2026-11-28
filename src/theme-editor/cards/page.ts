@@ -1,12 +1,9 @@
-// Appearance, font & page: whether the theme is light or dark (a label for pickers, not a switch between variants),
-// the linked theme of the other appearance, the font, and the page colours.
+// Appearance: whether the theme is light or dark (a label for pickers, not a switch between variants) and the linked
+// theme of the other appearance. A theme is colours only (design 006): its font and page are the style's.
 import { createSegmented } from '../../ui/blocks/segmented.js';
 import { h } from '../../ui/kit/h.js';
 import { signal } from '../../reactive/signal.js';
-import { FONTS } from '../constants.js';
 import type { Env } from '../env.js';
-import { fieldRow } from '../fields.js';
-import { fontName, obj } from '../util.js';
 
 export function pageCard(env: Env, box: HTMLElement): void {
   const { t, draft, lib } = env;
@@ -41,12 +38,4 @@ export function pageCard(env: Env, box: HTMLElement): void {
   const hint = h('div', { class: 'te-hint' }, curLink ? t('te.counterpartHint', { other: t(other === 'dark' ? 'te.dark' : 'te.light') }) : t('te.counterpartMissing'));
   if (!curLink) hint.classList.add('warn');
   box.append(h('div', { class: 'te-f', dataset: { dirty: 'counterpart' } }, h('label', null, t('te.counterpart')), link), hint);
-  // the font: a field row whose inherit option names the parent's font family (a font not in the list is offered too)
-  const cur = typeof raw['font'] === 'string' ? raw['font'] : undefined;
-  const fonts = cur && !FONTS.some(([v]) => v === cur) ? [...FONTS, [cur, fontName(cur)] as const] : FONTS;
-  fieldRow(env, box, { label: t('te.font'), type: 'select', options: fonts }, ['font'], inherited?.['font'], { inheritLabel: fontName });
-  const canvas = obj(inherited?.['canvas']);
-  fieldRow(env, box, { label: t('te.pageBg'), type: 'color' }, ['canvas', 'background'], canvas['background']);
-  fieldRow(env, box, { label: t('te.pageBorder'), type: 'color' }, ['canvas', 'border'], canvas['border']);
-  fieldRow(env, box, { label: t('te.grid'), type: 'text' }, ['canvas', 'grid'], canvas['grid']);
 }

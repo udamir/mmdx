@@ -3,10 +3,11 @@
 // keymap) and the shared state (mode, stage, chrome scheme, theme, display, panels, tool, compact), and puts together
 // the shell with its named slots (shell.ts), the scene stack with the canvas area (scene.ts), the events and actions
 // (bus.ts) and the module host (host.ts). Products are compositions: a kernel, a scene source and a set of modules.
+import { loadStyleSource } from '../platform/themes.js';
 import { ComponentShell } from './component-shell.js';
 import { type StorageAdapter } from '../ports.js';
 import { Owner } from '../reactive/owner.js';
-import type { ThemeSource, HistoryAdapter, HostFullscreen } from '../ports.js';
+import type { StyleSource, ThemeSource, HistoryAdapter, HostFullscreen } from '../ports.js';
 import type { StaticVersion } from '../adapters/history.js';
 import type { CoreContext } from '../core/context.js';
 import type { DiagramModel } from '../core/model.js';
@@ -57,6 +58,8 @@ export interface ViewCoreOptions {
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })` (T04). */
   iconPacks?: readonly IconPack[];
   themeSource?: ThemeSource;
+  /** Styles a diagram may name besides the built-in ones (design 006): all registered when given. */
+  styleSource?: StyleSource;
   /** Chrome scheme: `light` | `dark` | `auto` (the remembered toggle, else the page). */
   ui?: UiOption;
   theme?: string;
@@ -183,6 +186,7 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.storage = component.storage;
     this.ctx = component.ctx;
     this.source = o.themeSource;
+    if (o.styleSource) this.setStyleSource(o.styleSource);
     this.loadHistory = o.loadHistory ?? null;
     this.shadow = component.shadow;
 
@@ -405,6 +409,11 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
   setThemeSource(s: ThemeSource | undefined): void {
     this.source = s;
     void this.ensureTheme(this.shownTheme());
+  }
+
+  /** Registers a style source's styles (design 006); the diagram draws again once they are in. */
+  setStyleSource(s: StyleSource | undefined): void {
+    if (s) void loadStyleSource(this.ctx.themes, s, () => !this.destroyed);
   }
 
   /** Changes where UI preferences live: the remembered scheme and theme pick are read from it again. */

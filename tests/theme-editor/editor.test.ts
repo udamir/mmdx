@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { memoryThemeStore } from '../../src/adapters/themes.js';
+import { memoryStyleStore, memoryThemeStore } from '../../src/adapters/themes.js';
 import { type ThemeStore } from '../../src/ports.js';
 import { memoryStorage } from '../../src/adapters/storage.js';
 import { BUILTIN_THEMES } from '../../src/core/theme/builtin.js';
@@ -83,21 +83,6 @@ describe('ThemeEditor', () => {
     expect(await te.set({ canDelete: true })).toBe('default-light');
   });
 
-  it('a failed save leaves the draft as it was (no schema version written into it)', async () => {
-    const plain: ThemeFile = { id: 'plain', name: 'Plain', extends: 'default-light' };
-    const { te, root } = mount({ store: memoryThemeStore([...BUILTIN_THEMES, plain]), theme: 'plain' });
-    await te.ready;
-    openCard(root, 'page');
-    const grid = root.querySelector<HTMLInputElement>('.te-f[data-dirty="canvas.grid"] input')!;
-    grid.value = 'not a colour';
-    grid.dispatchEvent(new Event('change'));
-    expect(await te.save()).toBe(false);
-    expect(te.draftTheme!.schemaVersion).toBeUndefined();
-    // taking the bad value back: clean again
-    grid.value = '';
-    grid.dispatchEvent(new Event('change'));
-    expect(te.dirty).toBe(false);
-  });
 
   it('a store that fails to delete: the error is shown, nothing is left half done', async () => {
     const extra: ThemeFile = { id: 'extra', name: 'Extra', extends: 'default-light' };
@@ -157,77 +142,82 @@ describe('ThemeEditor', () => {
     expect(storage.get('teSamples')).toBeUndefined();
   });
 
-  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
-  it.skip('an edit redraws only the tiles it affects', async () => {
-    const { te, root } = mount({ theme: 'default-dark' });
-    await te.ready;
-    const card = openCard(root, 'flowchart.node');
-    const tiles = card.querySelectorAll('.te-tile[data-kind="node"]').length;
-    expect(tiles).toBeGreaterThan(2);
-    openCard(root, 'flowchart.edge');
-    card.querySelector<HTMLElement>('.te-tile[data-preset="core"]')!.click();
-    drawn.mockClear();
-    // a preset of the node: that tile only
-    root.querySelector<HTMLButtonElement>('.mtb [data-c="bold"]')!.click();
-    await tick(150);
-    expect(drawn.mock.calls.map((c) => [c[1], c[2]])).toEqual([["node", "core"]]);
-    // the name: nothing drawn
-    drawn.mockClear();
-    const name = root.querySelector<HTMLInputElement>('.te-name')!;
-    name.value = 'Renamed';
-    name.dispatchEvent(new Event('change'));
-    await tick(150);
-    expect(drawn).not.toHaveBeenCalled();
-    // a palette colour: every tile of every open gallery
-    drawn.mockClear();
-    openCard(root, 'palette');
-    const lime = root.querySelector<HTMLInputElement>('.te-dot[data-dirty="palette.lime"] input')!;
-    lime.value = '#123456';
-    lime.dispatchEvent(new Event('input'));
-    await tick(150);
-    const edges = card.parentElement!.querySelector('[data-card="flowchart.edge"]')!.parentElement!.querySelectorAll('.te-tile[data-kind="edge"]').length;
-    expect(drawn).toHaveBeenCalledTimes(tiles + edges);
-  });
 
-  it('a gallery in a closed card catches up when it opens', async () => {
+
+});
+
+describe('ThemeEditor: Colours and Style (design 006)', () => {
+  const part = (root: ShadowRoot, name: 'Colours' | 'Style'): void => button(root.querySelector('.te-parts')!, name).click();
+
+  it('Colours: the palette with its role colours as rows, the appearance; no item styles', async () => {
     const { te, root } = mount();
     await te.ready;
-    openCard(root, 'flowchart.node');
-    const head = root.querySelector<HTMLButtonElement>('[data-card="flowchart.node"]')!;
-    head.click(); // closed
-    drawn.mockClear();
-    openCard(root, 'palette');
-    const lime = root.querySelector<HTMLInputElement>('.te-dot[data-dirty="palette.lime"] input')!;
-    lime.value = '#654321';
-    lime.dispatchEvent(new Event('input'));
-    await tick(150);
-    expect(drawn).not.toHaveBeenCalled();
-    head.click(); // open again
+    const roles = [...root.querySelectorAll('.te-role .te-role-n')].map((e) => e.textContent);
+    expect(roles).toEqual(['@page', '@canvas', '@grid', '@border', '@lifeline']);
+    // the named colours leave the roles out
+    expect(root.querySelector('.te-dot[data-dirty="palette.border"]')).toBeNull();
+    expect(root.querySelector('.te-dot[data-dirty="palette.lime"]')).not.toBeNull();
+    expect(root.querySelector('[data-card="flowchart.node"]')).toBeNull();
+    expect(root.querySelector('.te-tile')).toBeNull();
+  });
+
+  it('Style: the styles in the list, the look and canvas cards, one tile per item type of the chosen type', async () => {
+    const { te, root } = mount();
+    await te.ready;
+    part(root, 'Style');
+    expect([...root.querySelectorAll('.te-list .te-tname')].map((e) => e.textContent)).toEqual(['Clean', 'Sketch', 'Mermaid']);
+    expect(root.querySelector('[data-card="look"]')).not.toBeNull();
+    expect(root.querySelector('[data-card="canvas"]')).not.toBeNull();
+    const kinds = (): string[] => [...root.querySelectorAll<HTMLElement>('.te-items .te-tile')].map((b) => b.dataset['kind']!);
+    expect(kinds()).toEqual(['node', 'group', 'edge']);
+    root.querySelector<HTMLButtonElement>('.te-types button[data-value="sequence"]')!.click();
+    expect(kinds()).toEqual(['participant', 'message', 'note', 'block', 'box', 'lifeline', 'activation']);
+    // no store: the built-in styles are looked at, not changed
+    expect(root.querySelector('.te-list .te-hint')!.textContent).toMatch(/saves no styles/);
+    expect(button(root, 'Duplicate')).toBeUndefined();
     expect(drawn.mock.calls.length).toBeGreaterThan(0);
   });
 
-  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
-  it.skip('tiles: a list of buttons with roving focus; the selected one has aria-current', async () => {
-    const { te, root } = mount({ theme: 'default-dark' });
+  it('Style with a store: edit a style\'s look and an item, the type with changes is marked, Save writes it and registers it', async () => {
+    const styleStore = memoryStyleStore([{ id: 'team', name: 'Team', extends: 'clean' }]);
+    const { te, root } = mount({ styleStore });
     await te.ready;
-    const card = openCard(root, 'flowchart.node');
-    const list = card.querySelector('.te-tiles')!;
-    expect(list.getAttribute('role')).toBe('list');
-    const tiles = [...list.querySelectorAll<HTMLButtonElement>('.te-tile[data-kind]')];
-    expect(tiles.every((x) => x.tagName === 'BUTTON' && !x.querySelector('button'))).toBe(true);
-    expect(tiles.filter((x) => x.tabIndex === 0)).toHaveLength(1);
-    tiles[1]!.click();
-    expect(tiles[1]!.getAttribute('aria-current')).toBe('true');
-    tiles[1]!.focus();
-    tiles[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
-    expect(root.activeElement).toBe(tiles[2]);
-    // the shape strip: icon buttons in a toolbar, the current shape pressed
-    const strip = card.querySelector('.te-shapes')!;
-    expect(strip.getAttribute('role')).toBe('toolbar');
-    expect(strip.querySelector('[data-value="rect"]')!.getAttribute('aria-pressed')).toBe('true');
-    // the preview's tabs and the code toggle
-    const tablist = root.querySelector('.te-ptabs')!;
-    expect(tablist.getAttribute('role')).toBe('tablist');
-    expect(root.querySelector('.te-codebtn')!.getAttribute('aria-pressed')).toBe('false');
+    part(root, 'Style');
+    [...root.querySelectorAll<HTMLElement>('.te-list .te-tname')].find((e) => e.textContent === 'Team')!.closest('button')!.click();
+    await tick();
+    openCard(root, 'look');
+    const hd = root.querySelector<HTMLInputElement>('.te-f[data-dirty="look.handDrawn"] input')!;
+    hd.value = '40';
+    hd.dispatchEvent(new Event('input'));
+    // a tile opens its fields; a field edit marks the type in the switcher
+    root.querySelector<HTMLButtonElement>('.te-items .te-tile[data-kind="node"]')!.click();
+    const radius = root.querySelector<HTMLInputElement>('.te-props .te-f[data-dirty="flowchart.node.radius"] input')!;
+    radius.value = '3';
+    radius.dispatchEvent(new Event('change'));
+    await tick();
+    expect(root.querySelector('.te-types button[data-value="flowchart"]')!.classList.contains('dirty')).toBe(true);
+    expect(root.querySelector('.te-types button[data-value="sequence"]')!.classList.contains('dirty')).toBe(false);
+    expect(te.draftTheme).toEqual((te as unknown as { lib: { files: { peek(): Map<string, { file: unknown }> } } }).lib.files.peek().get('default-light')!.file); // the theme is untouched
+    root.querySelector<HTMLButtonElement>('.te-save')!.click();
+    await tick();
+    const saved = await styleStore.get('team');
+    expect(saved).toMatchObject({ id: 'team', extends: 'clean', look: { handDrawn: 40 }, flowchart: { node: { radius: 3 } } });
+    expect(te.ctx.themes.get('default-light', 'team').flowchart.node.radius).toBe(3);
+  });
+
+  it('Style: an invalid value is not saved and is shown on its field', async () => {
+    const styleStore = memoryStyleStore([{ id: 'team', name: 'Team', extends: 'clean' }]);
+    const { te, root } = mount({ styleStore, style: 'team' });
+    await te.ready;
+    part(root, 'Style');
+    openCard(root, 'canvas');
+    const pad = root.querySelector<HTMLInputElement>('.te-f[data-dirty="canvas.pad"] input')!;
+    pad.value = '-5';
+    pad.dispatchEvent(new Event('change'));
+    root.querySelector<HTMLButtonElement>('.te-save')!.click();
+    await tick();
+    expect((await styleStore.get('team')).canvas).toBeUndefined();
+    expect(root.querySelector('.te-f[data-dirty="canvas.pad"]')!.classList.contains('invalid')).toBe(true);
   });
 });
+

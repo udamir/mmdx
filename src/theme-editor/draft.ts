@@ -1,4 +1,4 @@
-// The draft of the theme being edited, on signals. Edits go through the path setter (`set`), which records an undo
+// The draft of the theme or style being edited (a DraftKind says which), on signals. Edits go through the path setter (`set`), which records an undo
 // patch (the smallest subtree the edit can create or delete, before and after) and keeps the set of changed paths
 // against the saved copy up to date by comparing only that subtree — no edit serialises or diffs the whole theme.
 // A burst of edits (a slider drag, typing) is one undo step. The resolved theme, the parent's merged theme, effective
@@ -36,9 +36,26 @@ function put(root: Obj, path: readonly string[], v: unknown): void {
   else o[last] = v;
 }
 
+/** What a draft edits (design 006): a theme (colours) or a style (looks). */
+export interface DraftKind {
+  /** The file every other one extends (the baseline theme, the base style). */
+  readonly baseId: string;
+  /** The draft composed and resolved for the tiles and the preview. */
+  resolve(reg: ThemeRegistry, file: Obj): ResolvedTheme;
+  /** The merged file a draft extending `ext` builds on. */
+  parent(reg: ThemeRegistry, ext: string): Obj | null;
+}
+
+/** A theme draft, previewed with the base style. */
+const THEME_DRAFT: DraftKind = {
+  baseId: BASELINE,
+  resolve: (reg, file) => reg.resolveDraft(file as unknown as ThemeFile),
+  parent: (reg, ext) => reg.merged(ext) as unknown as Obj | null,
+};
+
 export class Draft {
   /** Id of the theme being edited. */
-  readonly id = signal(BASELINE);
+  readonly id: ReturnType<typeof signal<string>>;
   /** Bumps on every change of the draft. */
   readonly version = signal(0);
   /** Bumps when the draft is replaced as a whole (a theme opened, undo, redo, discard): its views are rebuilt. */
@@ -66,17 +83,18 @@ export class Draft {
   private groupT: ReturnType<typeof setTimeout> | undefined;
   private touched = new Set<string>();
 
-  constructor(private readonly reg: ReadSignal<ThemeRegistry>, private readonly editable: () => boolean) {
+  constructor(private readonly reg: ReadSignal<ThemeRegistry>, private readonly editable: () => boolean, readonly kind: DraftKind = THEME_DRAFT) {
+    this.id = signal(kind.baseId);
     this.resolved = computed(() => {
       this.version();
-      return this.reg().resolveDraft((this.file ?? { id: this.id() }) as unknown as ThemeFile);
+      return kind.resolve(this.reg(), this.file ?? { id: this.id() });
     });
     this.parent = computed(() => {
       this.epoch();
       const reg = this.reg();
       if (this.isBase()) return null;
-      const ext = typeof this.file?.['extends'] === 'string' ? this.file['extends'] : BASELINE;
-      return (reg.merged(ext) as unknown as Obj | null) ?? {};
+      const ext = typeof this.file?.['extends'] === 'string' ? this.file['extends'] : kind.baseId;
+      return kind.parent(reg, ext) ?? {};
     });
     this.merged = computed(() => {
       this.version();
@@ -100,7 +118,7 @@ export class Draft {
   }
 
   isBase(): boolean {
-    return this.id.peek() === BASELINE;
+    return this.id.peek() === this.kind.baseId;
   }
 
   name(): string {

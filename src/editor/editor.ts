@@ -4,7 +4,7 @@ import { EDITOR_MESSAGES } from './messages.js';
 import { Owner } from '../reactive/owner.js';
 import { registerMessages } from '../i18n.js';
 import type { StaticVersion } from '../adapters/history.js';
-import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, ThemeSource } from '../ports.js';
+import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, StyleSource, ThemeSource } from '../ports.js';
 import type { WheelMode } from '../dom/viewport.js';
 import { TOOLBAR_MESSAGES } from '../ui/messages/toolbar.js';
 import { ensureBuiltinThemes } from '../platform/themes.js';
@@ -31,6 +31,8 @@ export interface EditorOptions {
   autosave?: number | false;
   storage?: StorageAdapter;
   themeSource?: ThemeSource;
+  /** Styles the diagram may name besides the built-in ones (design 006). */
+  styleSource?: StyleSource;
   ui?: 'light' | 'dark' | 'auto';
   /** The diagram theme the host sets (the user's pick in the theme menu wins; component architecture §7.5). */
   theme?: string;
@@ -112,6 +114,7 @@ export class DiagramEditor {
       ...(options.ctx ? { ctx: options.ctx } : {}),
       ...(options.iconPacks ? { iconPacks: options.iconPacks } : {}),
       ...(options.themeSource ? { themeSource: options.themeSource } : {}),
+      ...(options.styleSource ? { styleSource: options.styleSource } : {}),
       ...(options.ui && options.ui !== 'auto' ? { ui: options.ui } : {}),
       ...(options.theme ? { theme: options.theme } : {}),
       ...(options.themeDark ? { themeDark: options.themeDark } : {}),

@@ -7,12 +7,13 @@ import { isObj, obj } from './util.js';
 import { themeStyleTarget } from '../ui/diagram/style-toolbar/theme-target.js';
 
 export function styleApi(env: Env, toolbar: () => StyleToolbarHandle): ToolbarApi {
-  const { draft } = env;
+  // the draft of the part shown (Colours or Style), read at each call
+  const self = { get draft() { return env.draft; } };
   const sel = (): ReturnType<Env['sel']['peek']> => env.sel.peek();
-  const pal = (): Record<string, string> => ({ ...draft.palette(), ...(obj(draft.current()?.['palette']) as Record<string, string>) });
-  const font = (): string => String((draft.isBase() ? draft.current()?.['font'] : draft.current()?.['font'] ?? draft.parent.peek()?.['font']) ?? '');
+  const pal = (): Record<string, string> => ({ ...self.draft.palette(), ...(obj(self.draft.current()?.['palette']) as Record<string, string>) });
+  const font = (): string => self.draft.resolved.peek().font;
   // the baseline's item style itself cannot be reset (a baseline preset is emptied instead)
-  const fixed = (): boolean => { const s = sel(); return draft.isBase() && s?.preset === null; };
+  const fixed = (): boolean => { const s = sel(); return self.draft.isBase() && s?.preset === null; };
   return {
     selection: () => {
       const s = sel();
@@ -23,12 +24,12 @@ export function styleApi(env: Env, toolbar: () => StyleToolbarHandle): ToolbarAp
     diagramType: () => sel()?.type,
     eff: (k) => {
       const s = sel();
-      const v = s ? draft.effectiveFor(s)[k] : undefined;
-      return typeof v === 'string' ? draft.show(v) : v;
+      const v = s ? self.draft.effectiveFor(s)[k] : undefined;
+      return typeof v === 'string' ? self.draft.show(v) : v;
     },
     effRaw: (k) => {
       const s = sel();
-      return s ? draft.effectiveFor(s)[k] : undefined;
+      return s ? self.draft.effectiveFor(s)[k] : undefined;
     },
     // tiles and the preview redraw after a short pause, so dragging a slider is not interrupted; releasing it ends the
     // undo step at once (commit)
@@ -36,26 +37,26 @@ export function styleApi(env: Env, toolbar: () => StyleToolbarHandle): ToolbarAp
       const s = sel();
       if (!s) return;
       const entries = typeof k === 'string' ? [[k, v] as const] : Object.entries(k);
-      for (const [key, val] of entries) draft.set([...draft.stylePath(s), key], val === null ? undefined : val);
+      for (const [key, val] of entries) self.draft.set([...self.draft.stylePath(s), key], val === null ? undefined : val);
     },
-    commit: () => draft.endGroup(),
+    commit: () => self.draft.endGroup(),
     canReset: () => {
       const s = sel();
-      const own = s ? draft.get(draft.stylePath(s)) : undefined;
+      const own = s ? self.draft.get(self.draft.stylePath(s)) : undefined;
       return isObj(own) && Object.keys(own).length > 0 && !fixed();
     },
     // a theme drops its overrides; a baseline preset is emptied (it then looks like the default style)
     reset: () => {
       const s = sel();
       if (!s || fixed()) return;
-      draft.set(draft.stylePath(s), draft.isBase() && s.preset !== null ? {} : undefined);
+      self.draft.set(self.draft.stylePath(s), self.draft.isBase() && s.preset !== null ? {} : undefined);
       env.flush();
       toolbar().refresh();
     },
     ...themeStyleTarget(() => ({ palette: pal(), font: font() })),
     edgeEnds: () => {
       const s = sel();
-      return { start: 'none', end: s && draft.effectiveFor(s)['arrow'] === 'none' ? 'none' : 'arrow' };
+      return { start: 'none', end: s && self.draft.effectiveFor(s)['arrow'] === 'none' ? 'none' : 'arrow' };
     },
     anchorRect: (): Rect | null => {
       const tl = env.main.querySelector('.te-tile.on');

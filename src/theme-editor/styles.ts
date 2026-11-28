@@ -36,7 +36,6 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .te-name { font-size: 18px; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; min-width: 220px; background: transparent; }
 .te-name:hover, .te-name:focus { border-color: var(--line); outline: none; }
 .te-spacer { flex: 1; }
-.te-type { margin: 18px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
 .te-card { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: var(--surface); }
 .te-card-head { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-weight: 600; text-align: left; }
 .te-card-body { padding: 2px 14px 12px 32px; }
@@ -102,17 +101,13 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .te-tile-pic { height: var(--tile-h); display: block; overflow: hidden; border-radius: 6px; }
 .te-tile-pic svg { display: block; border-radius: 6px; }
 .te-tile-cap { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.te-dotmark { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
 .te-warn { margin-left: auto; flex: none; color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; font-size: 10.5px; padding: 0 5px; line-height: 15px; }
 .te-tile-del { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.3);
   place-items: center; font-size: 13px; line-height: 1; color: var(--ink-2); border: 0; padding: 0; z-index: 1; }
 .te-tile-del:hover { color: var(--danger); }
 .te-tile-add { justify-content: center; align-items: center; color: var(--accent); font-weight: 600; min-height: calc(var(--tile-h) + 30px); border-style: dashed; }
-.te-page-pic { display: block; height: var(--tile-h); border-radius: 6px; position: relative; overflow: hidden; background-color: var(--pg-bg, transparent);
   background-image: linear-gradient(var(--pg-grid, transparent) 1px, transparent 1px), linear-gradient(90deg, var(--pg-grid, transparent) 1px, transparent 1px);
   background-size: 12px 12px; box-shadow: inset 0 0 0 2px var(--pg-border, transparent); }
-.te-page-pic.clear { background-color: transparent; outline: 1px dashed var(--line); outline-offset: -1px; }
-.te-page-pic span { position: absolute; left: 8px; bottom: 6px; font-size: 10.5px; color: var(--muted); background: var(--surface); border-radius: 4px; padding: 0 4px; }
 .te-allprops { margin-top: 6px; }
 .te-allprops summary { cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 4px 0; }
 /* node shape tabs */
@@ -138,8 +133,6 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .te-actions button:disabled { opacity: .35; }
 .te-unsaved { font-size: 12px; color: #b45309; margin-right: 4px; }
 .te-unsaved[hidden] { display: none; }
-.te-type.dirty { color: #b45309; }
-.te-type.dirty::after { content: ' •'; }
 .te-card.dirty { border-color: #f5b041; box-shadow: inset 3px 0 0 #f59e0b; }
 .te-tile.dirty { border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
 .te-tile.dirty.on { box-shadow: 0 0 0 2px rgba(66,98,255,.25), 0 0 0 1px #f59e0b; }
@@ -152,5 +145,25 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .te-ro .te-main input, .te-ro .te-main select { pointer-events: none; }
 .te-file { display: none; }
 .te-loading { padding: 24px; color: var(--muted); }
-:host([data-ui="dark"]) .te-unsaved, :host([data-ui="dark"]) .te-f.dirty > label, :host([data-ui="dark"]) .te-type.dirty { color: #f0b45b; }
+/* design 006: the Colours / Style parts, the role colours, the Style part's switcher and item tiles */
+.te-parts { margin: 0 0 10px; border-bottom: 1px solid var(--line-2); }
+.te-parts [role=tab] { border: 0; background: none; padding: 6px 12px; border-bottom: 2px solid transparent; color: var(--ink-2); font-weight: 600; }
+.te-parts [role=tab][aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+.te-roles { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 12px; }
+.te-roles-h { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.te-role { display: grid; grid-template-columns: 34px 92px 1fr auto 20px; align-items: center; gap: 10px; min-height: 28px; }
+.te-role-chip { position: relative; width: 30px; height: 22px; border-radius: 6px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); cursor: pointer; }
+.te-role-chip.unset { background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 3px, var(--line) 3px, var(--line) 4px); }
+.te-role-chip input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+.te-role-n { font-family: var(--mmdx-mono); font-size: 12px; }
+.te-role-m { color: var(--ink-2); font-size: 12.5px; }
+.te-role-v { font-family: var(--mmdx-mono); font-size: 12px; color: var(--muted); }
+.te-role.set .te-role-n { color: var(--accent); font-weight: 600; }
+.te-role.dirty .te-role-n { color: #b45309; }
+.te-preview-with { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.te-types { align-self: flex-start; display: inline-flex; margin: 10px 0; }
+.te-types .te-type-seg { position: relative; }
+.te-types .te-type-seg.dirty::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+.te-items .te-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(170px * var(--tz, 1)), 1fr)); gap: 10px; }
+:host([data-ui="dark"]) .te-unsaved, :host([data-ui="dark"]) .te-f.dirty > label, :host([data-ui="dark"]) .te-type-seg.dirty { color: #f0b45b; }
 `;
