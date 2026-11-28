@@ -17,8 +17,8 @@ export const BUNDLED = [
   { id: 'default-dark', name: 'DEFAULT_DARK' },
 ];
 
-/** The styles core bundles (design 006): Clean, the standard look. */
-export const BUNDLED_STYLES = [{ id: 'clean', name: 'STYLE_CLEAN' }];
+/** The styles core bundles (design 006): Clean (the standard look), Sketch (hand-drawn) and Mermaid (the original view). */
+export const BUNDLED_STYLES = [{ id: 'clean', name: 'STYLE_CLEAN' }, { id: 'sketch', name: 'STYLE_SKETCH' }, { id: 'mermaid', name: 'STYLE_MERMAID' }];
 
 /** The module text for one style. */
 export function styleModule(id, name, root = ROOT) {

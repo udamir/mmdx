@@ -160,5 +160,6 @@ for (const s of [...SCHEMES, ...LIGHT_SCHEMES]) {
   console.log(`${s.id.padEnd(17)} ${(s.appearance || 'dark').padEnd(5)} text/page ${contrast(s.fg, s.bg).toFixed(1)}  text/fills min ${Math.min(...fills).toFixed(2)}  lines/page min ${Math.min(...lines).toFixed(2)}  border/page ${contrast(s.border, s.bg).toFixed(2)}`);
 }
 // pairs side by side: each light theme, then its dark counterpart
-index.themes = [...HOUSE, ...LIGHT_SCHEMES.flatMap((l) => [`${l.id}.theme.json`, `${l.counterpart}.theme.json`])];
+// then Mermaid Default and Mermaid Dark (hand-written: stock Mermaid's colours, for the Mermaid style)
+index.themes = [...HOUSE, ...LIGHT_SCHEMES.flatMap((l) => [`${l.id}.theme.json`, `${l.counterpart}.theme.json`]), 'mermaid-default.theme.json', 'mermaid-dark.theme.json'];
 writeFileSync(new URL('index.json', root), JSON.stringify(index, null, 2) + '\n');

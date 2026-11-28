@@ -3,7 +3,7 @@
 // hand-drawn %, fill style), the canvas and one section per diagram type. Both are JSON; `extends` chains are merged by
 // ThemeRegistry, which composes a theme with a style into the ResolvedTheme the renderers read.
 import type { PageSettings } from '../meta/types.js';
-import type { StyleProps } from '../style.js';
+import type { FillStyle, StyleProps } from '../style.js';
 
 export const THEME_SCHEMA_VERSION = 2;
 export const STYLE_SCHEMA_VERSION = 1;
@@ -15,6 +15,15 @@ export const STYLE_SCHEMA_VERSION = 1;
  */
 export const PALETTE_ROLES = ['page', 'canvas', 'grid', 'border', 'lifeline'] as const;
 export type PaletteRole = (typeof PALETTE_ROLES)[number];
+
+/** Stock Mermaid's colours, which the Mermaid style draws with (Default Light holds them, so every theme has them). */
+const MERMAID_COLOURS = ['mermaid-fill', 'mermaid-border', 'mermaid-text', 'mermaid-line', 'mermaid-cluster', 'mermaid-cluster-border', 'mermaid-note', 'mermaid-lifeline', 'mermaid-activation'] as const;
+
+/**
+ * Palette names the styles draw with (the roles and the Mermaid colours): they follow the page, not a hue, so a colour a
+ * user picks is never stored as one of them, and the colour pickers do not offer them.
+ */
+export const STYLE_COLOUR_NAMES: ReadonlySet<string> = new Set<string>([...PALETTE_ROLES, ...MERMAID_COLOURS]);
 
 export type Presets = Record<string, StyleProps>;
 
@@ -108,8 +117,7 @@ export interface ThemeFile {
   source?: string;
 }
 
-/** How a fill is painted: solid, a pattern of lines or dots, or not at all (the outline alone). */
-export type FillStyle = 'solid' | 'hachure' | 'cross-hatch' | 'dots' | 'zigzag' | 'none';
+export type { FillStyle };
 
 /** The style's drawing settings for every diagram type. */
 export interface LookSettings {

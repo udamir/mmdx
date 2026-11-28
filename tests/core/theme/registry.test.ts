@@ -179,9 +179,9 @@ describe('ThemeRegistry styles (design 006)', () => {
 
   it('lists the styles, the base style first; a style extends another one', () => {
     const reg = createDefaultRegistry();
-    expect(reg.styles()).toEqual([{ id: 'clean', name: 'Clean', extends: null }]);
+    expect(reg.styles()).toEqual([{ id: 'clean', name: 'Clean', extends: null }, { id: 'sketch', name: 'Sketch', extends: 'clean' }, { id: 'mermaid', name: 'Mermaid', extends: 'clean' }]);
     reg.registerStyle({ id: 'round', name: 'Round', extends: 'clean', flowchart: { node: { radius: 30 } }, look: { handDrawn: 40 } });
-    expect(reg.styles().map((s) => s.id)).toEqual(['clean', 'round']);
+    expect(reg.styles().map((s) => s.id)).toEqual(['clean', 'sketch', 'mermaid', 'round']);
     const r = reg.get('default-dark', 'round');
     expect(r.style).toBe('round');
     expect(r.flowchart.node.radius).toBe(30);

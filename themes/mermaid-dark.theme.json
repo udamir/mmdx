@@ -1,0 +1,28 @@
+{
+  "id": "mermaid-dark",
+  "name": "Mermaid Dark",
+  "extends": "default-dark",
+  "appearance": "dark",
+  "counterpart": "mermaid-default",
+  "schemaVersion": 2,
+  "description": "Stock Mermaid's dark colours: with the Mermaid style, a diagram looks as Mermaid's dark theme draws it.",
+  "palette": {
+    "paper": "#1f2020",
+    "ink": "#cccccc",
+    "line": "#cccccc",
+    "border": "#cccccc",
+    "lifeline": "#cccccc",
+    "page": "#333333",
+    "canvas": "#333333",
+    "grid": "rgba(255,255,255,0.06)",
+    "mermaid-fill": "#1f2020",
+    "mermaid-border": "#cccccc",
+    "mermaid-text": "#cccccc",
+    "mermaid-line": "#cccccc",
+    "mermaid-cluster": "#474949",
+    "mermaid-cluster-border": "#7f7f7f",
+    "mermaid-note": "#474949",
+    "mermaid-lifeline": "#cccccc",
+    "mermaid-activation": "#474949"
+  }
+}

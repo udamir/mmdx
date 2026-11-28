@@ -5,6 +5,10 @@
 export type ArrowType = 'none' | 'open' | 'filled' | 'arrow' | 'circle' | 'dot' | 'cross' | 'default';
 export type Routing = 'curved' | 'orthogonal' | 'straight';
 /** The connector routings, in the order the pickers show them (one list: the toolbars, the theme editor, the schema, the metadata check). */
+/** How a fill is painted (design 006): solid, a pattern of lines or dots, or not at all (the outline alone). */
+export const FILL_STYLES = ['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none'] as const;
+export type FillStyle = (typeof FILL_STYLES)[number];
+
 export const ROUTINGS: readonly Routing[] = ['curved', 'orthogonal', 'straight'];
 export type Side = 't' | 'b' | 'l' | 'r';
 export type TextAlign = 'left' | 'center' | 'right';
@@ -16,6 +20,8 @@ export interface StyleProps {
   stroke?: string;
   strokeWidth?: number;
   fillOpacity?: number;
+  /** How the fill is painted: solid (default), a pattern of lines or dots, or not at all. */
+  fillStyle?: FillStyle;
   strokeOpacity?: number;
   radius?: number;
   /** false / true (one copy) / 2 / 3 copies behind the shape. */

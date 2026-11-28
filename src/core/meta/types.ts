@@ -30,6 +30,8 @@ export interface CanvasMeta extends PageSettings {
   preset?: string;
   /** The diagram's style (a registered style id; none: the base style, Clean). */
   style?: string;
+  /** How hand-drawn the lines are, 0–100, over the style's (`look.handDrawn`). */
+  handDrawn?: number;
   w?: number;
   h?: number;
   x?: number;

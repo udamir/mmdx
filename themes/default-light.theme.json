@@ -57,6 +57,15 @@
     "page": "#ffffff",
     "grid": "rgba(0,0,0,0.05)",
     "border": "#1f1f1f",
-    "lifeline": "#1f1f1f"
+    "lifeline": "#1f1f1f",
+    "mermaid-fill": "#ececff",
+    "mermaid-border": "#9370db",
+    "mermaid-text": "#333333",
+    "mermaid-line": "#333333",
+    "mermaid-cluster": "#ffffde",
+    "mermaid-cluster-border": "#aaaa33",
+    "mermaid-note": "#fff5ad",
+    "mermaid-lifeline": "#999999",
+    "mermaid-activation": "#f4f4f4"
   }
 }

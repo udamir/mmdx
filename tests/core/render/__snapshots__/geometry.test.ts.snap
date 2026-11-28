@@ -140,6 +140,46 @@ exports[`geometry on feature fixtures > ER features × github-light 1`] = `
 }
 `;
 
+exports[`geometry on feature fixtures > ER features × mermaid-dark 1`] = `
+{
+  "bounds": "{"x":24,"y":103.96,"w":916.34,"h":420}",
+  "content": "{"x":24,"y":106.25,"w":916.34,"h":415.41}",
+  "entities": [
+    "CUSTOMER {"x":176.92,"y":319.9,"w":233.85,"h":72.46,"head":36.7,"hidden":false}",
+    "ORDER {"x":512.52,"y":178.48,"w":201.02,"h":72.46,"head":36.7,"hidden":false}",
+    "LINE {"x":824.34,"y":178.48,"w":160,"h":48.7,"head":36.7,"hidden":false}",
+    "ADDRESS {"x":512.52,"y":461.31,"w":160,"h":48.7,"head":36.7,"hidden":false}",
+  ],
+  "groups": [],
+  "rels": [
+    "CUSTOMER--ORDER {"a":{"x":293.85,"y":306.9,"n":{"x":1,"y":0}},"b":{"x":412.02,"y":178.48,"n":{"x":-1,"y":0}},"label":{"x":381.14,"y":189.46,"w":38.17,"h":16.25},"points":[],"mids":[{"x":352.93,"y":242.69}]}",
+    "ORDER--LINE {"a":{"x":613.03,"y":178.48,"n":{"x":1,"y":0}},"b":{"x":744.34,"y":178.48,"n":{"x":-1,"y":0}},"label":{"x":717.48,"y":178.48,"w":51.31,"h":16.25},"points":[],"mids":[{"x":678.69,"y":178.48}]}",
+    "CUSTOMER--ADDRESS {"a":{"x":293.85,"y":332.9,"n":{"x":1,"y":0}},"b":{"x":432.52,"y":461.31,"n":{"x":-1,"y":0}},"label":{"x":398.17,"y":450.33,"w":27.68,"h":16.25},"points":[],"mids":[{"x":363.19,"y":397.1}]}",
+    "ORDER--ORDER {"a":{"x":498.52,"y":214.71,"n":{"x":0,"y":1}},"b":{"x":526.52,"y":214.71,"n":{"x":0,"y":1}},"label":{"x":512.52,"y":289.84,"w":40.36,"h":16.25},"points":[],"mids":[{"x":487.84,"y":243.46},{"x":512.52,"y":277.71},{"x":537.21,"y":243.46}]}",
+  ],
+}
+`;
+
+exports[`geometry on feature fixtures > ER features × mermaid-default 1`] = `
+{
+  "bounds": "{"x":24,"y":103.96,"w":916.34,"h":420}",
+  "content": "{"x":24,"y":106.25,"w":916.34,"h":415.41}",
+  "entities": [
+    "CUSTOMER {"x":176.92,"y":319.9,"w":233.85,"h":72.46,"head":36.7,"hidden":false}",
+    "ORDER {"x":512.52,"y":178.48,"w":201.02,"h":72.46,"head":36.7,"hidden":false}",
+    "LINE {"x":824.34,"y":178.48,"w":160,"h":48.7,"head":36.7,"hidden":false}",
+    "ADDRESS {"x":512.52,"y":461.31,"w":160,"h":48.7,"head":36.7,"hidden":false}",
+  ],
+  "groups": [],
+  "rels": [
+    "CUSTOMER--ORDER {"a":{"x":293.85,"y":306.9,"n":{"x":1,"y":0}},"b":{"x":412.02,"y":178.48,"n":{"x":-1,"y":0}},"label":{"x":381.14,"y":189.46,"w":38.17,"h":16.25},"points":[],"mids":[{"x":352.93,"y":242.69}]}",
+    "ORDER--LINE {"a":{"x":613.03,"y":178.48,"n":{"x":1,"y":0}},"b":{"x":744.34,"y":178.48,"n":{"x":-1,"y":0}},"label":{"x":717.48,"y":178.48,"w":51.31,"h":16.25},"points":[],"mids":[{"x":678.69,"y":178.48}]}",
+    "CUSTOMER--ADDRESS {"a":{"x":293.85,"y":332.9,"n":{"x":1,"y":0}},"b":{"x":432.52,"y":461.31,"n":{"x":-1,"y":0}},"label":{"x":398.17,"y":450.33,"w":27.68,"h":16.25},"points":[],"mids":[{"x":363.19,"y":397.1}]}",
+    "ORDER--ORDER {"a":{"x":498.52,"y":214.71,"n":{"x":0,"y":1}},"b":{"x":526.52,"y":214.71,"n":{"x":0,"y":1}},"label":{"x":512.52,"y":289.84,"w":40.36,"h":16.25},"points":[],"mids":[{"x":487.84,"y":243.46},{"x":512.52,"y":277.71},{"x":537.21,"y":243.46}]}",
+  ],
+}
+`;
+
 exports[`geometry on feature fixtures > ER features × rose-pine-dawn 1`] = `
 {
   "bounds": "{"x":24,"y":103.96,"w":916.34,"h":420}",
@@ -613,6 +653,102 @@ exports[`geometry on feature fixtures > flowchart shapes, groups, classes × git
 `;
 
 exports[`geometry on feature fixtures > flowchart shapes, groups, classes × github-light 1`] = `
+{
+  "bounds": "{"x":44,"y":44,"w":1047,"h":1225.4}",
+  "content": "{"x":44,"y":44,"w":1047,"h":1225.4}",
+  "edges": [
+    "A->B {"a":{"x":762,"y":446,"n":{"x":0,"y":1}},"b":{"x":532.5,"y":496,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":647.25,"y":471}]}",
+    "B->C {"a":{"x":510.5,"y":563.34,"n":{"x":0,"y":1}},"b":{"x":347.5,"y":639.4,"n":{"x":0,"y":-1}},"label":{"x":429,"y":601.37,"w":18.47,"h":15},"points":[],"mids":[{"x":429,"y":601.37}]}",
+    "C->D {"a":{"x":336.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":109,"y":777.62,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":222.75,"y":736.51}]}",
+    "B->E {"a":{"x":532.5,"y":574.4,"n":{"x":0,"y":1}},"b":{"x":532.5,"y":639.4,"n":{"x":0,"y":-1}},"label":{"x":532.5,"y":606.9,"w":14.62,"h":15},"points":[],"mids":[{"x":532.5,"y":606.9}]}",
+    "E->F {"a":{"x":532.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":345,"y":777.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":438.75,"y":736.4}]}",
+    "B->G {"a":{"x":554.5,"y":563.34,"n":{"x":0,"y":1}},"b":{"x":717.5,"y":639.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":636,"y":601.37}]}",
+    "G->H {"a":{"x":717.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":522.5,"y":745.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":620,"y":720.4}]}",
+    "H->I {"a":{"x":522.5,"y":865.4,"n":{"x":0,"y":1}},"b":{"x":522.5,"y":915.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":522.5,"y":890.4}]}",
+    "C->J {"a":{"x":358.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":692.5,"y":777.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":525.5,"y":736.4}]}",
+    "J->K {"a":{"x":692.5,"y":833.4,"n":{"x":0,"y":1}},"b":{"x":692.5,"y":947.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":692.5,"y":890.4}]}",
+    "K->L {"a":{"x":692.5,"y":1003.4,"n":{"x":0,"y":1}},"b":{"x":692.5,"y":1085.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":692.5,"y":1044.4}]}",
+    "L->M {"a":{"x":692.5,"y":1141.4,"n":{"x":0,"y":1}},"b":{"x":762,"y":1191.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":727.25,"y":1166.4}]}",
+    "A->M {"a":{"x":784,"y":446,"n":{"x":0,"y":1}},"b":{"x":784,"y":1191.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":784,"y":818.7}]}",
+    "M->A {"a":{"x":806,"y":1191.4,"n":{"x":0,"y":-1}},"b":{"x":806,"y":446,"n":{"x":0,"y":1}},"label":null,"points":[],"mids":[{"x":806,"y":818.7}]}",
+    "N1->N2 {"a":{"x":560,"y":184,"n":{"x":0,"y":1}},"b":{"x":784,"y":234,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":672,"y":209}]}",
+    "N2->A {"a":{"x":784,"y":290,"n":{"x":0,"y":1}},"b":{"x":784,"y":390,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":784,"y":340}]}",
+    "S1->D {"a":{"x":579.5,"y":340,"n":{"x":0,"y":1}},"b":{"x":131,"y":777.62,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":334.3,"y":535.02}]}",
+  ],
+  "groups": [
+    "S2 {"x":494.5,"y":204.5,"w":769,"h":221,"stack":false,"fixed":false,"hidden":false}",
+    "S1 {"x":579.5,"y":200,"w":979,"h":280,"stack":false,"fixed":false,"hidden":false}",
+  ],
+  "nodes": [
+    "A {"x":784,"y":418,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+    "B {"x":532.5,"y":535.2,"w":156,"h":78.4,"stack":false,"hidden":false,"auto":true,"shape":"diamond"}",
+    "C {"x":347.5,"y":667.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"stadium"}",
+    "D {"x":120,"y":805.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"cylinder"}",
+    "E {"x":532.5,"y":667.4,"w":150,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"hexagon"}",
+    "F {"x":345,"y":805.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"asymmetric"}",
+    "G {"x":717.5,"y":667.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"subroutine"}",
+    "H {"x":522.5,"y":805.4,"w":120,"h":120,"stack":false,"hidden":false,"auto":true,"shape":"circle"}",
+    "I {"x":522.5,"y":975.4,"w":120,"h":120,"stack":false,"hidden":false,"auto":true,"shape":"doublecircle"}",
+    "J {"x":692.5,"y":805.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"parallelogram"}",
+    "K {"x":692.5,"y":975.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"parallelogram-alt"}",
+    "L {"x":692.5,"y":1113.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"trapezoid"}",
+    "M {"x":784,"y":1219.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"trapezoid-alt"}",
+    "N1 {"x":560,"y":156,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+    "N2 {"x":784,"y":262,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+    "N3 {"x":974,"y":262,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+  ],
+}
+`;
+
+exports[`geometry on feature fixtures > flowchart shapes, groups, classes × mermaid-dark 1`] = `
+{
+  "bounds": "{"x":44,"y":44,"w":1047,"h":1225.4}",
+  "content": "{"x":44,"y":44,"w":1047,"h":1225.4}",
+  "edges": [
+    "A->B {"a":{"x":762,"y":446,"n":{"x":0,"y":1}},"b":{"x":532.5,"y":496,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":647.25,"y":471}]}",
+    "B->C {"a":{"x":510.5,"y":563.34,"n":{"x":0,"y":1}},"b":{"x":347.5,"y":639.4,"n":{"x":0,"y":-1}},"label":{"x":429,"y":601.37,"w":18.47,"h":15},"points":[],"mids":[{"x":429,"y":601.37}]}",
+    "C->D {"a":{"x":336.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":109,"y":777.62,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":222.75,"y":736.51}]}",
+    "B->E {"a":{"x":532.5,"y":574.4,"n":{"x":0,"y":1}},"b":{"x":532.5,"y":639.4,"n":{"x":0,"y":-1}},"label":{"x":532.5,"y":606.9,"w":14.62,"h":15},"points":[],"mids":[{"x":532.5,"y":606.9}]}",
+    "E->F {"a":{"x":532.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":345,"y":777.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":438.75,"y":736.4}]}",
+    "B->G {"a":{"x":554.5,"y":563.34,"n":{"x":0,"y":1}},"b":{"x":717.5,"y":639.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":636,"y":601.37}]}",
+    "G->H {"a":{"x":717.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":522.5,"y":745.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":620,"y":720.4}]}",
+    "H->I {"a":{"x":522.5,"y":865.4,"n":{"x":0,"y":1}},"b":{"x":522.5,"y":915.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":522.5,"y":890.4}]}",
+    "C->J {"a":{"x":358.5,"y":695.4,"n":{"x":0,"y":1}},"b":{"x":692.5,"y":777.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":525.5,"y":736.4}]}",
+    "J->K {"a":{"x":692.5,"y":833.4,"n":{"x":0,"y":1}},"b":{"x":692.5,"y":947.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":692.5,"y":890.4}]}",
+    "K->L {"a":{"x":692.5,"y":1003.4,"n":{"x":0,"y":1}},"b":{"x":692.5,"y":1085.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":692.5,"y":1044.4}]}",
+    "L->M {"a":{"x":692.5,"y":1141.4,"n":{"x":0,"y":1}},"b":{"x":762,"y":1191.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":727.25,"y":1166.4}]}",
+    "A->M {"a":{"x":784,"y":446,"n":{"x":0,"y":1}},"b":{"x":784,"y":1191.4,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":784,"y":818.7}]}",
+    "M->A {"a":{"x":806,"y":1191.4,"n":{"x":0,"y":-1}},"b":{"x":806,"y":446,"n":{"x":0,"y":1}},"label":null,"points":[],"mids":[{"x":806,"y":818.7}]}",
+    "N1->N2 {"a":{"x":560,"y":184,"n":{"x":0,"y":1}},"b":{"x":784,"y":234,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":672,"y":209}]}",
+    "N2->A {"a":{"x":784,"y":290,"n":{"x":0,"y":1}},"b":{"x":784,"y":390,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":784,"y":340}]}",
+    "S1->D {"a":{"x":579.5,"y":340,"n":{"x":0,"y":1}},"b":{"x":131,"y":777.62,"n":{"x":0,"y":-1}},"label":null,"points":[],"mids":[{"x":334.3,"y":535.02}]}",
+  ],
+  "groups": [
+    "S2 {"x":494.5,"y":204.5,"w":769,"h":221,"stack":false,"fixed":false,"hidden":false}",
+    "S1 {"x":579.5,"y":200,"w":979,"h":280,"stack":false,"fixed":false,"hidden":false}",
+  ],
+  "nodes": [
+    "A {"x":784,"y":418,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+    "B {"x":532.5,"y":535.2,"w":156,"h":78.4,"stack":false,"hidden":false,"auto":true,"shape":"diamond"}",
+    "C {"x":347.5,"y":667.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"stadium"}",
+    "D {"x":120,"y":805.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"cylinder"}",
+    "E {"x":532.5,"y":667.4,"w":150,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"hexagon"}",
+    "F {"x":345,"y":805.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"asymmetric"}",
+    "G {"x":717.5,"y":667.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"subroutine"}",
+    "H {"x":522.5,"y":805.4,"w":120,"h":120,"stack":false,"hidden":false,"auto":true,"shape":"circle"}",
+    "I {"x":522.5,"y":975.4,"w":120,"h":120,"stack":false,"hidden":false,"auto":true,"shape":"doublecircle"}",
+    "J {"x":692.5,"y":805.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"parallelogram"}",
+    "K {"x":692.5,"y":975.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"parallelogram-alt"}",
+    "L {"x":692.5,"y":1113.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"trapezoid"}",
+    "M {"x":784,"y":1219.4,"w":120,"h":56,"stack":false,"hidden":false,"auto":true,"shape":"trapezoid-alt"}",
+    "N1 {"x":560,"y":156,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+    "N2 {"x":784,"y":262,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+    "N3 {"x":974,"y":262,"w":120,"h":56,"stack":false,"hidden":false,"auto":true}",
+  ],
+}
+`;
+
+exports[`geometry on feature fixtures > flowchart shapes, groups, classes × mermaid-default 1`] = `
 {
   "bounds": "{"x":44,"y":44,"w":1047,"h":1225.4}",
   "content": "{"x":44,"y":44,"w":1047,"h":1225.4}",
@@ -1244,6 +1380,124 @@ exports[`geometry on feature fixtures > sequence features × github-dark 1`] = `
 `;
 
 exports[`geometry on feature fixtures > sequence features × github-light 1`] = `
+{
+  "activations": [
+    "A:1 {"x":956,"y0":270,"y1":477,"w":14,"participant":"A","from":"m3","to":"m4"}",
+    "D:1 {"x":1346,"y0":936.5,"y1":998.5,"w":14,"participant":"D"}",
+    "W:1 {"x":566,"y0":170,"y1":1132,"w":14,"participant":"W","from":"m1","to":"m9"}",
+  ],
+  "autoX": [
+    "U 176",
+    "W 566",
+    "A 956",
+    "D 1346",
+    "Late 1736",
+  ],
+  "blocks": [
+    "b1 {"x":956,"y":498,"w":1886,"h":234,"y0":381,"y1":615}",
+    "b2 {"x":956,"y":725.75,"w":1886,"h":189.5,"y0":631,"y1":820.5}",
+    "b3 {"x":956,"y":930.5,"w":1886,"h":188,"y0":836.5,"y1":1024.5}",
+  ],
+  "bounds": "{"x":0,"y":-26,"w":1928,"h":1380}",
+  "boxes": [
+    "box1 {"x":371,"y":662,"w":714,"h":1324}",
+  ],
+  "content": "{"x":0,"y":-26,"w":1928,"h":1380}",
+  "lifelines": [
+    "U {"x":176,"y0":116,"y1":1334}",
+    "W {"x":566,"y0":116,"y1":1334}",
+    "A {"x":956,"y0":116,"y1":1334}",
+    "D {"x":1346,"y0":116,"y1":1334}",
+    "Late {"x":1736,"y0":1258,"y1":1334}",
+  ],
+  "messages": [
+    "m1 {"x0":176,"x1":559,"y":182}",
+    "m2 {"x0":573,"x1":633,"y":222,"self":true}",
+    "m3 {"x0":573,"x1":949,"y":282}",
+    "m4 {"x0":949,"x1":573,"y":465}",
+    "m5 {"x0":956,"x1":573,"y":563}",
+    "m6 {"x0":573,"x1":956,"y":715}",
+    "m7 {"x0":956,"x1":1346,"y":920.5}",
+    "m8 {"x0":1339,"x1":956,"y":972.5}",
+    "m9 {"x0":559,"x1":176,"y":1120}",
+    "m10 {"x0":956,"x1":1583,"y":1215}",
+  ],
+  "notes": [
+    "n1 {"x":761,"y":341.5,"w":470,"h":55,"hidden":false}",
+    "n2 {"x":1001.68,"y":764.75,"w":63.36,"h":35.5,"hidden":false}",
+    "n3 {"x":132.06,"y":1064.25,"w":59.88,"h":35.5,"hidden":false}",
+  ],
+  "participantFeet": [],
+  "participants": [
+    "U {"x":176,"y":73,"w":300,"h":86}",
+    "W {"x":566,"y":73,"w":300,"h":86}",
+    "A {"x":956,"y":73,"w":300,"h":86}",
+    "D {"x":1346,"y":73,"w":300,"h":86}",
+    "Late {"x":1736,"y":1215,"w":300,"h":86}",
+  ],
+}
+`;
+
+exports[`geometry on feature fixtures > sequence features × mermaid-dark 1`] = `
+{
+  "activations": [
+    "A:1 {"x":956,"y0":270,"y1":477,"w":14,"participant":"A","from":"m3","to":"m4"}",
+    "D:1 {"x":1346,"y0":936.5,"y1":998.5,"w":14,"participant":"D"}",
+    "W:1 {"x":566,"y0":170,"y1":1132,"w":14,"participant":"W","from":"m1","to":"m9"}",
+  ],
+  "autoX": [
+    "U 176",
+    "W 566",
+    "A 956",
+    "D 1346",
+    "Late 1736",
+  ],
+  "blocks": [
+    "b1 {"x":956,"y":498,"w":1886,"h":234,"y0":381,"y1":615}",
+    "b2 {"x":956,"y":725.75,"w":1886,"h":189.5,"y0":631,"y1":820.5}",
+    "b3 {"x":956,"y":930.5,"w":1886,"h":188,"y0":836.5,"y1":1024.5}",
+  ],
+  "bounds": "{"x":0,"y":-26,"w":1928,"h":1380}",
+  "boxes": [
+    "box1 {"x":371,"y":662,"w":714,"h":1324}",
+  ],
+  "content": "{"x":0,"y":-26,"w":1928,"h":1380}",
+  "lifelines": [
+    "U {"x":176,"y0":116,"y1":1334}",
+    "W {"x":566,"y0":116,"y1":1334}",
+    "A {"x":956,"y0":116,"y1":1334}",
+    "D {"x":1346,"y0":116,"y1":1334}",
+    "Late {"x":1736,"y0":1258,"y1":1334}",
+  ],
+  "messages": [
+    "m1 {"x0":176,"x1":559,"y":182}",
+    "m2 {"x0":573,"x1":633,"y":222,"self":true}",
+    "m3 {"x0":573,"x1":949,"y":282}",
+    "m4 {"x0":949,"x1":573,"y":465}",
+    "m5 {"x0":956,"x1":573,"y":563}",
+    "m6 {"x0":573,"x1":956,"y":715}",
+    "m7 {"x0":956,"x1":1346,"y":920.5}",
+    "m8 {"x0":1339,"x1":956,"y":972.5}",
+    "m9 {"x0":559,"x1":176,"y":1120}",
+    "m10 {"x0":956,"x1":1583,"y":1215}",
+  ],
+  "notes": [
+    "n1 {"x":761,"y":341.5,"w":470,"h":55,"hidden":false}",
+    "n2 {"x":1001.68,"y":764.75,"w":63.36,"h":35.5,"hidden":false}",
+    "n3 {"x":132.06,"y":1064.25,"w":59.88,"h":35.5,"hidden":false}",
+  ],
+  "participantFeet": [],
+  "participants": [
+    "U {"x":176,"y":73,"w":300,"h":86}",
+    "W {"x":566,"y":73,"w":300,"h":86}",
+    "A {"x":956,"y":73,"w":300,"h":86}",
+    "D {"x":1346,"y":73,"w":300,"h":86}",
+    "Late {"x":1736,"y":1215,"w":300,"h":86}",
+  ],
+}
+`;
+
+exports[`geometry on feature fixtures > sequence features × mermaid-default 1`] = `
 {
   "activations": [
     "A:1 {"x":956,"y0":270,"y1":477,"w":14,"participant":"A","from":"m3","to":"m4"}",

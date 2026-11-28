@@ -44,7 +44,7 @@ BracketSpan (type): { start, text, end, open, close }
 BUILTIN_STYLES: readonly StyleFile[]
 BUILTIN_THEMES: readonly ThemeFile[]
 BuiltinType (type): = 'flowchart' | 'sequence' | 'er' | 'mindmap' | 'state'
-CanvasMeta (type): { v?, preset?, style?, w?, h?, x?, y?, background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
+CanvasMeta (type): { v?, preset?, style?, handDrawn?, w?, h?, x?, y?, background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
 Cardinality (type): = 'zero-one' | 'one' | 'zero-many' | 'one-many'
 CenterBox (type): { x, y, w, h }
 ChangeFacet (type): = 'content' | 'layout' | 'style'
@@ -101,8 +101,8 @@ ErModel (type): { type, direction, dirLine?, entities, rels, groups, classDefs, 
 ErRel (type): { id, from, to, fromCard, toCard, identifying, label, src, start, end, fromAt, toAt, fromCardAt, lineAt, toCardAt, labelAt? }
 FACETS: readonly ChangeFacet[]
 FieldChange (type): { facet, field, before?, after? }
-FILL_STYLES: readonly FillStyle[]
-FillStyle (type): = 'solid' | 'hachure' | 'cross-hatch' | 'dots' | 'zigzag' | 'none'
+FILL_STYLES: readonly ["solid", "hachure", "cross-hatch", "dots", "zigzag", "none"]
+FillStyle (type): = (typeof FILL_STYLES)[number]
 FlowchartModel (type): { type, direction, nodes, groups, edges, classDefs, linkStyles, undefinedClasses, idClashes, statements, title?, accTitle?, accDescr?, config?, diagnostics }
 FlowConfig (type): { curve?, htmlLabels?, markdownAutoWrap?, wrappingWidth? }
 FlowEdge (type): { id, uid?, key?, from, to, label, line, start, end, minlen, index, src, stmt?, seg?, md?, data?, blocks? }
@@ -141,7 +141,7 @@ ItemChange (type): { kind, id, beforeId?, label, status, facets, fields }
 itemKey: (r: ItemRef) => `node:${string}` | `group:${string}` | `edge:${string}` | `participant:${string}` | `message:${string}` | `note:${string}` | `block:${string}` | `box:${string}` | `activation:${string}` | `entity:${string}` | `rel:${string}`
 ItemKey (type): = `${ItemKind}:${string}`
 ItemKind (type): = | 'node' | 'group' | 'edge' // flowchart (and state diagrams: states, composites, transitions) | 'participant' | 'message' | 'note' | 'block' | 'box' | 'activation' // sequence (notes: also state diagrams) | 'entity' | 'rel'
-ItemMeta (type): { preset?, layer?, locked?, link?, x?, y?, fromSide?, toSide?, fromAt?, toAt?, labelDx?, labelDy?, points?, dy?, dx?, side?, section?, collapsed?, iconPos?, iconSize?, iconColor?, img?, imgW?, imgH?, imgFit?, icon?, form?, pos?, constraint?, attrs?, fill?, stroke?, strokeWidth?, fillOpacity?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily…
+ItemMeta (type): { preset?, layer?, locked?, link?, x?, y?, fromSide?, toSide?, fromAt?, toAt?, labelDx?, labelDy?, points?, dy?, dx?, side?, section?, collapsed?, iconPos?, iconSize?, iconColor?, img?, imgW?, imgH?, imgFit?, icon?, form?, pos?, constraint?, attrs?, fill?, stroke?, strokeWidth?, fillOpacity?, fillStyle?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?…
 ItemRef (type): { kind, id }
 joinSource: (doc: DiagramDocument) => string
 Kinds (type): = Partial<Record<DiagramType, ViewKind>>
@@ -227,7 +227,7 @@ StateNote (type): { id, target, side, text, line, endLine, multi, scope, region 
 StateText (type): { text, form, line, start, end }
 StyleFile (type): { id, name?, extends?, schemaVersion?, description?, look?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
 StyleInfo (type): { id, name, extends }
-StyleProps (type): { fill?, stroke?, strokeWidth?, fillOpacity?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily?, align?, valign?, wrap?, padX?, padY?, minW?, minH?, maxW?, w?, h?, titleSize?, titleColor?, titleAlign?, titleWeight?, pad?, padTop?, color?, width?, arrow?, startArrow?, endArrow?, labelColor?, labelSize?, curve?, routing?, labelAt?, replyDas…
+StyleProps (type): { fill?, stroke?, strokeWidth?, fillOpacity?, fillStyle?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily?, align?, valign?, wrap?, padX?, padY?, minW?, minH?, maxW?, w?, h?, titleSize?, titleColor?, titleAlign?, titleWeight?, pad?, padTop?, color?, width?, arrow?, startArrow?, endArrow?, labelColor?, labelSize?, curve?, routing?, labelA…
 summarize: (model: DiagramModel) => Summary
 SupportedModel (type): = FlowchartModel | SequenceModel | ErModel | MindmapModel | StateModel
 TextMeasurer (type): { width, kind }

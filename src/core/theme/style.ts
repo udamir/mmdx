@@ -9,16 +9,19 @@ import { setOwn } from '../own.js';
 import { diag, type Diagnostic } from '../types.js';
 import { cleanFontFamily } from '../validate.js';
 import { STYLE_CLEAN } from './data/style-clean.js';
-import { STYLE_SCHEMA_VERSION, type FillStyle, type LookSettings, type StyleFile } from './types.js';
+import { STYLE_MERMAID } from './data/style-mermaid.js';
+import { STYLE_SKETCH } from './data/style-sketch.js';
+import { FILL_STYLES, type FillStyle } from '../style.js';
+import { STYLE_SCHEMA_VERSION, type LookSettings, type StyleFile } from './types.js';
 import { cleanSection, cleanStyle } from './validate.js';
 
 /** The base style (Clean): every other style extends it, and a diagram without `canvas.style` uses it. */
 export const BASE_STYLE_ID = 'clean';
 
-/** The styles core bundles. */
-export const BUILTIN_STYLES: readonly StyleFile[] = [STYLE_CLEAN];
+/** The styles core bundles: Clean, Sketch (Clean drawn by hand) and Mermaid (stock Mermaid's look). */
+export const BUILTIN_STYLES: readonly StyleFile[] = [STYLE_CLEAN, STYLE_SKETCH, STYLE_MERMAID];
 
-export const FILL_STYLES: readonly FillStyle[] = ['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none'];
+export { FILL_STYLES } from '../style.js';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 // eslint-disable-next-line no-control-regex
@@ -38,7 +41,7 @@ function cleanLook(v: unknown, out: Diagnostic[]): LookSettings | undefined {
   for (const [k, x] of Object.entries(v)) {
     if ((k === 'font' || k === 'handFont') && cleanFontFamily(x) !== undefined) look[k] = x as string;
     else if (k === 'handDrawn' && typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100) look.handDrawn = x;
-    else if (k === 'fillStyle' && FILL_STYLES.includes(x as FillStyle)) look.fillStyle = x as FillStyle;
+    else if (k === 'fillStyle' && (FILL_STYLES as readonly unknown[]).includes(x)) look.fillStyle = x as FillStyle;
     else out.push(bad(`look.${k}`));
   }
   return look;

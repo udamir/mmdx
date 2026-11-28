@@ -33,7 +33,7 @@ describe('META_KEYS', () => {
 
   it('Copy style keeps its keys and their order', () => {
     expect(COPY_KEYS.slice(0, 4)).toEqual(['preset', 'fill', 'stroke', 'strokeWidth']);
-    expect(COPY_KEYS).toHaveLength(38);
+    expect(COPY_KEYS).toHaveLength(39); // fillStyle (design 006)
     expect(COPY_KEYS.every((k) => classOf(k) === 'look')).toBe(true);
   });
 });
@@ -85,7 +85,7 @@ describe('META_KEYS: value types and the style sets (X6, task 4.1)', () => {
 
   it('the style properties the renderer picks from an item are the flagged keys', () => {
     expect([...STYLE_KEYS].sort()).toEqual([
-      'align', 'arrow', 'attrColor', 'attrSize', 'color', 'curve', 'dash', 'fill', 'fillOpacity', 'fontFamily', 'fontSize', 'fontWeight', 'labelColor',
+      'align', 'arrow', 'attrColor', 'attrSize', 'color', 'curve', 'dash', 'fill', 'fillOpacity', 'fillStyle', 'fontFamily', 'fontSize', 'fontWeight', 'labelColor',
       'labelSize', 'pad', 'padTop', 'radius', 'shape', 'stack', 'stroke', 'strokeOpacity', 'strokeWidth', 'text', 'titleAlign', 'titleColor',
       'titleSize', 'titleWeight', 'valign', 'width', 'wrap',
     ]);

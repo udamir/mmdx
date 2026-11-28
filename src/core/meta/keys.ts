@@ -10,7 +10,7 @@
 // it shows: picture, icon, link, names), `look` (style), `state` (folding, locks, hiding). Fail closed: a key with no
 // entry is 'unknown' — the sanitizer keeps it as written (a newer writer's data) and every operation keeps it too.
 import { cleanDash, cleanFontFamily, isColorValue, isFiniteNumber } from '../validate.js';
-import { ROUTINGS } from '../style.js';
+import { FILL_STYLES, ROUTINGS } from '../style.js';
 
 /** Returned by a cleaner when the value is not acceptable. */
 export const DROP: unique symbol = Symbol('drop');
@@ -103,6 +103,8 @@ export const META_KEYS = {
   labelColor: sty(colour(typed('color', (v) => (v === null ? v : color(v))), { copy: true })),
   labelSize: sty(copy(FONT_SIZE)), curve: sty(copy(num(-100, 100))), titleSize: sty(copy(FONT_SIZE)), titleColor: sty(colour(color, { copy: true })),
   titleAlign: sty(copy(oneOf('left', 'center', 'right'))), titleWeight: sty(copy(weight)), fillOpacity: sty(copy(UNIT)), strokeOpacity: sty(copy(UNIT)),
+  // how a fill is painted (design 006: the style's look sets the default, a preset or an item its own)
+  fillStyle: sty(copy(oneOf(...FILL_STYLES))),
   fontFamily: sty(copy(font)), align: sty(copy(oneOf('left', 'center', 'right'))), valign: sty(copy(oneOf('top', 'middle', 'bottom'))), wrap: sty(copy(bool)),
   attrSize: sty(copy(FONT_SIZE)), attrColor: sty(colour(color, { copy: true })), mode: copy(oneOf('compact', 'table')), showTypes: copy(bool),
   showComments: copy(bool), pkUnderline: copy(bool), labelOnLine: copy(bool), showTag: copy(bool),
@@ -125,6 +127,8 @@ export const META_KEYS = {
   ratio: lay(ratio, { page: true }),
   // the diagram's style (design 006): how its items look; the theme (colours) is the viewer's
   style: look(ident, { page: true }),
+  // how hand-drawn the diagram's lines are (0–100): over its style's look
+  handDrawn: look(num(0, 100), { page: true }),
 
   // ---- layout: positions and sizes (Auto layout forgets them), ports, waypoints, the image frame
   x: lay(COORD, { place: true }), y: lay(COORD, { place: true }), w: lay(SIZE, { place: true, media: true }), h: lay(SIZE, { place: true, media: true }),
