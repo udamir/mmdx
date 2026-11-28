@@ -75,7 +75,7 @@ export const OPS: OpsKind<ErModel, ErGeometry> = {
   },
   isEmpty: (model) => !model.entities.size && !model.groups.size,
   theme: { slots: { entity: 'er.entity', rel: 'er.rel', group: 'flowchart.group' } },
-  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => ({ items: m.LEGACY_PRESETS, page: m.LEGACY_PAGE_PRESETS })),
   codePreset(model, meta, { kind, id }) {
     const P = erPresets(meta);
     if (kind === 'entity') {

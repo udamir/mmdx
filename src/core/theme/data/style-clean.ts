@@ -16,29 +16,6 @@ export const STYLE_CLEAN: StyleFile = {
     "background": "@canvas"
   },
   "flowchart": {
-    "pagePresets": {
-      "whiteboard": {
-        "label": "Whiteboard",
-        "background": "@page"
-      },
-      "grid": {
-        "label": "Grid paper",
-        "background": "@page",
-        "grid": "@grid"
-      },
-      "technical": {
-        "label": "Technical — right angles",
-        "background": "@page",
-        "grid": "@grid",
-        "routing": "orthogonal"
-      },
-      "slide": {
-        "label": "Slide 16 : 9",
-        "background": "@page",
-        "ratio": "16:9",
-        "pad": 40
-      }
-    },
     "node": {
       "fill": "@paper",
       "stroke": "@border",
@@ -78,33 +55,6 @@ export const STYLE_CLEAN: StyleFile = {
     }
   },
   "sequence": {
-    "pagePresets": {
-      "document": {
-        "label": "Document",
-        "background": "@page"
-      },
-      "compact": {
-        "label": "Compact",
-        "gap": 60,
-        "rowH": 40
-      },
-      "spacious": {
-        "label": "Spacious",
-        "background": "@page",
-        "gap": 140,
-        "rowH": 64
-      },
-      "mirrored": {
-        "label": "Participants top & bottom",
-        "background": "@page",
-        "mirror": true
-      },
-      "plain-blocks": {
-        "label": "Blocks without kind tags",
-        "background": "@page",
-        "blockTags": false
-      }
-    },
     "participant": {
       "fill": "@paper",
       "stroke": "@border",
@@ -175,24 +125,6 @@ export const STYLE_CLEAN: StyleFile = {
     }
   },
   "er": {
-    "pagePresets": {
-      "whiteboard": {
-        "label": "Whiteboard",
-        "background": "@page"
-      },
-      "schema": {
-        "label": "Schema — right angles",
-        "background": "@page",
-        "grid": "@grid",
-        "routing": "orthogonal"
-      },
-      "slide": {
-        "label": "Slide 16 : 9",
-        "background": "@page",
-        "ratio": "16:9",
-        "pad": 40
-      }
-    },
     "entity": {
       "fill": "@mint",
       "stroke": "@border",
@@ -224,23 +156,6 @@ export const STYLE_CLEAN: StyleFile = {
     }
   },
   "mindmap": {
-    "pagePresets": {
-      "both": {
-        "label": "Both sides",
-        "background": "@page",
-        "mindLayout": "both"
-      },
-      "right": {
-        "label": "To the right",
-        "background": "@page",
-        "mindLayout": "right"
-      },
-      "down": {
-        "label": "Top down",
-        "background": "@page",
-        "mindLayout": "down"
-      }
-    },
     "root": {
       "fill": "@charcoal",
       "stroke": "@charcoal",
@@ -329,28 +244,6 @@ export const STYLE_CLEAN: StyleFile = {
     }
   },
   "state": {
-    "pagePresets": {
-      "whiteboard": {
-        "label": "Whiteboard",
-        "background": "@page"
-      },
-      "grid": {
-        "label": "Grid paper",
-        "background": "@page",
-        "grid": "@grid"
-      },
-      "technical": {
-        "label": "Technical — right angles",
-        "background": "@page",
-        "grid": "@grid",
-        "routing": "orthogonal"
-      },
-      "colored": {
-        "label": "Coloured composites",
-        "background": "@page",
-        "composites": "palette"
-      }
-    },
     "node": {
       "fill": "@paper",
       "stroke": "@border",

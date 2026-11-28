@@ -20,11 +20,11 @@ import { validateTheme } from './validate.js';
 /** The base theme (Default Light): every other theme extends it. */
 /** The empty section of each diagram type: every key present (ResolvedTheme), filled by the theme file. */
 const SECTION_DEFAULTS: { readonly [T in BuiltinType]: () => ResolvedTheme[T] } = {
-  flowchart: () => ({ node: {}, group: {}, edge: {}, pagePresets: {} }),
-  sequence: () => ({ participant: {}, lifeline: {}, activation: {}, message: {}, note: {}, block: {}, box: {}, layout: {}, pagePresets: {} }),
-  er: () => ({ entity: {}, rel: {}, pagePresets: {} }),
-  mindmap: () => ({ root: {}, node: {}, branch: {}, sections: {}, pagePresets: {} }),
-  state: () => ({ node: {}, start: {}, end: {}, choice: {}, fork: {}, composite: {}, compositeColors: {}, note: {}, transition: {}, pagePresets: {} }),
+  flowchart: () => ({ node: {}, group: {}, edge: {} }),
+  sequence: () => ({ participant: {}, lifeline: {}, activation: {}, message: {}, note: {}, block: {}, box: {}, layout: {} }),
+  er: () => ({ entity: {}, rel: {} }),
+  mindmap: () => ({ root: {}, node: {}, branch: {}, sections: {} }),
+  state: () => ({ node: {}, start: {}, end: {}, choice: {}, fork: {}, composite: {}, compositeColors: {}, note: {}, transition: {} }),
 };
 
 export const BASELINE = BASE_THEME_ID;

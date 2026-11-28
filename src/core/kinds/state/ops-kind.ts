@@ -14,7 +14,7 @@ import { minOf } from '../../geom.js';
 export const OPS: OpsKind<StateModel, StateGeometry> = {
   type: 'state',
   theme: { slots: { node: 'state.node', group: 'state.composite', edge: 'state.transition', note: 'state.note' } },
-  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => ({ items: m.LEGACY_PRESETS, page: m.LEGACY_PAGE_PRESETS })),
   ...collectionOps<StateModel, StateGeometry>([
     {
       kind: 'node', ids: (m) => m.nodes.keys(), has: (m, id) => m.nodes.has(id), taken: true, boxes: (g) => g.nodes,

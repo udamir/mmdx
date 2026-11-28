@@ -110,7 +110,7 @@ export function effectiveValue(env: StyleEnv, ref: ItemRef, k: string): unknown 
   if (own !== undefined) return own;
   const { model } = env;
   if (k === 'link' && kind === 'node') return withOps(model, (k, m) => k.codeLink?.(m, ref));
-  const page = (): unknown => effectivePage(model.type, env.meta, env.theme).routing;
+  const page = (): unknown => effectivePage(env.meta).routing;
   if (k === 'routing') return kind === 'edge' ? page() || 'curved' : baseStyleOf(env, kind, id).routing || page() || 'curved';
   const base = baseStyleOf(env, kind, id);
   if (k === 'shape' && kind === 'participant') return participantShapeOf(env, id);

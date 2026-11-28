@@ -123,7 +123,7 @@ describe('ids', () => {
   const ids = (svg: string): Set<string> => new Set([...svg.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]!));
 
   it('two renders with different idPrefix share no id, and every url(#…) points at an own id', () => {
-    const src = `flowchart LR\n  A --> B\n  A -.-x C\n  B o--o C\n%%@ canvas {"preset":"grid"}`;
+    const src = `flowchart LR\n  A --> B\n  A -.-x C\n  B o--o C\n%%@ canvas {"grid":"@grid"}`;
     const a = renderProd(src, undefined, { idPrefix: 'one-' }).svg;
     const b = renderProd(src, undefined, { idPrefix: 'two-' }).svg;
     const ia = ids(a), ib = ids(b);

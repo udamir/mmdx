@@ -1,4 +1,4 @@
-// The page bar's API over the editor (A.7 row 63): the diagram type and direction, the page preset, size and ratio,
+// The page bar's API over the editor (A.7 row 63): the diagram type and direction, the page size and ratio,
 // its colours, routing, the sequence layout, the diagram palette; one history step per change (a slider's run
 // coalesced).
 import { editKind, withEdit } from '../../kinds/registry.js';
@@ -7,9 +7,8 @@ import type { Direction, DiagramType } from '../../../core/model.js';
 import type { DiagramMeta } from '../../../core/meta/types.js';
 import type { Rect } from '../../../core/types.js';
 import type { PageToolbarApi, SequenceLayoutState } from '../../../ui/diagram/page-toolbar.js';
-import type { EditorCore } from '../../core.js';
 import { applyMeta, diagramTypeChoices, FLOW_DIRS, setAutonumberOn, setFlowDirection, switchDiagramType } from '../../ops/doc.js';
-import { choosePagePreset, pageEff, RATIOS, setPageRatio, setPageSizeMode, setPageValue } from '../../ops/page.js';
+import { pageEff, RATIOS, setPageRatio, setPageSizeMode, setPageValue } from '../../ops/page.js';
 import type { BarContext } from './bar-context.js';
 import type { PaletteApi } from './palette-api.js';
 
@@ -26,13 +25,6 @@ export function pageToolbarApi({ core, t, live }: BarContext, pal: PaletteApi, r
     diagramType: () => core.model.type,
     direction: () => withEdit(core.model, (k, m) => k.direction?.(m)) ?? null,
     directions: () => FLOW_DIRS.map(([v, k]) => [v, t(k)] as const),
-    presets: () => {
-      const M = core.model;
-      if (!M.type) return [];
-      const P = core.result.theme[M.type].pagePresets ?? {};
-      return Object.entries(P).map(([id, p]) => [id, p.label || id] as const);
-    },
-    preset: () => (typeof core.meta.canvas.preset === 'string' ? core.meta.canvas.preset : undefined),
     sizeMode: () => (core.meta.canvas.w && core.meta.canvas.h ? 'custom' : 'fit'),
     ratio: () => (typeof pageEff(core).ratio === 'string' ? (pageEff(core).ratio as string) : ''),
     ratioLabel: () => {
@@ -75,17 +67,13 @@ export function pageToolbarApi({ core, t, live }: BarContext, pal: PaletteApi, r
     set: (patch) => {
       live.flush();
       let meta = core.meta;
-      for (const [k, v] of Object.entries(patch)) meta = setPageValueOn(core, meta, k, v);
+      for (const [k, v] of Object.entries(patch)) meta = setPageValueOn(meta, k, v);
       applyMeta(core, t('history.page'), { meta });
       refresh();
     },
     setType: (type) => void switchDiagramType(core, type as DiagramType),
     setDirection: (d) => {
       setFlowDirection(core, d as Direction);
-      refresh();
-    },
-    setPreset: (id) => {
-      choosePagePreset(core, id);
       refresh();
     },
     setSizeMode: (m) => {
@@ -108,14 +96,9 @@ export function pageToolbarApi({ core, t, live }: BarContext, pal: PaletteApi, r
 }
 
 /** setPage over an explicit metadata object (several page keys in one step). */
-function setPageValueOn(core: EditorCore, meta: DiagramMeta, k: string, v: unknown): DiagramMeta {
+function setPageValueOn(meta: DiagramMeta, k: string, v: unknown): DiagramMeta {
   const out: DiagramMeta = JSON.parse(JSON.stringify(meta)) as DiagramMeta;
-  const name = out.canvas.preset;
-  const M = core.model;
-  const P = M.type ? (core.result.theme[M.type].pagePresets ?? {}) : {};
-  const preset = typeof name === 'string' && Object.hasOwn(P, name) ? (P[name] as Record<string, unknown>) : undefined;
-  const base = preset?.[k];
-  if (v === undefined || v === base) delete out.canvas[k];
+  if (v === undefined) delete out.canvas[k];
   else out.canvas[k] = v;
   return out;
 }

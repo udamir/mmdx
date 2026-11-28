@@ -57,6 +57,15 @@ describe('presets a diagram names but does not define', () => {
     expect(fix('“nosuch”')).toBeUndefined();
   });
 
+  test('an old page preset: ignored; the fix writes its settings where the page sets none', async () => {
+    const e = mount('flowchart LR\n  A --> B\n%%@ canvas {"preset":"technical","routing":"curved"}');
+    await loaded();
+    expect($$('.problems .pb-item').some((b) => b.textContent?.includes('Page preset “technical” is ignored'))).toBe(true);
+    fix('Write its settings into the page')!.click();
+    expect(e.core.meta.canvas).toMatchObject({ background: '@page', grid: '@grid', routing: 'curved' });
+    expect(e.core.meta.canvas.preset).toBeUndefined();
+  });
+
   test('ER attribute looks of earlier versions become the attribute\'s own keys', () => {
     const e = mount('erDiagram\n  T {\n    string id PK\n    string name\n  }\n%%@ entity T {"attrs":{"id":{"preset":"key"},"name":{"preset":"muted","color":"@red"}}}');
     fix('Write them as bold, italic and colour')!.click();

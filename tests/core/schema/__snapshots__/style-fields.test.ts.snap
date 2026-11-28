@@ -46,6 +46,10 @@ exports[`style fields > field definitions 1`] = `
     ],
     "type": "select",
   },
+  "blockTags": {
+    "label": "Block kind tags",
+    "type": "toggle",
+  },
   "border": {
     "label": "Border",
     "type": "color",
@@ -53,6 +57,20 @@ exports[`style fields > field definitions 1`] = `
   "color": {
     "label": "Colour",
     "type": "color",
+  },
+  "composites": {
+    "label": "Composite colours",
+    "options": [
+      [
+        "single",
+        "one style",
+      ],
+      [
+        "palette",
+        "a colour each",
+      ],
+    ],
+    "type": "select",
   },
   "curve": {
     "label": "Curvature",

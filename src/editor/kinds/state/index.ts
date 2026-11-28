@@ -306,6 +306,7 @@ export const EDIT: EditKind<StateModel, StateGeometry> = {
     }
     return out;
   },
+  layout: { title: 'page.stateLayout', fields: ['composites'] },
   shapesLabel: 'tools.stateShapes',
 };
 

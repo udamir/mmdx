@@ -127,12 +127,12 @@ describe('sequence look defaults (T11.2): dotted replies dashed, block kind tags
     expect(line(renderProd(`${SRC}%%@ message m2 {"preset":"async"}\n%%@ style.message async {"dash":"8 5"}`).svg, 'm2')).toContain('stroke-dasharray="8 5"');
     expect(line(renderProd(`${SRC}%%@ message m2 {"dash":"1.5 4"}`).svg, 'm2')).not.toContain('stroke-dasharray="4 3"');
   });
-  it('blocks show their kind in the corner; the "plain-blocks" page preset hides it; a block\'s own showTag wins', () => {
+  it('blocks show their kind in the corner; the page setting blockTags hides it; a block\'s own showTag wins', () => {
     const tag = (svg: string): boolean => />loop<\/tspan>/.test(groupOf(svg, 'block', 'b1'));
     expect(tag(renderProd(SRC).svg)).toBe(true);
     expect(groupOf(renderProd(SRC).svg, 'block', 'b1')).toContain('[every minute]');
-    expect(tag(renderProd(`${SRC}%%@ canvas {"preset":"plain-blocks"}`).svg)).toBe(false);
-    expect(tag(renderProd(`${SRC}%%@ canvas {"preset":"plain-blocks"}\n%%@ block b1 {"showTag":true}`).svg)).toBe(true);
+    expect(tag(renderProd(`${SRC}%%@ canvas {"blockTags":false}`).svg)).toBe(false);
+    expect(tag(renderProd(`${SRC}%%@ canvas {"blockTags":false}\n%%@ block b1 {"showTag":true}`).svg)).toBe(true);
     expect(tag(renderProd(`${SRC}%%@ block b1 {"showTag":false}`).svg)).toBe(false);
     for (const theme of THEME_IDS) expect(tag(renderProd(SRC, theme).svg), theme).toBe(true);
   });

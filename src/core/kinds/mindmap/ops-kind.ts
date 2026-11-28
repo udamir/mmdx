@@ -10,7 +10,7 @@ import { collectionOps } from '../ops-kit.js';
 export const OPS: OpsKind<MindmapModel, MindmapGeometry> = {
   type: 'mindmap',
   theme: { slots: { node: 'mindmap.node' } },
-  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => ({ items: m.LEGACY_PRESETS, page: m.LEGACY_PAGE_PRESETS })),
   ...collectionOps<MindmapModel, MindmapGeometry>([
     { kind: 'node', ids: (m) => m.nodes.keys(), has: (m, id) => m.nodes.has(id), boxes: (g) => g.nodes, texts: (m) => [...m.nodes.values()].map((n) => [n.id, [n.written ?? undefined, n.label, ...n.classes]] as const) },
   ]),

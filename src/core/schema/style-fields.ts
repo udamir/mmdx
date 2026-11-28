@@ -63,6 +63,9 @@ export const FIELD_DEFS: Readonly<Record<string, FieldDef>> = {
   gap: { label: 'Participant gap', type: 'number' }, rowH: { label: 'Row height', type: 'number' },
   mirror: { label: 'Participants at the bottom', type: 'toggle' }, blockSpan: { label: 'Block width', type: 'select', options: ['full', 'touched'] },
   mindLayout: { label: 'Layout', type: 'select', options: [['both', 'both sides'], ['right', 'to the right'], ['down', 'top down']] },
+  // settings the page presets of earlier versions carried (design 006: page presets are gone)
+  blockTags: { label: 'Block kind tags', type: 'toggle' },
+  composites: { label: 'Composite colours', type: 'select', options: [['single', 'one style'], ['palette', 'a colour each']] },
 };
 
 /** The page fields of the Properties panel (all diagram types / sequence only). */

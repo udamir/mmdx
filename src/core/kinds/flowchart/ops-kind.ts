@@ -136,5 +136,5 @@ export const OPS: OpsKind<FlowchartModel, FlowGeometry> = {
   },
   isEmpty: (model) => !model.nodes.size,
   theme: { slots: { node: 'flowchart.node', group: 'flowchart.group', edge: 'flowchart.edge' } },
-  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => ({ items: m.LEGACY_PRESETS, page: m.LEGACY_PAGE_PRESETS })),
 };

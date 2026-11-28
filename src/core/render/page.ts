@@ -1,9 +1,8 @@
-// Page model (§7.4): page presets, page bounds, background / grid / border (prototype render/index.js `pageSvg`).
+// Page model (§7.4): page settings in effect, page bounds, background / grid / border (prototype render/index.js `pageSvg`).
 import type { CanvasMeta, DiagramMeta, PageSettings } from '../meta/types.js';
 import { def, el } from '../scene/build.js';
 import type { SceneNode } from '../scene/types.js';
-import type { PagePresets, ResolvedTheme } from '../theme/types.js';
-import type { DiagramType, Rect } from '../types.js';
+import type { Rect } from '../types.js';
 import type { RenderContext, RenderResult } from './types.js';
 
 /** A page fitted to the content is never smaller than this. */
@@ -12,22 +11,12 @@ export const MIN_PAGE = { w: 720, h: 420 } as const;
 export const isClear = (c: string | null | undefined): boolean => !c || c === 'none' || c === 'transparent';
 
 /**
- * Page presets: per diagram type in the theme (`flowchart.pagePresets`, …), chosen by `%%@ canvas {"preset": …}`.
- * A preset holds page settings: background, border, grid, pad, routing, ratio, and the sequence layout
- * (gap, rowH, mirror, blockSpan).
+ * The diagram's own page settings in effect (design 006: there are no page presets; an old file's `canvas.preset` is
+ * ignored and the Problems list offers its settings). The style's canvas defaults are under them where it is drawn.
  */
-export const pagePresets = (theme: ResolvedTheme, type: DiagramType): PagePresets =>
-  // a kind plugin's section is a key of the resolved theme beside the built-in ones (theme/registry.ts)
-  (theme as unknown as Partial<Record<string, { pagePresets?: PagePresets }>>)[type]?.pagePresets ?? {};
-
-/** Page settings in effect: theme page defaults < the diagram's page preset < the diagram's own settings. */
-export function effectivePage(type: DiagramType | null, meta: DiagramMeta, theme: ResolvedTheme): CanvasMeta {
-  const name = meta.canvas.preset;
-  const all = type ? pagePresets(theme, type) : {};
-  const chosen = typeof name === 'string' && Object.prototype.hasOwnProperty.call(all, name) ? all[name] : undefined;
+export function effectivePage(meta: DiagramMeta): CanvasMeta {
   const out: CanvasMeta = {};
-  if (chosen) for (const [k, v] of Object.entries(chosen)) if (k !== 'label' && v !== undefined) out[k] = v;
-  for (const [k, v] of Object.entries(meta.canvas)) if (v !== undefined) out[k] = v;
+  for (const [k, v] of Object.entries(meta.canvas)) if (k !== 'preset' && v !== undefined) out[k] = v;
   return out;
 }
 

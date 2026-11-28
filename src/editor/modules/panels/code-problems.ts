@@ -14,7 +14,7 @@ import { signal } from '../../../reactive/signal.js';
 import type { ModuleScope } from '../../../view/module.js';
 import type { EditorCore } from '../../core.js';
 import { withEdit } from '../../kinds/registry.js';
-import { legacyPresetFix, legacyReady } from '../../lib/legacy-presets.js';
+import { legacyPageFix, legacyPresetFix, legacyReady } from '../../lib/legacy-presets.js';
 import { applyMeta } from '../../ops/doc.js';
 
 /** One problem of the code or the metadata (1-based line, null = no line). */
@@ -65,6 +65,12 @@ function presetIssues(core: EditorCore): Issue[] {
   const ops = withOps(core.model, (o) => o);
   if (!ops) return [];
   const out: Issue[] = [];
+  // a page preset of earlier versions (themes held them): ignored, its settings offered
+  const page = meta.canvas.preset;
+  if (typeof page === 'string' && page) {
+    const fix = legacyPageFix(core, page);
+    out.push({ line: null, meta: true, msg: t('problems.pagePreset', { name: page }), ...(fix ? { fix } : {}) });
+  }
   for (const k of Object.keys(ops.theme.slots) as (ItemKind & keyof typeof KIND_TO_COLL)[]) {
     if (!Object.hasOwn(KIND_TO_COLL, k)) continue;
     const P = presets(meta.styles[k]);

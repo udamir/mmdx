@@ -126,7 +126,7 @@ export const OPS: OpsKind<SequenceModel, SequenceGeometry> = {
   },
   isEmpty: (model) => !model.participants.length,
   theme: { slots: { participant: 'sequence.participant', message: 'sequence.message', block: 'sequence.block', note: 'sequence.note', activation: 'sequence.activation', box: 'sequence.box' } },
-  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => ({ items: m.LEGACY_PRESETS, page: m.LEGACY_PAGE_PRESETS })),
   drawn: (g) => [
     ...[...g.participants].map(([id, box]) => ({ ref: { kind: 'participant' as const, id }, box })),
     ...[...g.boxes].map(([id, box]) => ({ ref: { kind: 'box' as const, id }, box })),

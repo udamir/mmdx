@@ -756,7 +756,7 @@ exports[`geometry on feature fixtures > flowchart with metadata: positions, bend
 }
 `;
 
-exports[`geometry on feature fixtures > page presets and ratio 1`] = `
+exports[`geometry on feature fixtures > page settings and ratio 1`] = `
 {
   "bounds": "{"x":-564.41,"y":20,"w":2263.82,"h":1273.4}",
   "content": "{"x":20,"y":20,"w":1095,"h":1273.4}",
@@ -804,7 +804,7 @@ exports[`geometry on feature fixtures > page presets and ratio 1`] = `
 }
 `;
 
-exports[`geometry on feature fixtures > page presets and ratio 2`] = `
+exports[`geometry on feature fixtures > page settings and ratio 2`] = `
 {
   "bounds": "{"x":24,"y":-29.67,"w":916.34,"h":687.26}",
   "content": "{"x":24,"y":106.25,"w":916.34,"h":415.41}",
@@ -824,7 +824,7 @@ exports[`geometry on feature fixtures > page presets and ratio 2`] = `
 }
 `;
 
-exports[`geometry on feature fixtures > page presets and ratio 3`] = `
+exports[`geometry on feature fixtures > page settings and ratio 3`] = `
 {
   "activations": [
     "A:1 {"x":956,"y0":270,"y1":477,"w":14,"participant":"A","from":"m3","to":"m4"}",

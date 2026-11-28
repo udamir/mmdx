@@ -17,7 +17,6 @@ export const PALETTE_ROLES = ['page', 'canvas', 'grid', 'border', 'lifeline'] as
 export type PaletteRole = (typeof PALETTE_ROLES)[number];
 
 export type Presets = Record<string, StyleProps>;
-export type PagePresets = Record<string, PageSettings & { label?: string }>;
 
 /**
  * The item slots of each built-in theme section (A11a): a slot holds an item kind's defaults (`<slot>`); presets are the diagram's (design 006). The kinds' theme declarations (OpsKind.theme.slots) can name only these (kind/ops-types.ts ThemeSlot), and each section type below takes its slot keys from here (SlotSection), so a declaration and its section cannot drift apart; tests/core/theme/sections.test.ts checks the theme files against the declarations.
@@ -35,7 +34,6 @@ export type SlotSection<S extends keyof ThemeSlots> = { [K in ThemeSlots[S]]?: S
 
 export interface FlowchartTheme extends SlotSection<'flowchart'> {
   nodeShapes?: Record<string, StyleProps>;
-  pagePresets?: PagePresets;
 }
 
 export interface SequenceLayout {
@@ -56,11 +54,9 @@ export interface SequenceTheme extends SlotSection<'sequence'> {
   participantShapes?: Record<string, StyleProps>;
   lifeline?: StyleProps;
   layout?: SequenceLayout;
-  pagePresets?: PagePresets;
 }
 
 export interface ErTheme extends SlotSection<'er'> {
-  pagePresets?: PagePresets;
 }
 
 export interface MindmapTheme extends SlotSection<'mindmap'> {
@@ -76,7 +72,6 @@ export interface MindmapTheme extends SlotSection<'mindmap'> {
    * Each child of the root starts a section (Mermaid's `i % 11`), or each depth (`colorBy: depth`).
    */
   sections?: Record<string, StyleProps>;
-  pagePresets?: PagePresets;
 }
 
 export interface StateTheme extends SlotSection<'state'> {
@@ -103,7 +98,6 @@ export interface StateTheme extends SlotSection<'state'> {
   note?: StyleProps;
   /** A transition (the `transition` slot): an arrow with a label (`color`, `width`, `arrow`, `labelSize`…). */
   transition?: StyleProps;
-  pagePresets?: PagePresets;
 }
 
 /** A theme file: identity and colours only. */

@@ -5,7 +5,7 @@ import { parse } from '../../../src/core/parse/index.js';
 import {
   addLocalColor, alignItems, canSavePreset, copyStyle, deleteLocalPreset, deleteSeq, effectiveValue, fixIdClash, lockedItems,
   moveItem, moveItems, newDiagram, newLayer, normalizePresetName, pasteStyle, pinAutoNodes, presetUsers, remapMeta, removeLocalColor,
-  resetCurve, resetItemStyle, resetLayout, saveAsPreset, setAutonumber, setDirection, setLayer, setPage, setPagePreset, setStyle,
+  resetCurve, resetItemStyle, resetLayout, saveAsPreset, setAutonumber, setDirection, setLayer, setPage, setStyle,
   startDiagram, suggestPresetName, unlockAll, updatePreset, usedIds, type StyleEnv,
 } from '../../../src/core/ops/index.js';
 import { baseline, colorFor, expectParses, flow, geomOf, seq } from './helpers.js';
@@ -226,15 +226,10 @@ describe('document-level ops', () => {
     expect(startDiagram('\n\n  A --> B', 'flowchart').code).toBe('flowchart TB\nA --> B');
   });
 
-  it('page settings: values equal to the preset are not stored', () => {
-    const preset = Object.keys(baseline.flowchart.pagePresets)[0]!;
-    const m = setPagePreset(emptyMeta(), preset).meta;
-    expect(m.canvas.preset).toBe(preset);
-    const pv = (baseline.flowchart.pagePresets[preset] as Record<string, unknown>)['background'];
-    expect(setPage(m, baseline, 'flowchart', 'background', pv).meta.canvas['background']).toBeUndefined();
-    expect(setPage(m, baseline, 'flowchart', 'background', '#123456').meta.canvas['background']).toBe('#123456');
-    expect(setPage(emptyMeta(), baseline, 'flowchart', 'routing', 'curved', 'curved').meta.canvas).toEqual({});
-    expect(setPagePreset(m, null).meta.canvas).toEqual({});
+  it('page settings: the value that means "not set" is not stored', () => {
+    expect(setPage(emptyMeta(), 'background', '#123456').meta.canvas['background']).toBe('#123456');
+    expect(setPage(emptyMeta(), 'routing', 'curved', 'curved').meta.canvas).toEqual({});
+    expect(setPage(setPage(emptyMeta(), 'grid', '@grid').meta, 'grid', undefined).meta.canvas).toEqual({});
   });
 
   it('sequence metadata follows positional ids', () => {

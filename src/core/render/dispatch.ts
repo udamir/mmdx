@@ -18,7 +18,7 @@ import { effectivePage, fitPage, gridPattern, isClear, pageBounds, pageScene } f
 const empty = (): SubResult => ({ defs: [], body: [], bounds: { x: 0, y: 0, w: 400, h: 200 }, geom: { type: null }, presetsUsed: {} });
 
 export function renderWith(kinds: Kinds, model: DiagramModel, meta: DiagramMeta, theme: ResolvedTheme, ctx: RenderContext, opts: RenderOptions = {}): RenderResult {
-  const canvas = effectivePage(model.type, meta, theme);
+  const canvas = effectivePage(meta);
   const bg = ctx.color(canvas.background ?? theme.canvas.background);
   // renderers use this colour behind labels (halo) and inside markers: on a transparent page, the paper colour
   const paper = isClear(bg) ? ctx.color(theme.palette['paper']) ?? '#ffffff' : bg!;
