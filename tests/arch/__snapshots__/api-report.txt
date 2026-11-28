@@ -36,13 +36,15 @@ ALL_KINDS: Partial<Record<DiagramType, ViewKind<SupportedModel>>>
 annotate: (input: AnnotateInput, o?: AnnotateOptions) => Annotated
 ArrowType (type): = 'none' | 'open' | 'filled' | 'arrow' | 'circle' | 'dot' | 'cross' | 'default'
 AttrKey (type): = 'PK' | 'FK' | 'UK'
+BASE_STYLE_ID: "clean"
 BASELINE: "default-light"
 BaseModel (type): { diagnostics }
 BlockKind (type): = 'loop' | 'alt' | 'opt' | 'par' | 'critical' | 'break' | 'rect'
 BracketSpan (type): { start, text, end, open, close }
+BUILTIN_STYLES: readonly StyleFile[]
 BUILTIN_THEMES: readonly ThemeFile[]
 BuiltinType (type): = 'flowchart' | 'sequence' | 'er' | 'mindmap' | 'state'
-CanvasMeta (type): { v?, preset?, w?, h?, x?, y?, background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
+CanvasMeta (type): { v?, preset?, style?, w?, h?, x?, y?, background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
 Cardinality (type): = 'zero-one' | 'one' | 'zero-many' | 'one-many'
 CenterBox (type): { x, y, w, h }
 ChangeFacet (type): = 'content' | 'layout' | 'style'
@@ -99,6 +101,8 @@ ErModel (type): { type, direction, dirLine?, entities, rels, groups, classDefs, 
 ErRel (type): { id, from, to, fromCard, toCard, identifying, label, src, start, end, fromAt, toAt, fromCardAt, lineAt, toCardAt, labelAt? }
 FACETS: readonly ChangeFacet[]
 FieldChange (type): { facet, field, before?, after? }
+FILL_STYLES: readonly FillStyle[]
+FillStyle (type): = 'solid' | 'hachure' | 'cross-hatch' | 'dots' | 'zigzag' | 'none'
 FlowchartModel (type): { type, direction, nodes, groups, edges, classDefs, linkStyles, undefinedClasses, idClashes, statements, title?, accTitle?, accDescr?, config?, diagnostics }
 FlowConfig (type): { curve?, htmlLabels?, markdownAutoWrap?, wrappingWidth? }
 FlowEdge (type): { id, uid?, key?, from, to, label, line, start, end, minlen, index, src, stmt?, seg?, md?, data?, blocks? }
@@ -144,6 +148,7 @@ Kinds (type): = Partial<Record<DiagramType, ViewKind>>
 layerDefs: (meta: DiagramMeta) => LayerDef[]
 LayerMeta (type): { name?, hidden? }
 LinkPolicy (type): { protocols, target? }
+LookSettings (type): { font?, handDrawn?, fillStyle?, handFont? }
 Merged (type): { model, meta, status }
 mergeDiagrams: (diff: DiagramDiff, a: SupportedModel, b: SupportedModel, ma: DiagramMeta, mb: DiagramMeta) => Merged | null
 mergeLegacySidecar: (code: string, sidecarJson: string) => { doc: DiagramDocument; diagnostics: Diagnostic[]; }
@@ -162,6 +167,8 @@ NodeShape (type): = ShapeId
 normalizeMeta: (m: unknown) => DiagramMeta
 outline: (model: DiagramModel) => OutlineItem[]
 PageSettings (type): { background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
+PALETTE_ROLES: readonly ["page", "canvas", "grid", "border", "lifeline"]
+PaletteRole (type): = (typeof PALETTE_ROLES)[number]
 parse: (code: string) => DiagramModel
 parseItemKey: (k: string) => ItemRef | null
 Participant (type): { id, label, kind, box, lines, defLine?, shape?, created?, createdBy?, destroyedBy?, links?, properties? }
@@ -176,14 +183,14 @@ renderDiffToSvg: (before: string, after: string, o?: DiffRenderOptions & DiffSvg
 renderDiffToSvgWith: (kinds: Partial<Record<DiagramType, ViewKind<SupportedModel>>>, before: string, after: string, o?: DiffRenderOptions & DiffSvgOptions & { ctx?: CoreContext; }) => Promise<string>
 renderDiffWith: (kinds: Partial<Record<DiagramType, ViewKind<SupportedModel>>>, before: string, after: string, ctx: CoreContext, o?: DiffRenderOptions) => DiffRendered
 renderDocument: (doc: DiagramDocument, model: DiagramModel, ctx: CoreContext, opts?: PipelineOptions) => Omit<Rendered, "doc" | "model" | "tooLarge">
-Rendered (type): { doc, model, theme, themeId, rctx, result, diagnostics, tooLarge }
+Rendered (type): { doc, model, theme, themeId, styleId, rctx, result, diagnostics, tooLarge }
 RenderResult (type): { defs, body, bounds, contentBounds, page, pageSettings, geom, presetsUsed, diagnostics?, a11y?, missing? }
 renderSource: (src: string, ctx: CoreContext, opts?: PipelineOptions) => Rendered
 renderToSvg: (src: string, opts?: { theme?: string; ctx?: CoreContext; layers?: "visible" | "all"; ssr?: boolean; iconPacks?: readonly IconPack[]; }) => Promise<string>
 ReportOptions (type): { format, before?, after?, links?, name? }
 resolveColor: { (v: string, palette?: Readonly<Record<string, string>> | null | undefined, basePalette?: Readonly<Record<string, string>> | null | undefined): string; (v: unknown, palette?: Readonly<Record<string, string>> | null | undefined, basePalette?: Readonly<Record<string, string>> | null | undefined): unknown; }
 resolveContentUrl: (raw: unknown, kind: ContentUrlKind, resolve: UrlResolver | undefined) => unknown
-ResolvedTheme (type): { id, name, appearance, palette, basePalette, font, canvas, flowchart, sequence, er, mindmap, state }
+ResolvedTheme (type): { id, name, appearance, palette, basePalette, style, font, look, canvas, flowchart, sequence, er, mindmap, state }
 Routing (type): = 'curved' | 'orthogonal' | 'straight'
 safeImageUrl: (raw: unknown, policy?: ImagePolicy, resolve?: UrlResolver | undefined) => SafeImageUrl | null
 SafeImageUrl (type): = string & { readonly [SAFE_IMAGE_URL]: true }
@@ -218,17 +225,20 @@ StateModel (type): { type, header, headerLine, direction, dirLine?, nodes, group
 StateNode (type): { id, kind, label, descriptions, texts, parent, region, classes, style, lines, defLine, order, link?, tooltip? }
 StateNote (type): { id, target, side, text, line, endLine, multi, scope, region }
 StateText (type): { text, form, line, start, end }
+StyleFile (type): { id, name?, extends?, schemaVersion?, description?, look?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+StyleInfo (type): { id, name, extends }
 StyleProps (type): { fill?, stroke?, strokeWidth?, fillOpacity?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily?, align?, valign?, wrap?, padX?, padY?, minW?, minH?, maxW?, w?, h?, titleSize?, titleColor?, titleAlign?, titleWeight?, pad?, padTop?, color?, width?, arrow?, startArrow?, endArrow?, labelColor?, labelSize?, curve?, routing?, labelAt?, replyDas…
 summarize: (model: DiagramModel) => Summary
 SupportedModel (type): = FlowchartModel | SequenceModel | ErModel | MindmapModel | StateModel
 TextMeasurer (type): { width, kind }
-ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, font?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, description?, source? }
 ThemeInfo (type): { id, name, appearance, extends, version? }
 ThemeRegistry: typeof ThemeRegistry
 unifiedDiff: (before: string, after: string, o?: UnifiedDiffOptions) => string
 UnifiedDiffOptions (type): { name?, context?, part?, ignore? }
 UnsupportedModel (type): { type, keyword?, diagnostics }
 UrlResolver (type): = (url: string, kind: ContentUrlKind) => string | null | undefined
+validateStyle: (input: unknown) => { style: StyleFile | null; diagnostics: Diagnostic[]; }
 validateTheme: (input: unknown) => { theme: ThemeFile | null; diagnostics: Diagnostic[]; }
 VersionInfo (type): { id, message?, author?, date?, url? }
 withLayoutOf: (before: string, after: string) => string
@@ -362,7 +372,7 @@ StorageAdapter (type): { get, set, remove }
 ThemeEditor: typeof ThemeEditor
 ThemeEditorEventMap (type): { mmdx-theme-save, mmdx-theme-saved, mmdx-theme-dirty, mmdx-theme-select, mmdx-theme-close }
 ThemeEditorOptions (type): { store?, source?, theme?, canEdit?, canPublish?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
-ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, font?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, description?, source? }
 ThemeInfo (type): { id, name, appearance, extends, version? }
 ThemeSamples (type): = Partial<Record<DiagramType, string>>
 ThemeSource (type): { list, get, subscribe? }

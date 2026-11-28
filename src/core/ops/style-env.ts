@@ -11,7 +11,7 @@ import type { Presets } from '../kind/types.js';
 import { effectivePage } from '../render/page.js';
 import { byShapeId, shapeIdOf } from '../shapes/registry.js';
 import { mergeLayers, type StyleProps } from '../style.js';
-import type { ResolvedTheme, ThemeFile } from '../theme/types.js';
+import type { ComposedTheme, ResolvedTheme } from '../theme/types.js';
 import type { ItemKind, ItemRef } from '../types.js';
 import { getM } from './meta-util.js';
 
@@ -21,10 +21,10 @@ export interface StyleEnv {
   /** The active theme, colours resolved. */
   theme: ResolvedTheme;
   /**
-   * The active theme merged but NOT resolved (`ThemeRegistry.merged(id)`): presets saved from a theme preset keep
+   * The active theme and style composed but NOT resolved (`ThemeRegistry.composed(theme, style)`): presets saved from a theme preset keep
    * their palette references (`@lime`) and so still follow theme switches. Falls back to `theme`.
    */
-  rawTheme?: ThemeFile | null;
+  rawTheme?: ComposedTheme | null;
   /**
    * Colour resolver (`createColorResolver`). When given, colour values of base styles are resolved, as the
    * prototype's global resolver did; a value it cannot resolve is kept as written.
@@ -48,7 +48,7 @@ export function presetsFor(env: StyleEnv, kind: ItemKind): Presets | undefined {
 const slotOf = (env: StyleEnv, kind: ItemKind): ThemeSlot | undefined => (env.model.type ? withOps(env.model, (k) => k.theme.slots[kind]) : undefined);
 
 /** `theme.<section>.<slot><suffix>`. */
-function themeAt<T>(theme: ResolvedTheme | ThemeFile | null | undefined, slot: ThemeSlot | undefined, suffix = ''): T | undefined {
+function themeAt<T>(theme: ResolvedTheme | ComposedTheme | null | undefined, slot: ThemeSlot | undefined, suffix = ''): T | undefined {
   if (!theme || !slot) return undefined;
   const [section, key] = slot.split('.') as [string, string];
   return (theme as unknown as Record<string, Record<string, T> | undefined>)[section]?.[key + suffix];

@@ -27,8 +27,8 @@ describe('core.styleEnv()', () => {
     expect(env.meta).toBe(core.meta);
     expect(env.theme).toBe(r.theme);
     // the panels' builder (ops/doc.ts) had the unresolved theme and the canvas's did not: both read this one now
-    expect(env.rawTheme).toEqual(core.ctx.themes.merged(r.themeId));
-    expect(themePresetsOf(env, 'node', true)).toEqual(themePresetsOf({ ...env, rawTheme: core.ctx.themes.merged(r.themeId) }, 'node', true));
+    expect(env.rawTheme).toEqual(core.ctx.themes.composed(r.themeId, r.styleId));
+    expect(themePresetsOf(env, 'node', true)).toEqual(themePresetsOf({ ...env, rawTheme: core.ctx.themes.composed(r.themeId, r.styleId) }, 'node', true));
     for (const v of ['#ff0000', 'red', 'nonsense']) expect(env.color?.(v)).toBe(r.rctx.color(v));
     // what the canvas asks of it (lanes) and what the panels ask (the preset) agree
     expect(currentPreset(env, { kind: 'group', id: 'G' })).toBe('lane');

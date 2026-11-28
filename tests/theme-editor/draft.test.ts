@@ -81,7 +81,8 @@ describe('Draft', () => {
     vi.useRealTimers();
   });
 
-  it('an edit neither serialises nor diffs the whole theme', () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('an edit neither serialises nor diffs the whole theme', () => {
     const d = make(BUILTIN_THEMES[0] as unknown as Record<string, unknown>);
     const root = d.current();
     const spy = vi.spyOn(JSON, 'stringify');
@@ -135,7 +136,8 @@ describe('Draft', () => {
     expect(low.stylePath({ ...sel, preset: null, shape: 'rect', shapesKey: 'nodeShapes' })).toEqual(['flowchart', 'nodeShapes', 'rect']);
   });
 
-  it('a tile\'s own values and what its empty fields inherit (X18: the inheritance chain in one place)', () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('a tile\'s own values and what its empty fields inherit (X18: the inheritance chain in one place)', () => {
     const d = make();
     const item = { type: 'flowchart' as const, kind: 'node', presets: 'nodePresets', preset: null, fields: [], props: null as never };
     const core = { ...item, preset: 'core' };

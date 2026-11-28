@@ -1,25 +1,27 @@
-// Theme file validation (§8.3, §12). Theme JSON may come from a store the host does not control: every style value
-// goes through the same validators as `%%@` metadata, fonts must be family names, palette entries must be colour
-// literals. Invalid values are dropped with a diagnostic; unknown keys are kept (renderers never read them).
-import { isDiagramType } from '../kinds/info.js';
+// Theme file validation (§8.3, §12; design 006). Theme JSON may come from a store the host does not control. A theme is
+// colours only: its identity and a palette whose entries must be colour literals. Anything else (the sections of a
+// schema-1 theme, its font and canvas) is reported and dropped: how items look is the style's (style.ts, which
+// validates style files with the section cleaners below).
 import { sanitizeStyleObject } from '../meta/sanitize.js';
 import { setOwn } from '../own.js';
 import { currentThemeId } from './builtin-ids.js';
 import { diag } from '../types.js';
 import type { Diagnostic } from '../types.js';
-import { cleanFontFamily, isColorLiteral } from '../validate.js';
+import { isColorLiteral } from '../validate.js';
 import { THEME_SCHEMA_VERSION } from './types.js';
 import type { ThemeFile } from './types.js';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/g;
-const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 
 const bad = (path: string, why = 'invalid value'): Diagnostic =>
   diag('warning', 'theme.bad-value', `${why} for "${path}" — ignored`, undefined, { params: { key: path } });
 
-/** Steps that turn a theme file of `schemaVersion` n into n + 1. None yet: a file without the field is v1. */
+/**
+ * Steps that turn a theme file of `schemaVersion` n into n + 1. 1 → 2 has nothing to convert: a schema-1 theme's
+ * sections were dropped (with a diagnostic) by the validation, which leaves its palette.
+ */
 const UPGRADES: Readonly<Record<number, (t: ThemeFile) => ThemeFile>> = {};
 
 export function migrateTheme(file: ThemeFile): ThemeFile {
@@ -30,7 +32,7 @@ export function migrateTheme(file: ThemeFile): ThemeFile {
   return t;
 }
 
-function cleanStyle(v: unknown, path: string, out: Diagnostic[]): Record<string, unknown> | undefined {
+export function cleanStyle(v: unknown, path: string, out: Diagnostic[]): Record<string, unknown> | undefined {
   if (!isObj(v)) {
     out.push(bad(path));
     return undefined;
@@ -56,7 +58,7 @@ function cleanRecord(v: unknown, path: string, out: Diagnostic[]): Record<string
 // flowchart / sequence / er / mindmap / state: item blocks are style objects; `…Presets`, `…Shapes`, `pagePresets`, the
 // mindmap's `sections` and the state's `compositeColors` are records of them; `sequence.layout` holds numbers checked
 // by the same table.
-function cleanSection(v: unknown, path: string, out: Diagnostic[]): Record<string, unknown> | undefined {
+export function cleanSection(v: unknown, path: string, out: Diagnostic[]): Record<string, unknown> | undefined {
   if (!isObj(v)) {
     out.push(bad(path));
     return undefined;
@@ -109,9 +111,10 @@ export function validateTheme(input: unknown): { theme: ThemeFile | null; diagno
         if (Number.isInteger(v) && (v as number) >= 1) out[k] = v;
         else diagnostics.push(bad(k));
         break;
-      case 'font':
-        if (cleanFontFamily(v) !== undefined) out[k] = v;
-        else diagnostics.push(bad(k, 'not a font family list'));
+      case 'description':
+      case 'source':
+        if (typeof v === 'string' && v.length <= 2000) out[k] = v.replace(CONTROL, '');
+        else diagnostics.push(bad(k));
         break;
       case 'palette': {
         if (!isObj(v)) {
@@ -127,17 +130,9 @@ export function validateTheme(input: unknown): { theme: ThemeFile | null; diagno
         out[k] = pal;
         break;
       }
-      case 'canvas': {
-        const c = cleanStyle(v, k, diagnostics);
-        if (c) out[k] = c;
-        break;
-      }
       default:
-        // one section per diagram type (a kind plugin's too, once it is registered)
-        if (isDiagramType(k)) {
-          const c = cleanSection(v, k, diagnostics);
-          if (c) out[k] = c;
-        } else out[k] = clone(v);
+        // geometry, fonts, presets and per-item colours are the style's now (design 006)
+        diagnostics.push(diag('warning', 'theme.not-colour', `themes hold only colours: "${k}" is ignored, how items look is in the style`, undefined, { params: { key: k } }));
     }
   }
   const theme = out as unknown as ThemeFile;

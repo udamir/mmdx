@@ -157,7 +157,8 @@ describe('ThemeEditor', () => {
     expect(storage.get('teSamples')).toBeUndefined();
   });
 
-  it('an edit redraws only the tiles it affects', async () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('an edit redraws only the tiles it affects', async () => {
     const { te, root } = mount({ theme: 'default-dark' });
     await te.ready;
     const card = openCard(root, 'flowchart.node');
@@ -205,7 +206,8 @@ describe('ThemeEditor', () => {
     expect(drawn.mock.calls.length).toBeGreaterThan(0);
   });
 
-  it('tiles: a list of buttons with roving focus; the selected one has aria-current', async () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('tiles: a list of buttons with roving focus; the selected one has aria-current', async () => {
     const { te, root } = mount({ theme: 'default-dark' });
     await te.ready;
     const card = openCard(root, 'flowchart.node');

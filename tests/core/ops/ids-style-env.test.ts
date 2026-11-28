@@ -41,7 +41,7 @@ describe('ids', () => {
 
 describe('style env', () => {
   const model = flow(FLOW);
-  const env = (meta: DiagramMeta = emptyMeta()): StyleEnv => ({ model, meta, theme: baseline, rawTheme: registry.merged('default-light'), color: colorFor(meta) });
+  const env = (meta: DiagramMeta = emptyMeta()): StyleEnv => ({ model, meta, theme: baseline, rawTheme: registry.composed('default-light'), color: colorFor(meta) });
 
   it('presets derived from the Mermaid syntax', () => {
     const e = env();
@@ -83,14 +83,14 @@ describe('style env', () => {
 });
 
 describe('style env per diagram type (B6)', () => {
-  const envOf = (code: string): StyleEnv => ({ model: parse(code) as never, meta: emptyMeta(), theme: baseline, rawTheme: registry.merged('default-light') });
+  const envOf = (code: string): StyleEnv => ({ model: parse(code) as never, meta: emptyMeta(), theme: baseline, rawTheme: registry.composed('default-light') });
 
   it('a state diagram takes the theme\'s state section', () => {
     const e = envOf('stateDiagram-v2\n  A --> B\n  note right of A : hi\n');
     expect(defaultsFor(e, 'node')).toBe(baseline.state.node);
     expect(defaultsFor(e, 'group')).toBe(baseline.state.composite);
     expect(themePresetsOf(e, 'node')).toBe(baseline.state.nodePresets);
-    expect(Object.keys(themePresetsOf(e, 'node', true))).toEqual(Object.keys(registry.merged('default-light')!.state?.nodePresets ?? {}));
+    expect(Object.keys(themePresetsOf(e, 'node', true))).toEqual(Object.keys(registry.composed('default-light')!.state?.nodePresets ?? {}));
     // the state note style, not the sequence note's
     expect(baseStyleOf(e, 'note', null)).toEqual({ ...baseline.state.note });
     expect(baseStyleOf(e, 'note', null)).not.toEqual({ ...baseline.sequence.note });

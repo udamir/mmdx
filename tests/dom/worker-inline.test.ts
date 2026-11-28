@@ -1,6 +1,7 @@
 // mmdx/worker-inline: the render worker as one classic script, started from a `blob:` URL.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES } from '../../src/core/theme/builtin.js';
+import { BUILTIN_STYLES } from '../../src/core/theme/style.js';
 import type { WorkerRequest, WorkerResponse } from '../../src/dom/worker-protocol.js';
 import { DEFAULT_IMAGE_POLICY, DEFAULT_LINK_POLICY } from '../../src/core/validate.js';
 
@@ -31,7 +32,7 @@ describe('workerSource', () => {
     };
     new Function('self', 'addEventListener', 'postMessage', inline.workerSource)(scope, scope.addEventListener, scope.postMessage);
     expect(listeners).toHaveLength(1);
-    listeners[0]!({ data: { id: 7, src: 'flowchart LR\n  a --> b', opts: {}, themes: BUILTIN_THEMES, themesKey: '1.0', idPrefix: 't', linkPolicy: DEFAULT_LINK_POLICY, imagePolicy: DEFAULT_IMAGE_POLICY, icons: { packs: [], icons: {} } } });
+    listeners[0]!({ data: { id: 7, src: 'flowchart LR\n  a --> b', opts: {}, themes: { themes: BUILTIN_THEMES, styles: BUILTIN_STYLES }, themesKey: '1.0', idPrefix: 't', linkPolicy: DEFAULT_LINK_POLICY, imagePolicy: DEFAULT_IMAGE_POLICY, icons: { packs: [], icons: {} } } });
     // first its start, then the job's answer
     expect(posted).toHaveLength(2);
     expect(posted[0]).toEqual({ ready: true });

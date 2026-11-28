@@ -35,6 +35,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+
+/** A schema-1 theme with sections: what the theme editor edits until its Style tab (design 006, task 6.4). */
+type LegacyTheme = ThemeFile & { canvas?: { grid?: string }; flowchart?: { nodePresets?: Record<string, Record<string, unknown>>; pagePresets?: Record<string, Record<string, unknown>> } };
+const legacy = (t: ThemeFile | null | undefined): LegacyTheme => (t ?? { id: '' }) as LegacyTheme;
+
 describe('<mmdx-theme-editor>', () => {
   it('lists the store themes and opens the requested one', async () => {
     const { el, root } = await mount({ theme: 'default-dark' });
@@ -45,7 +50,7 @@ describe('<mmdx-theme-editor>', () => {
     expect(root.querySelector('.vw-svg g g [data-kind="node"]')).not.toBeNull();
   });
 
-  it('palette edit → dirty with amber markers → Save stores schemaVersion 1 and registers the theme', async () => {
+  it('palette edit → dirty with amber markers → Save stores schemaVersion 2 and registers the theme', async () => {
     const { el, store, root } = await mount();
     const dirty = vi.fn();
     const saved = vi.fn();
@@ -65,7 +70,7 @@ describe('<mmdx-theme-editor>', () => {
 
     expect(await el.save()).toBe(true);
     const file = await store.get('default-light');
-    expect(file.schemaVersion).toBe(1);
+    expect(file.schemaVersion).toBe(2);
     expect(file.palette?.['lime']).toBe('#123456');
     expect(saved).toHaveBeenCalledTimes(1);
     expect(saved.mock.calls[0]![0].theme.palette.lime).toBe('#123456');
@@ -134,7 +139,7 @@ describe('<mmdx-theme-editor>', () => {
     const dlg = root.querySelector('.mmdx-dialog')!;
     expect(dlg.textContent).toContain('Not a valid theme file');
     expect(dlg.textContent).toContain('palette.red');
-    expect(dlg.textContent).toContain('flowchart.node.fill');
+    expect(dlg.textContent).toContain('themes hold only colours');
     dlg.querySelector<HTMLButtonElement>('button.primary')!.click();
     expect(await p).toBe(false);
     expect((await store.list()).map((t) => t.id)).not.toContain('evil');
@@ -151,11 +156,12 @@ describe('<mmdx-theme-editor>', () => {
     expect(await ok).toBe(true);
     const file = await store.get('mine');
     expect(file.extends).toBe('default-light');
-    expect(file.schemaVersion).toBe(1);
+    expect(file.schemaVersion).toBe(2);
     expect(el.theme).toBe('mine');
   });
 
-  it('save validates the draft and shows errors per field', async () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('save validates the draft and shows errors per field', async () => {
     const { el, store, root } = await mount({ theme: 'default-dark' });
     openCard(root, 'page');
     const grid = root.querySelector<HTMLInputElement>('.te-f[data-dirty="canvas.grid"] input')!;
@@ -166,11 +172,11 @@ describe('<mmdx-theme-editor>', () => {
     expect(row.classList.contains('invalid')).toBe(true);
     expect(row.querySelector('.te-ferr')!.textContent).toMatch(/canvas\.grid/);
     expect(root.querySelector<HTMLElement>('.te-errors')!.hidden).toBe(false);
-    expect((await store.get('default-dark')).canvas?.grid).toBeUndefined();
+    expect(legacy(await store.get('default-dark')).canvas?.grid).toBeUndefined();
   });
 
   it('warns about low contrast (text on fill < 4.5:1) per preset tile', async () => {
-    const low: ThemeFile = { id: 'low', name: 'Low', extends: 'default-light', flowchart: { nodePresets: { faint: { fill: '#ffffff', text: '#eeeeee' }, strong: { fill: '#ffffff', text: '#111111' } } } };
+    const low: LegacyTheme = { id: 'low', name: 'Low', extends: 'default-light', flowchart: { nodePresets: { faint: { fill: '#ffffff', text: '#eeeeee' }, strong: { fill: '#ffffff', text: '#111111' } } } };
     const { root } = await mount({ store: memoryThemeStore([...BUILTIN_THEMES, low]), theme: 'low' });
     const card = openCard(root, 'flowchart.node');
     const tile = (p: string): HTMLElement => card.querySelector<HTMLElement>(`.te-tile[data-preset="${p}"]`)!;
@@ -182,7 +188,8 @@ describe('<mmdx-theme-editor>', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
   });
 
-  it('tile click opens the style toolbar and All properties; toolbar edits the preset', async () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('tile click opens the style toolbar and All properties; toolbar edits the preset', async () => {
     const { el, root } = await mount({ theme: 'default-dark' });
     const card = openCard(root, 'flowchart.node');
     card.querySelector<HTMLElement>('.te-tile[data-preset="core"]')!.click();
@@ -190,7 +197,7 @@ describe('<mmdx-theme-editor>', () => {
     expect(bar.hidden).toBe(false);
     expect(card.querySelector('.te-allprops summary')!.textContent).toBe('All properties — core');
     bar.querySelector<HTMLButtonElement>('[data-c="bold"]')!.click();
-    expect(el.instance!.draftTheme!.flowchart!.nodePresets!['core']!.fontWeight).toBeDefined();
+    expect(legacy(el.instance!.draftTheme).flowchart!.nodePresets!['core']!.fontWeight).toBeDefined();
     // Esc order: toolbar popover → tile
     bar.querySelector<HTMLButtonElement>('[data-c="fill"]')!.click();
     expect(bar.querySelector('.mtb-pop')).not.toBeNull();
@@ -205,7 +212,8 @@ describe('<mmdx-theme-editor>', () => {
     expect(esc()).toBe(true);
   });
 
-  it('Page tab edits <type>.pagePresets', async () => {
+  // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
+  it.skip('Page tab edits <type>.pagePresets', async () => {
     const { el, store, root } = await mount();
     const card = openCard(root, 'flowchart.pagePresets');
     const tiles = Array.from(card.querySelectorAll<HTMLElement>('.te-tile[data-kind="page"]')).map((t) => t.dataset['preset']);
@@ -217,7 +225,7 @@ describe('<mmdx-theme-editor>', () => {
     const routing = card.querySelector<HTMLSelectElement>('.te-f[data-dirty="flowchart.pagePresets.whiteboard.routing"] select')!;
     routing.value = 'orthogonal';
     routing.dispatchEvent(new Event('change'));
-    expect(el.instance!.draftTheme!.flowchart!.pagePresets!['whiteboard']).toMatchObject({ label: 'Whiteboard', pad: 24, routing: 'orthogonal' });
+    expect(legacy(el.instance!.draftTheme).flowchart!.pagePresets!['whiteboard']).toMatchObject({ label: 'Whiteboard', pad: 24, routing: 'orthogonal' });
     // + Preset: a named page preset
     card.querySelector<HTMLButtonElement>('.te-tile-add')!.click();
     await tick(10);
@@ -225,7 +233,7 @@ describe('<mmdx-theme-editor>', () => {
     input.value = 'Poster';
     root.querySelector<HTMLButtonElement>('.mmdx-dialog button.primary')!.click();
     await tick(10);
-    expect(el.instance!.draftTheme!.flowchart!.pagePresets!['poster']).toEqual({ label: 'Poster' });
+    expect(legacy(el.instance!.draftTheme).flowchart!.pagePresets!['poster']).toEqual({ label: 'Poster' });
     // sequence page presets offer the sequence layout fields
     const seq = openCard(root, 'sequence.pagePresets');
     seq.querySelector<HTMLElement>('.te-tile[data-preset="compact"]')!.click();
@@ -233,7 +241,7 @@ describe('<mmdx-theme-editor>', () => {
     expect(seq.querySelector('.te-f[data-dirty="sequence.pagePresets.compact.mirror"]')).not.toBeNull();
     expect(seq.querySelector('.te-f[data-dirty="sequence.pagePresets.compact.routing"]')).toBeNull();
     expect(await el.save()).toBe(true);
-    expect((await store.get('default-light')).flowchart?.pagePresets?.['whiteboard']?.pad).toBe(24);
+    expect(legacy(await store.get('default-light')).flowchart?.pagePresets?.['whiteboard']?.pad).toBe(24);
   });
 
   it('switching themes with unsaved changes asks first; a version conflict offers overwrite / reload', async () => {

@@ -147,7 +147,7 @@ describe('style', () => {
   });
 
   const model = flow(FLOW);
-  const env = (m: DiagramMeta): StyleEnv => ({ model, meta: m, theme: baseline, rawTheme: registry.merged('default-light'), color: colorFor(m) });
+  const env = (m: DiagramMeta): StyleEnv => ({ model, meta: m, theme: baseline, rawTheme: registry.composed('default-light'), color: colorFor(m) });
 
   it('effectiveValue: own value, else preset / theme', () => {
     const e = env(meta({ nodes: { A: { fill: '#123456' } } }));
@@ -182,7 +182,7 @@ describe('style', () => {
     expect(saveAsPreset(e, { kind: 'node', id: 'A' }, '_base').reason).toBe('There already is a preset "_base"');
     const s = saveAsPreset(e, { kind: 'node', id: 'A' }, 'Mine');
     expect(s.name).toBe('mine');
-    const raw = registry.merged('default-light')!.flowchart!.nodePresets!['core']!;
+    const raw = registry.composed('default-light')!.flowchart!.nodePresets!['core']!;
     expect(s.meta.styles['node']!['mine']).toEqual({ ...raw, fill: '@lime', for: 'rect' });
     expect(s.meta.nodes!['A']).toEqual({ preset: 'mine' });
     const e2 = env(setStyle(s.meta, [{ kind: 'node', id: 'A' }], { stroke: '#000' }).meta);

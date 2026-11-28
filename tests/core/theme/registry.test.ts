@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, createDefaultRegistry } from '../../../src/core/theme/builtin.js';
 import { resolveAll } from '../../../src/core/theme/colors.js';
 import { BASELINE, ThemeRegistry, canonicalId, deepMerge } from '../../../src/core/theme/registry.js';
-import type { ThemeFile } from '../../../src/core/theme/types.js';
+import { BUILTIN_STYLES } from '../../../src/core/theme/style.js';
+import type { StyleFile, ThemeFile } from '../../../src/core/theme/types.js';
 
 type Obj = Record<string, unknown>;
 
@@ -26,28 +27,30 @@ describe('ThemeRegistry merge against the reference merge', () => {
       expect(strip(reg.merged(t.id))).toEqual(strip(referenceMerged(fileMap(), t.id)));
     });
   }
-  it('resolved colours equal the reference merge, resolved', () => {
+  it('resolved colours equal the base style resolved with the reference palette', () => {
+    const clean = BUILTIN_STYLES[0]! as unknown as Obj;
     for (const t of BUILTIN_THEMES) {
       const m = referenceMerged(fileMap(), t.id)!;
       const basePalette = (referenceMerged(fileMap(), BASELINE)!['palette'] ?? {}) as Record<string, string>;
-      const p = resolveAll(m, (m['palette'] ?? {}) as Record<string, string>, basePalette) as Obj;
+      const p = resolveAll(clean, (m['palette'] ?? {}) as Record<string, string>, basePalette) as Obj;
       const ours = reg.get(t.id);
-      for (const sec of ['flowchart', 'sequence', 'er', 'canvas'] as const) expect(ours[sec]).toMatchObject(p[sec] as Obj);
+      for (const sec of ['flowchart', 'sequence', 'er'] as const) expect(ours[sec]).toMatchObject(p[sec] as Obj);
       expect(ours.basePalette).toEqual(basePalette);
-      expect(ours.font).toBe(p['font']);
+      expect(ours.font).toBe((clean['look'] as Obj)['font']);
+      expect(ours.style).toBe('clean');
     }
   });
   it('a three-level chain merges like the reference', () => {
     const extra: ThemeFile[] = [
-      { id: 'a', extends: 'default-dark', flowchart: { node: { fill: '@lime', radius: 3 } } },
-      { id: 'b', extends: 'a', name: 'B', flowchart: { node: { radius: 9 } }, palette: { lime: '#00ff00' } },
+      { id: 'a', extends: 'default-dark', palette: { lime: '#00aa00', sky: '#0000aa' } },
+      { id: 'b', extends: 'a', name: 'B', palette: { lime: '#00ff00' } },
     ];
     const r = createDefaultRegistry();
     for (const e of extra) r.register(e);
     const files = fileMap();
     for (const e of extra) files.set(e.id, e as unknown as Obj);
     expect(strip(r.merged('b'))).toEqual(strip(referenceMerged(files, 'b')));
-    expect(r.get('b').flowchart.node).toMatchObject({ fill: '#00ff00', radius: 9 });
+    expect(r.get('b').palette).toMatchObject({ lime: '#00ff00', sky: '#0000aa' });
   });
 });
 
@@ -86,21 +89,20 @@ describe('ThemeRegistry', () => {
 
   it('detects extends cycles and roots them on baseline', () => {
     const reg = createDefaultRegistry();
-    reg.register({ id: 'x', extends: 'y', flowchart: { node: { radius: 1 } } });
-    reg.register({ id: 'y', extends: 'x', flowchart: { node: { radius: 2, fill: '#010101' } } });
+    reg.register({ id: 'x', extends: 'y', palette: { lime: '#000001' } });
+    reg.register({ id: 'y', extends: 'x', palette: { lime: '#000002', sky: '#010101' } });
     const m = reg.merged('x')!;
-    expect(m.flowchart?.node).toMatchObject({ radius: 1, fill: '#010101' });
-    expect(m.palette).toEqual(reg.merged('default-light')!.palette);
+    expect(m.palette).toMatchObject({ lime: '#000001', sky: '#010101', ink: reg.merged('default-light')!.palette!['ink'] });
     reg.register({ id: 'self', extends: 'self' });
     expect(reg.get('self').sequence.participant).toEqual(reg.get('default-light').sequence.participant);
   });
 
   it('caps the extends depth at 5', () => {
     const reg = createDefaultRegistry();
-    for (let i = 0; i < 10; i++) reg.register({ id: `t${i}`, extends: i < 9 ? `t${i + 1}` : 'default-light', flowchart: { node: { [`k${i}`]: i } as never } });
-    const node = reg.merged('t0')!.flowchart!.node as Record<string, unknown>;
-    expect(Object.keys(node).filter((k) => /^k\d$/.test(k)).sort()).toEqual(['k0', 'k1', 'k2', 'k3', 'k4', 'k5']);
-    expect(reg.merged('t0')!.palette).toBeDefined();
+    for (let i = 0; i < 10; i++) reg.register({ id: `t${i}`, extends: i < 9 ? `t${i + 1}` : 'default-light', palette: { [`k${i}`]: '#000000' } });
+    const pal = reg.merged('t0')!.palette!;
+    expect(Object.keys(pal).filter((k) => /^k\d$/.test(k)).sort()).toEqual(['k0', 'k1', 'k2', 'k3', 'k4', 'k5']);
+    expect(pal['ink']).toBeDefined();
   });
 
   it('caches get() and clears the cache and notifies on change', () => {
@@ -109,10 +111,10 @@ describe('ThemeRegistry', () => {
     expect(reg.get('default-dark')).toBe(a);
     const cb = vi.fn();
     const off = reg.onChange(cb);
-    reg.register({ id: 'default-dark', extends: 'default-light', flowchart: { node: { fill: '#000' } } });
+    reg.register({ id: 'default-dark', extends: 'default-light', palette: { paper: '#000000' } });
     expect(cb).toHaveBeenCalledTimes(1);
     expect(reg.get('default-dark')).not.toBe(a);
-    expect(reg.get('default-dark').flowchart.node.fill).toBe('#000');
+    expect(reg.get('default-dark').flowchart.node.fill).toBe('#000000');
     expect(reg.unregister('default-dark')).toBe(true);
     expect(reg.unregister('default-dark')).toBe(false);
     expect(cb).toHaveBeenCalledTimes(2);
@@ -130,7 +132,7 @@ describe('ThemeRegistry', () => {
   });
 
   it('builds a complete ResolvedTheme even from a bare registry', () => {
-    const reg = new ThemeRegistry([{ id: 'default-light', palette: { ink: '#111111' }, flowchart: { node: { text: '@ink' } } }]);
+    const reg = new ThemeRegistry([{ id: 'default-light', palette: { ink: '#111111' } }], [{ id: 'clean', flowchart: { node: { text: '@ink' } } }]);
     const t = reg.get('default-light');
     expect(t.canvas.pad).toBe(16);
     expect(t.font).toMatch(/Open Sans/);
@@ -139,6 +141,7 @@ describe('ThemeRegistry', () => {
     expect(t.sequence.layout).toEqual({});
     expect(t.er.relPresets).toEqual({});
     expect(t.appearance).toBe('light');
+    expect(t.look).toEqual({ handDrawn: 0, fillStyle: 'solid' });
     expect(new ThemeRegistry().get('x').id).toBe('default-light');
   });
 
@@ -150,14 +153,60 @@ describe('ThemeRegistry', () => {
     }
   });
 
-  it('resolveDraft previews an unsaved theme', () => {
+  it('resolveDraft previews an unsaved theme and an unsaved style', () => {
     const reg = createDefaultRegistry();
-    const d = reg.resolveDraft({ id: 'draft', extends: 'default-dark', palette: { lime: '#00ff00' }, flowchart: { node: { fill: '@lime', stroke: 'bad"' } } });
+    const draftStyle: StyleFile = { id: 'mine', extends: 'clean', flowchart: { node: { fill: '@lime', stroke: 'bad"' } } };
+    const d = reg.resolveDraft({ id: 'draft', extends: 'default-dark', palette: { lime: '#00ff00' } }, draftStyle);
     expect(d.flowchart.node.fill).toBe('#00ff00');
     expect(d.flowchart.node.stroke).toBe(reg.get('default-dark').flowchart.node.stroke);
+    expect(d.style).toBe('mine');
+    expect(reg.hasStyle('mine')).toBe(false);
     expect(d.appearance).toBe('dark');
     expect(reg.has('draft')).toBe(false);
     const b = reg.resolveDraft({ ...reg.raw('default-light')!, palette: { ...reg.raw('default-light')!.palette, ink: '#ff0000' } });
     expect(b.basePalette['ink']).toBe('#ff0000');
+  });
+});
+
+describe('ThemeRegistry styles (design 006)', () => {
+  it('a theme holds only colours: its sections are reported and dropped', () => {
+    const reg = createDefaultRegistry();
+    const d = reg.register({ id: 'old', extends: 'default-light', palette: { lime: '#00ff00' }, font: 'Arial', flowchart: { node: { radius: 99 } } });
+    expect(d.map((x) => x.code)).toEqual(['theme.not-colour', 'theme.not-colour']);
+    expect(reg.raw('old')).toEqual({ id: 'old', extends: 'default-light', palette: { lime: '#00ff00' } });
+    expect(reg.get('old').flowchart.node.radius).toBe(reg.get('default-light').flowchart.node.radius);
+  });
+
+  it('lists the styles, the base style first; a style extends another one', () => {
+    const reg = createDefaultRegistry();
+    expect(reg.styles()).toEqual([{ id: 'clean', name: 'Clean', extends: null }]);
+    reg.registerStyle({ id: 'round', name: 'Round', extends: 'clean', flowchart: { node: { radius: 30 } }, look: { handDrawn: 40 } });
+    expect(reg.styles().map((s) => s.id)).toEqual(['clean', 'round']);
+    const r = reg.get('default-dark', 'round');
+    expect(r.style).toBe('round');
+    expect(r.flowchart.node.radius).toBe(30);
+    expect(r.flowchart.node.fill).toBe(reg.get('default-dark').flowchart.node.fill);
+    expect(r.look.handDrawn).toBe(40);
+    expect(r.font).toBe(reg.get('default-dark').font);
+  });
+
+  it('caches per theme and style; an unknown style is the base style', () => {
+    const reg = createDefaultRegistry();
+    reg.registerStyle({ id: 'round', flowchart: { node: { radius: 30 } } });
+    expect(reg.get('default-light', 'round')).toBe(reg.get('default-light', 'round'));
+    expect(reg.get('default-light', 'round')).not.toBe(reg.get('default-light'));
+    expect(reg.get('default-light', 'nope')).toBe(reg.get('default-light'));
+    expect(reg.hasStyle('nope')).toBe(false);
+    expect(reg.unregisterStyle('clean')).toBe(false);
+    expect(reg.unregisterStyle('round')).toBe(true);
+    expect(reg.get('default-light', 'round')).toBe(reg.get('default-light'));
+  });
+
+  it('the theme colours the style: a role colour follows the theme', () => {
+    const reg = createDefaultRegistry();
+    expect(reg.get('default-light').flowchart.node.stroke).toBe(reg.raw('default-light')!.palette!['border']);
+    expect(reg.get('default-dark').flowchart.node.stroke).toBe(reg.raw('default-dark')!.palette!['border']);
+    expect(reg.get('default-dark').canvas.background).toBe(reg.raw('default-dark')!.palette!['canvas']);
+    expect(reg.get('default-light').canvas.background).toBeUndefined();
   });
 });

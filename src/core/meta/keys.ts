@@ -121,6 +121,8 @@ export const META_KEYS = {
   blockTags: look(bool, { page: true }),
   mindLayout: look(oneOf('both', 'right', 'down'), { page: true }), composites: look(oneOf('single', 'palette'), { page: true }),
   ratio: lay(ratio, { page: true }),
+  // the diagram's style (design 006): how its items look; the theme (colours) is the viewer's
+  style: look(ident, { page: true }),
 
   // ---- layout: positions and sizes (Auto layout forgets them), ports, waypoints, the image frame
   x: lay(COORD, { place: true }), y: lay(COORD, { place: true }), w: lay(SIZE, { place: true, media: true }), h: lay(SIZE, { place: true, media: true }),

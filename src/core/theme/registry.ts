@@ -1,17 +1,20 @@
-// Theme registry (A.8 row 69, §5.3). Themes are separate files given to the components as input — diagrams only
-// store the theme id and their own per-item overrides.
+// Theme registry (A.8 row 69, §5.3; design 006). Themes and styles are separate files given to the components as
+// input — diagrams store their style id (`canvas.style`) and their own per-item overrides; the theme is the viewer's.
 //
-//   default-light.theme.json   the base theme: every style of every item type (grouped by diagram type) + the colour
-//                              palette + "appearance": "light" | "dark" (the kind of page it draws on)
-//   <custom>.theme.json        { "id", "name", "extends": "default-light", ...only what it overrides }
+//   default-light.theme.json   the base theme: the colour palette (with the role colours) + "appearance"
+//   <custom>.theme.json        { "id", "name", "extends": "default-light", "palette": { ...only what it changes } }
+//   clean.style.json           the base style: how every item type of every diagram type looks (colours by name)
+//   <custom>.style.json        { "id", "name", "extends": "clean", ...only what it changes }
 //
+// `get(theme, style)` composes the two and resolves every colour reference against the theme's palette.
 // One instance per CoreContext: no module state, no storage, no network. Loading belongs to a ThemeSource, browser
 // edits to a ThemeStore (§8.3); they hand files to `register`.
 import type { BuiltinType, Diagnostic } from '../types.js';
 import { DIAGRAM_TYPES } from '../kinds/info.js';
 import { BASE_THEME_ID, currentThemeId } from './builtin-ids.js';
 import { resolveThemeColors } from './colors.js';
-import type { ResolvedTheme, ThemeFile, ThemeInfo } from './types.js';
+import { BASE_STYLE_ID, BUILTIN_STYLES, validateStyle } from './style.js';
+import type { ComposedTheme, ResolvedTheme, StyleFile, StyleInfo, ThemeFile, ThemeInfo } from './types.js';
 import { validateTheme } from './validate.js';
 
 /** The base theme (Default Light): every other theme extends it. */
@@ -34,7 +37,7 @@ const SECTION_DEFAULTS: { readonly [T in BuiltinType]: () => ResolvedTheme[T] } 
 export const BASELINE = BASE_THEME_ID;
 /** Longest `extends` chain followed above a theme before it is rooted on baseline. */
 const MAX_EXTENDS_DEPTH = 5;
-/** Font used when not even the baseline theme names one (default-light.theme.json's font). */
+/** Font used when not even the base style names one (clean.style.json's font). */
 const DEFAULT_FONT = "'Open Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
 const DEFAULT_PAD = 16;
 
@@ -61,14 +64,91 @@ function mergeInto(out: Obj, over: Obj | null | undefined, copy: boolean): void 
 /** A theme id as registered: earlier ids of the built-in themes map to the current ones, none to the base theme. */
 export const canonicalId = (id: string | null | undefined): string => (id ? currentThemeId(id) : BASELINE);
 
+/** A style id as registered: none means the base style. */
+const styleIdOf = (id: string | null | undefined): string => id || BASE_STYLE_ID;
+
 export class ThemeRegistry {
   readonly #files = new Map<string, ThemeFile>();
+  readonly #styles = new Map<string, StyleFile>();
   readonly #cache = new Map<string, ResolvedTheme>();
   readonly #listeners = new Set<() => void>();
   #list: ThemeInfo[] | null = null;
 
-  constructor(files: Iterable<unknown> = []) {
+  constructor(files: Iterable<unknown> = [], styles: Iterable<unknown> = BUILTIN_STYLES) {
     for (const f of files) this.#add(f);
+    for (const f of styles) this.#addStyle(f);
+  }
+
+  /** Validates a style file and adds or replaces it. Returns the validation diagnostics. */
+  registerStyle(file: unknown): Diagnostic[] {
+    const d = this.#addStyle(file);
+    this.#changed();
+    return d;
+  }
+
+  #addStyle(file: unknown): Diagnostic[] {
+    const { style, diagnostics } = validateStyle(file);
+    if (style) this.#styles.set(style.id, style);
+    return diagnostics;
+  }
+
+  unregisterStyle(id: string): boolean {
+    const had = id !== BASE_STYLE_ID && this.#styles.delete(id);
+    if (had) this.#changed();
+    return had;
+  }
+
+  hasStyle(id: string | null | undefined): boolean {
+    return this.#styles.has(styleIdOf(id));
+  }
+
+  /** The style as registered (validated), or null. A copy. */
+  rawStyle(id: string | null | undefined): StyleFile | null {
+    const s = this.#styles.get(styleIdOf(id));
+    return s ? clone(s) : null;
+  }
+
+  /** The registered styles, the base style first. */
+  styles(): StyleInfo[] {
+    const ids = [...new Set([BASE_STYLE_ID, ...this.#styles.keys()])].filter((id) => this.#styles.has(id));
+    return ids.map((id) => {
+      const s = this.#styles.get(id)!;
+      return { id, name: s.name || id, extends: id === BASE_STYLE_ID ? null : s.extends || BASE_STYLE_ID };
+    });
+  }
+
+  /** The style merged with what it extends (the base style at the root). Unknown ids fall back to the base style. */
+  style(id: string | null | undefined): StyleFile {
+    return this.#mergeStyle(this.#styles.has(styleIdOf(id)) ? styleIdOf(id) : BASE_STYLE_ID, new Set(), 0) ?? { id: BASE_STYLE_ID };
+  }
+
+  #mergeStyle(id: string, seen: Set<string>, depth: number): StyleFile | null {
+    const raw = this.#styles.get(id) ?? this.#styles.get(BASE_STYLE_ID);
+    if (!raw) return null;
+    const { id: sid, name, extends: parent, ...rest } = clone(raw);
+    if (sid === BASE_STYLE_ID) return { id: sid, ...(name !== undefined ? { name } : {}), ...rest };
+    seen.add(sid);
+    let p = styleIdOf(parent);
+    if (seen.has(p) || depth >= MAX_EXTENDS_DEPTH || !this.#styles.has(p)) p = BASE_STYLE_ID;
+    const out = (this.#mergeStyle(p, seen, depth + 1) ?? {}) as Obj;
+    mergeInto(out, rest as Obj, false);
+    return { ...(out as Omit<StyleFile, 'id'>), id: sid, name: name || sid, extends: parent || BASE_STYLE_ID };
+  }
+
+  /** A style that is being edited (not registered), merged with what it extends — for the editor's previews. */
+  mergeStyleDraft(file: StyleFile): StyleFile {
+    const raw = validateStyle(file).style ?? { id: file.id };
+    const { id, name, extends: parent, ...rest } = raw;
+    if (id === BASE_STYLE_ID) return { id, ...(name !== undefined ? { name } : {}), ...clone(rest) };
+    return { ...(deepMerge(this.style(parent) as unknown as Obj, rest as Obj) as Omit<StyleFile, 'id'>), id, name: name || id, extends: parent || BASE_STYLE_ID };
+  }
+
+  /**
+   * A theme composed with a style, before colour references are resolved: the style's sections, its font and look, the
+   * theme's identity and palette. Unknown ids fall back to the base theme and the base style.
+   */
+  composed(themeId: string | null | undefined, styleId?: string | null): ComposedTheme {
+    return compose(this.merged(this.has(themeId) ? themeId : BASELINE) ?? { id: BASELINE }, this.style(styleId));
   }
 
   /** Validates (and migrates) a theme file and adds or replaces it. Returns the validation diagnostics. */
@@ -139,16 +219,20 @@ export class ThemeRegistry {
     return { ...(out as Omit<ThemeFile, 'id'>), id: tid, name: name || tid, extends: parent || BASELINE };
   }
 
-  /** Theme ready for rendering: inherited, every colour reference turned into a colour. Unknown ids → baseline. */
-  get(id: string | null | undefined): ResolvedTheme {
+  /**
+   * Theme ready for rendering, composed with a style (the base style when none is given): inherited, every colour
+   * reference turned into a colour. Unknown ids → the base theme / the base style.
+   */
+  get(id: string | null | undefined, styleId?: string | null): ResolvedTheme {
     let cid = canonicalId(id);
     if (!this.has(cid)) cid = BASELINE;
-    const hit = this.#cache.get(cid);
+    const sid = this.hasStyle(styleId) ? styleIdOf(styleId) : BASE_STYLE_ID;
+    const key = `${cid}\u0000${sid}`;
+    const hit = this.#cache.get(key);
     if (hit) return hit;
-    const m = this.merged(cid) ?? { id: BASELINE };
     const basePalette = this.merged(BASELINE)?.palette ?? {};
-    const t = this.#resolve(m, basePalette);
-    this.#cache.set(cid, t);
+    const t = this.#resolve(this.composed(cid, sid), basePalette);
+    this.#cache.set(key, t);
     return t;
   }
 
@@ -160,10 +244,12 @@ export class ThemeRegistry {
     return { ...(deepMerge(this.merged(parent || BASELINE) as Obj | null, rest as Obj) as Omit<ThemeFile, 'id'>), id, name: name || id, extends: parent || BASELINE };
   }
 
-  resolveDraft(file: ThemeFile): ResolvedTheme {
-    const m = this.mergeDraft(file);
-    const basePalette = (file.id === BASELINE ? m.palette : this.merged(BASELINE)?.palette) ?? {};
-    return this.#resolve(m, basePalette);
+  /** A theme and / or a style being edited, composed and resolved (a missing one: the registered `themeId` / `styleId`). */
+  resolveDraft(file: ThemeFile | null, style?: StyleFile | string | null): ResolvedTheme {
+    const m = file ? this.mergeDraft(file) : (this.merged(BASELINE) ?? { id: BASELINE });
+    const st = typeof style === 'object' && style ? this.mergeStyleDraft(style) : this.style(style);
+    const basePalette = (file?.id === BASELINE ? m.palette : this.merged(BASELINE)?.palette) ?? {};
+    return this.#resolve(compose(m, st), basePalette);
   }
 
   onChange(cb: () => void): () => void {
@@ -179,18 +265,21 @@ export class ThemeRegistry {
     for (const f of [...this.#listeners]) f();
   }
 
-  // Every section present (ResolvedTheme): missing ones become {} — baseline normally defines them all.
-  #resolve(m: ThemeFile, basePalette: Record<string, string>): ResolvedTheme {
+  // Every section present (ResolvedTheme): missing ones become {} — the base style normally defines them all.
+  #resolve(m: ComposedTheme, basePalette: Record<string, string>): ResolvedTheme {
     const palette = m.palette ?? {};
     const t = resolveThemeColors(m, palette, basePalette);
-    const font = t.font ?? this.#files.get(BASELINE)?.font ?? DEFAULT_FONT;
+    const font = t.font ?? this.#styles.get(BASE_STYLE_ID)?.look?.font ?? DEFAULT_FONT;
+    const look = t.look ?? {};
     const out: ResolvedTheme = {
       id: t.id,
       name: t.name || t.id,
       appearance: t.appearance === 'dark' ? 'dark' : 'light',
       palette: { ...palette },
       basePalette: { ...basePalette },
+      style: t.style,
       font,
+      look: { handDrawn: look.handDrawn ?? 0, fillStyle: look.fillStyle ?? 'solid', ...(look.handFont ? { handFont: look.handFont } : {}) },
       canvas: { ...t.canvas, pad: t.canvas?.pad ?? DEFAULT_PAD },
       flowchart: { ...SECTION_DEFAULTS.flowchart(), ...t.flowchart },
       sequence: { ...SECTION_DEFAULTS.sequence(), ...t.sequence },
@@ -203,4 +292,15 @@ export class ThemeRegistry {
     for (const type of DIAGRAM_TYPES) if (!Object.hasOwn(SECTION_DEFAULTS, type)) more[type] = { ...(file[type] as object | undefined) };
     return out;
   }
+}
+
+/** The theme's identity and palette over the style's sections, font and look. */
+function compose(theme: ThemeFile, style: StyleFile): ComposedTheme {
+  const { id: _id, name: _name, extends: _ext, schemaVersion: _v, description: _d, look, ...sections } = clone(style);
+  const out: ComposedTheme = { ...sections, ...theme, style: style.id };
+  if (look) {
+    out.look = look;
+    if (look.font) out.font = look.font;
+  }
+  return out;
 }

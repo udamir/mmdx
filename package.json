@@ -85,7 +85,8 @@
       "types": "./dist/types/worker-inline.d.ts",
       "default": "./dist/worker-inline.js"
     },
-    "./themes/*": "./themes/*"
+    "./themes/*": "./themes/*",
+    "./styles/*": "./styles/*"
   },
   "bin": {
     "mmdx-icons": "tools/mmdx-icons.mjs"
@@ -93,6 +94,7 @@
   "files": [
     "dist",
     "themes",
+    "styles",
     "tools/mmdx-icons.mjs",
     "tools/icons/convert.mjs",
     "tools/icons/naming",

@@ -938,7 +938,7 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
     return {
       model: this.model, meta: this.meta, theme: r.theme, color: (v: unknown) => r.rctx.color(v),
       get rawTheme() {
-        return themes.merged(r.themeId);
+        return themes.composed(r.themeId, r.styleId);
       },
     };
   }

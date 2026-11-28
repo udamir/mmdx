@@ -37,6 +37,8 @@ ALL_KINDS
 ArrowType (type)
 AttrKey (type)
 BASELINE
+BASE_STYLE_ID
+BUILTIN_STYLES
 BUILTIN_THEMES
 BaseModel (type)
 BlockKind (type)
@@ -78,7 +80,9 @@ ErGroup (type)
 ErModel (type)
 ErRel (type)
 FACETS
+FILL_STYLES
 FieldChange (type)
+FillStyle (type)
 FlowConfig (type)
 FlowEdge (type)
 FlowEdgeData (type)
@@ -116,6 +120,7 @@ ItemRef (type)
 Kinds (type)
 LayerMeta (type)
 LinkPolicy (type)
+LookSettings (type)
 META_HEADER
 Merged (type)
 MermaidStyle (type)
@@ -126,7 +131,9 @@ MindmapConfig (type)
 MindmapModel (type)
 NodeDataBlock (type)
 NodeShape (type)
+PALETTE_ROLES
 PageSettings (type)
+PaletteRole (type)
 Participant (type)
 ParticipantShape (type)
 PipelineOptions (type)
@@ -163,6 +170,8 @@ StateModel (type)
 StateNode (type)
 StateNote (type)
 StateText (type)
+StyleFile (type)
+StyleInfo (type)
 StyleProps (type)
 SupportedModel (type)
 TextMeasurer (type)
@@ -231,6 +240,7 @@ standaloneSvg
 starterSource
 summarize
 unifiedDiff
+validateStyle
 validateTheme
 withLayoutOf
 withoutStyle

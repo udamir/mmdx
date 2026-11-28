@@ -1,8 +1,20 @@
-// Theme file model (A.8 row 69, §8.3). Themes are JSON; `extends` chains are merged by ThemeRegistry.
+// Theme and style file model (A.8 row 69, §8.3; design 006). A theme is colours only: a palette, with the role
+// colours of PALETTE_ROLES. A style is how the standard elements of every diagram type look: its `look` (font,
+// hand-drawn %, fill style), the canvas and one section per diagram type. Both are JSON; `extends` chains are merged by
+// ThemeRegistry, which composes a theme with a style into the ResolvedTheme the renderers read.
 import type { PageSettings } from '../meta/types.js';
 import type { StyleProps } from '../style.js';
 
-export const THEME_SCHEMA_VERSION = 1;
+export const THEME_SCHEMA_VERSION = 2;
+export const STYLE_SCHEMA_VERSION = 1;
+
+/**
+ * Palette names the styles draw with that a theme sets for its own page (design 006): `page` the page presets'
+ * background, `canvas` the default background of every diagram (absent: none), `grid` the page grid, `border` the
+ * outlines of nodes, participants, notes and tables, `lifeline` the sequence lifelines.
+ */
+export const PALETTE_ROLES = ['page', 'canvas', 'grid', 'border', 'lifeline'] as const;
+export type PaletteRole = (typeof PALETTE_ROLES)[number];
 
 export type Presets = Record<string, StyleProps>;
 export type PagePresets = Record<string, PageSettings & { label?: string }>;
@@ -94,6 +106,7 @@ export interface StateTheme extends SlotSection<'state'> {
   pagePresets?: PagePresets;
 }
 
+/** A theme file: identity and colours only. */
 export interface ThemeFile {
   id: string;
   name?: string;
@@ -103,13 +116,58 @@ export interface ThemeFile {
   counterpart?: string;
   schemaVersion?: number;
   palette?: Record<string, string>;
+  description?: string;
+  /** Where a generated theme comes from (its scheme and licence). */
+  source?: string;
+}
+
+/** How a fill is painted: solid, a pattern of lines or dots, or not at all (the outline alone). */
+export type FillStyle = 'solid' | 'hachure' | 'cross-hatch' | 'dots' | 'zigzag' | 'none';
+
+/** The style's drawing settings for every diagram type. */
+export interface LookSettings {
+  /** The font stack of every text, unless an item sets its own. */
   font?: string;
+  /** How hand-drawn the lines are: 0 (crisp) to 100. */
+  handDrawn?: number;
+  /** The default fill of every item that has one. */
+  fillStyle?: FillStyle;
+  /** The font used while `handDrawn` is above 0 (optional). */
+  handFont?: string;
+}
+
+/** The sections a style holds for the diagram types (a kind plugin's type adds its own). */
+export interface StyleSections {
   canvas?: PageSettings;
   flowchart?: FlowchartTheme;
   sequence?: SequenceTheme;
   er?: ErTheme;
   mindmap?: MindmapTheme;
   state?: StateTheme;
+}
+
+/** A style file: how the standard elements of every diagram type look. Colours are palette names only. */
+export interface StyleFile extends StyleSections {
+  id: string;
+  name?: string;
+  extends?: string;
+  schemaVersion?: number;
+  description?: string;
+  look?: LookSettings;
+}
+
+export interface StyleInfo {
+  id: string;
+  name: string;
+  extends: string | null;
+}
+
+/** A style merged with a theme, before colour references are resolved (what `ThemeRegistry.composed` returns). */
+export interface ComposedTheme extends ThemeFile, StyleSections {
+  /** The style it was composed with. */
+  style: string;
+  font?: string;
+  look?: LookSettings;
 }
 
 export interface ThemeInfo {
@@ -130,7 +188,11 @@ export interface ResolvedTheme {
   appearance: 'light' | 'dark';
   palette: Record<string, string>;
   basePalette: Record<string, string>;
+  /** The style the theme was composed with. */
+  style: string;
   font: string;
+  /** The style's drawing settings (font aside). */
+  look: { handDrawn: number; fillStyle: FillStyle; handFont?: string };
   canvas: PageSettings & { pad: number };
   flowchart: Required<Omit<FlowchartTheme, 'nodeShapes'>> & Pick<FlowchartTheme, 'nodeShapes'>;
   sequence: Required<Omit<SequenceTheme, 'participantShapes'>> & Pick<SequenceTheme, 'participantShapes'>;

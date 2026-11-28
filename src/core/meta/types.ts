@@ -28,6 +28,8 @@ export interface CanvasMeta extends PageSettings {
   v?: number;
   /** Page preset name (`<type>.pagePresets`). */
   preset?: string;
+  /** The diagram's style (a registered style id; none: the base style, Clean). */
+  style?: string;
   w?: number;
   h?: number;
   x?: number;
