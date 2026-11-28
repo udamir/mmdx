@@ -25,7 +25,7 @@ export function renderProps(env: Env): void {
     if (d.open) env.openCards.add(PROPS);
     else env.openCards.delete(PROPS);
   });
-  const what = sel.preset ?? (sel.shape ? t('te.shapeDefault', { shape: sel.shape }) : t('te.default'));
+  const what = sel.preset ?? t('te.default');
   d.append(h('summary', null, t('te.allProps', { name: what })));
   if (sel.kind === 'page') pageFields(env, d, sel);
   else styleFields(env, d, sel);
@@ -42,8 +42,6 @@ function styleFields(env: Env, d: HTMLElement, sel: TileSel): void {
     const def = FIELD_DEFS[f];
     if (!def) continue;
     const k = def.key ?? f;
-    // a shape's default does not pick its own shape
-    if (sel.preset === null && sel.shape && k === 'shape') continue;
     fieldRow(env, d, { ...def, label: env.tf(`field.${f}`, def.label) }, [...path, k], inherited[k], { inheritable });
   }
 }

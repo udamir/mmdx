@@ -32,9 +32,7 @@ export interface ThemeSlots {
 /** A section's slot keys: each slot's defaults (design 006: styles hold no presets, a diagram does). */
 export type SlotSection<S extends keyof ThemeSlots> = { [K in ThemeSlots[S]]?: StyleProps };
 
-export interface FlowchartTheme extends SlotSection<'flowchart'> {
-  nodeShapes?: Record<string, StyleProps>;
-}
+export type FlowchartTheme = SlotSection<'flowchart'>;
 
 export interface SequenceLayout {
   gap?: number;
@@ -51,20 +49,17 @@ export interface SequenceLayout {
 }
 
 export interface SequenceTheme extends SlotSection<'sequence'> {
-  participantShapes?: Record<string, StyleProps>;
   lifeline?: StyleProps;
   layout?: SequenceLayout;
 }
 
-export interface ErTheme extends SlotSection<'er'> {
-}
+export type ErTheme = SlotSection<'er'>;
 
 export interface MindmapTheme extends SlotSection<'mindmap'> {
   /** The root node (its shape when the code gives none: `rounded`). */
   root?: StyleProps;
   /** Every other node (the `node` slot); a node without delimiters is its label over an underline in the section's colour. */
   node?: StyleProps;
-  nodeShapes?: Record<string, StyleProps>;
   /** The lines from a parent to its children: `width` of a first-level branch (deeper ones taper: 11 / 8 / 5 / 3). */
   branch?: StyleProps;
   /**
@@ -77,8 +72,6 @@ export interface MindmapTheme extends SlotSection<'mindmap'> {
 export interface StateTheme extends SlotSection<'state'> {
   /** A state (the `node` slot): a rounded box, its title centred (with description rows: title, divider, rows). */
   node?: StyleProps;
-  /** Per-shape defaults of states given an mmdx-only shape (metadata `shape`). */
-  nodeShapes?: Record<string, StyleProps>;
   /** The start pseudo-state: a filled dot (`fill`, `w`). */
   start?: StyleProps;
   /** The end pseudo-state: a dot in a ring (`fill` the dot, `stroke` the ring, `w`). */
@@ -188,9 +181,9 @@ export interface ResolvedTheme {
   /** The style's drawing settings (font aside). */
   look: { handDrawn: number; fillStyle: FillStyle; handFont?: string };
   canvas: PageSettings & { pad: number };
-  flowchart: Required<Omit<FlowchartTheme, 'nodeShapes'>> & Pick<FlowchartTheme, 'nodeShapes'>;
-  sequence: Required<Omit<SequenceTheme, 'participantShapes'>> & Pick<SequenceTheme, 'participantShapes'>;
+  flowchart: Required<FlowchartTheme>;
+  sequence: Required<SequenceTheme>;
   er: Required<ErTheme>;
-  mindmap: Required<Omit<MindmapTheme, 'nodeShapes'>> & Pick<MindmapTheme, 'nodeShapes'>;
-  state: Required<Omit<StateTheme, 'nodeShapes'>> & Pick<StateTheme, 'nodeShapes'>;
+  mindmap: Required<MindmapTheme>;
+  state: Required<StateTheme>;
 }

@@ -36,7 +36,6 @@ export interface Env {
   /** Tile zoom (the preview size of the item styles). */
   readonly zoom: Signal<number>;
   /** Shape tab per item kind (node, participant). */
-  readonly tabShape: Record<string, string>;
   /** Cards that are open (kept across re-renders). */
   readonly openCards: Set<string>;
   /** The galleries of the current main column. */

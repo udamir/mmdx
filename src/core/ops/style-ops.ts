@@ -1,13 +1,13 @@
 // How items look (R9, task 5.7): style overrides (rows 38, 58, 59), Copy style (row 40) and presets (row 60). Pure:
 // (meta or style environment, …) → { meta }, the metadata cloned first.
 import { LINE_KINDS } from '../item-caps.js';
-import { classOf, COPY_KEYS as KEY_COPY } from '../meta/keys.js';
+import { classOf, COPY_KEYS as KEY_COPY, STRUCTURAL_KEYS } from '../meta/keys.js';
 import type { DiagramMeta } from '../meta/types.js';
 import { KIND_TO_COLL } from '../meta/types.js';
 import { own, setOwn } from '../own.js';
 import { type ItemKind, type ItemRef } from '../types.js';
 import { cloneJson, cloneMeta, ensure, getM, tidy } from './meta-util.js';
-import { BASE_STYLE, baseStyleOf, currentPreset, edgeEndsOf, effectiveValue, nodeShapeOf, participantShapeOf, presetOfItem, presetsFor, type StyleEnv } from './style-env.js';
+import { BASE_STYLE, baseStyleOf, currentPreset, edgeEndsOf, effectiveValue, presetOfItem, presetsFor, type StyleEnv } from './style-env.js';
 import type { MetaResult } from './types.js';
 
 
@@ -75,8 +75,8 @@ const SHAPE_COMMON = ['fill', 'stroke', 'strokeWidth', 'dash', 'radius', 'stack'
 const LINE_COMMON = ['color', 'width', 'dash', 'strokeOpacity', 'fontFamily', 'labelSize', 'labelColor', 'fontWeight'];
 /** Every style property that makes up an element's look (positions, links and attachment points excluded). */
 export const LOOK_KEYS: readonly string[] = COPY_KEYS.filter((k) => !['preset', 'startArrow', 'endArrow'].includes(k));
-/** What makes up a look in a preset. */
-export const PRESET_KEYS: readonly string[] = COPY_KEYS.filter((k) => k !== 'preset');
+/** What makes up a look in a preset: Copy style's keys but the preset itself and what an item is (its shape). */
+export const PRESET_KEYS: readonly string[] = COPY_KEYS.filter((k) => k !== 'preset' && !(STRUCTURAL_KEYS as readonly string[]).includes(k));
 
 /** 'shape' (box-like kinds), 'line' (connectors) or '' (activation, box: no copy style). */
 export const styleFamily = (k: ItemKind): 'shape' | 'line' | '' => (SHAPE_KINDS.has(k) ? 'shape' : LINE_KINDS.has(k) ? 'line' : '');
@@ -191,9 +191,9 @@ export function saveAsPreset(env: StyleEnv, ref: ItemRef, rawName: string): Meta
   const base = presetOfItem(env, ref);
   const baseLook = (base && own(env.meta.styles[kind], base)) || {};
   const out = cloneMeta(env.meta);
-  const preset: Record<string, unknown> = { ...cloneJson(baseLook), ...cloneJson(ownLook(env.meta, ref)) };
-  if (kind === 'node' && !preset['shape']) preset['for'] = nodeShapeOf(env, ref.id);
-  if (kind === 'participant' && !preset['shape']) preset['for'] = participantShapeOf(env, ref.id);
+  // a preset is a look: an old preset's shape (and `for`, the shape it was saved for) stays behind
+  const { shape: _s, for: _f, ...look } = { ...cloneJson(baseLook), ...cloneJson(ownLook(env.meta, ref)) } as Record<string, unknown>;
+  const preset: Record<string, unknown> = look;
   setOwn((out.styles[kind] ??= {}), name, preset);
   dropOwnLook(out, ref);
   ensure(out, kind, ref.id).preset = name;

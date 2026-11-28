@@ -246,17 +246,16 @@ export class Draft {
     return { ...obj(obj(this.merged.peek()[type])[key]) };
   }
 
-  /** Where the selected tile's style lives: `<type>.<shapesKey>.<shape>` for a shape's default, else `<type>.<kind>` / `<type>.<presets>.<name>`. */
+  /** Where the selected tile's style lives: `<type>.<kind>` / `<type>.<presets>.<name>`. */
   stylePath(s: TileSel): string[] {
-    return s.preset === null ? (s.shape ? [s.type, s.shapesKey ?? '', s.shape] : [s.type, s.kind]) : [s.type, s.presets ?? '', s.preset];
+    return s.preset === null ? [s.type, s.kind] : [s.type, s.presets ?? '', s.preset];
   }
 
-  /** The effective style of a tile: the item's style, its shape's default and the preset, inherited values included. */
+  /** The effective style of a tile: the item's style and the preset, inherited values included. */
   effectiveFor(s: TileSel): Obj {
     const tt = obj(this.merged.peek()[s.type]);
-    const shapeDef = s.shape && s.shapesKey ? obj(obj(tt[s.shapesKey])[s.shape]) : {};
-    const base = { ...obj(tt[s.kind]), ...shapeDef };
-    return s.preset === null ? base : { ...base, ...obj(obj(tt[s.presets ?? ''])[s.preset]) };
+    const base = obj(tt[s.kind]);
+    return s.preset === null ? { ...base } : { ...base, ...obj(obj(tt[s.presets ?? ''])[s.preset]) };
   }
 
   /** The tile's own style: what the draft itself sets at `stylePath(s)` (empty when nothing). */
@@ -265,21 +264,19 @@ export class Draft {
   }
 
   /**
-   * What the tile's empty fields fall back to (theme editor §8.3), the tile inheritance chain in one place: an item's default inherits the parent's item style; a shape's default the parent's item style and shape default (in the baseline: the baseline's item style); a preset its item style, its shape's default (the draft's own over the parent's) and the parent's preset (in the baseline: the item style and shape default as edited).
+   * What the tile's empty fields fall back to (theme editor §8.3), the tile inheritance chain in one place: an item's default inherits the parent's item style; a preset its item style and the parent's preset (in the baseline: the item style as edited).
    */
   inheritedFor(s: TileSel): Obj {
     const base0 = this.isBase();
     const inh = obj(this.parent.peek()?.[s.type]);
     const own = obj(this.current()?.[s.type]);
-    const sk = s.shapesKey ?? '';
-    if (s.preset === null) return !s.shape ? obj(inh[s.kind]) : base0 ? { ...obj(own[s.kind]) } : deepMerge(obj(inh[s.kind]), obj(obj(inh[sk])[s.shape]));
-    const shapeDef = s.shape ? (base0 ? obj(obj(own[sk])[s.shape]) : deepMerge(obj(obj(inh[sk])[s.shape]), obj(obj(own[sk])[s.shape]))) : {};
-    return base0 ? { ...obj(own[s.kind]), ...shapeDef } : deepMerge(deepMerge(obj(inh[s.kind]), shapeDef), obj(obj(inh[s.presets ?? ''])[s.preset]));
+    if (s.preset === null) return obj(inh[s.kind]);
+    return base0 ? { ...obj(own[s.kind]) } : deepMerge(obj(inh[s.kind]), obj(obj(inh[s.presets ?? ''])[s.preset]));
   }
 
-  /** Whether the tile's fields can inherit: in a theme all do; in the baseline a shape's default and a preset do (from the item style), an item's default does not. */
+  /** Whether the tile's fields can inherit: in a theme all do; in the baseline a preset does (from the item style), an item's default does not. */
   inheritsFor(s: TileSel): boolean {
-    return !this.isBase() || s.preset !== null || !!s.shape;
+    return !this.isBase() || s.preset !== null;
   }
 
   /** WCAG AA: the contrast of the tile's text on its fill (or the page) when it is below 4.5:1, else null. */

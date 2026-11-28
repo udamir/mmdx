@@ -28,7 +28,7 @@ import type { ShapeDef } from '../../shapes/types.js';
 
 // the presets and the edge metadata lookup live apart, so code that needs only them (the portable export, the editor's
 // base) does not load the renderer
-export { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset, presetShape, type FlowPresets } from './presets.js';
+export { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset, type FlowPresets } from './presets.js';
 import { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset, type FlowPresets } from './presets.js';
 import { edgeStyleLayers, flowNodeShape, groupStyleLayers, nodeStyleLayers } from './style.js';
 import { dashAttrs } from '../../shapes/dash.js';
@@ -281,7 +281,7 @@ function measureNodes(r: FlowRun): Map<string, NodeItem> {
   const mediaNode = (n: FlowNode, nm: ItemMeta, preset: string, classes: readonly (MermaidStyle | undefined)[], line: number | null): NodeItem => {
     const d = n.data ?? {};
     const kind = d.img != null ? 'image' : 'icon';
-    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, kind, preset), ...classes, n.style, pickStyle(nm));
+    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, preset), ...classes, n.style, pickStyle(nm));
     st.shape = kind;
     const fontSize = st.fontSize ?? 14;
     const fnt = font(fontSize, st.fontWeight, st.fontFamily || family);
@@ -299,18 +299,16 @@ function measureNodes(r: FlowRun): Map<string, NodeItem> {
   for (const n of model.nodes.values()) {
     const nm = metaOf(meta, 'nodes', n.id);
     const preset = nodePreset(n, meta, P);
-    const pst = presetOf(P.node, preset);
     const classDefs = n.classes.filter((c) => !presetOf(P.node, c) && c !== 'default').map((c) => model.classDefs[c]);
     const line = firstLine(n.defLine, n.lines);
     if (n.data?.img != null || n.data?.icon) {
       nodes.set(n.id, mediaNode(n, nm, preset, [defaultClass, ...classDefs], Number.isFinite(line) ? line : null));
       continue;
     }
-    // the shape first: each shape has its own default style in the theme (flowchart.nodeShapes.<shape>); names resolve
-    // through the catalogue (a Mermaid name in metadata or a preset is the same shape)
-    const shape = flowNodeShape(n, nm, pst, T.flowchart);
+    // the shape: names resolve through the catalogue (a Mermaid name in metadata is the same shape)
+    const shape = flowNodeShape(n, nm, T.flowchart);
     const def = shapeDef(shape);
-    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, shape, preset), defaultClass, ...classDefs, n.style, pickStyle(nm));
+    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, preset), defaultClass, ...classDefs, n.style, pickStyle(nm));
     st.shape = shape;
     const fontSize = st.fontSize ?? 14, padX = st.padX ?? 0, padY = st.padY ?? 0;
     const fnt = font(fontSize, st.fontWeight, st.fontFamily || family);

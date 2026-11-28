@@ -77,16 +77,3 @@ export const knownShape = (n: string | undefined): ShapeDef | undefined => {
   return r && BY_ID.get(r.names.id);
 };
 
-/**
- * A theme's per-shape styles (`flowchart.nodeShapes`) keyed by canonical id: a theme file may name a shape by its
- * id or by any name the catalogue knows (`cyl`, `lean-r`); the canonical id's own key wins.
- */
-export function byShapeId<T>(rec: Readonly<Record<string, T>> | undefined): Record<string, T> | undefined {
-  if (!rec) return rec;
-  const out: Record<string, T> = Object.create(null) as Record<string, T>;
-  for (const [k, v] of Object.entries(rec)) {
-    const id = shapeIdOf(k) ?? k;
-    if (!(id in out) || k === id) out[id] = v;
-  }
-  return out;
-}

@@ -69,8 +69,6 @@ export interface StyleProps {
   showComments?: boolean;
   pkUnderline?: boolean;
   // preset bookkeeping
-  /** The shape a node / participant preset belongs to (when it sets no `shape`). */
-  for?: string;
   /** Display name of a page preset. */
   label?: string;
 }

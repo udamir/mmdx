@@ -117,11 +117,11 @@ export function renderMindmap(model: MindmapModel, env: RenderEnv): SubResult {
     const pst = presetOf(P.node, preset);
     const section = sec.get(n.id) ?? 0;
     const S = MT.sections[String(Math.max(0, section) % 12)] ?? {};
-    const shape = shapeDef(str(nm.shape) || pst?.shape || (n.shape !== 'mm-default' ? n.shape : isRoot ? MT.root.shape || 'rounded' : 'mm-default')).id;
+    const shape = shapeDef(str(nm.shape) || (n.shape !== 'mm-default' ? n.shape : isRoot ? MT.root.shape || 'rounded' : 'mm-default')).id;
     const plain = shape === 'mm-default';
     // the section's colours: a filled shape takes fill, text and border; an underlined label only the line's colour
     const look = isRoot ? null : plain ? { color: S.color } : { fill: S.fill, text: S.text, stroke: S.color, color: S.color };
-    const st = mergeStyle(ctx, isRoot ? MT.root : MT.node, MT.nodeShapes?.[shape], look, baseStyle(meta, 'node'), pst, pickStyle(nm));
+    const st = mergeStyle(ctx, isRoot ? MT.root : MT.node, look, baseStyle(meta, 'node'), pst, pickStyle(nm));
     st.shape = shape;
     const fs = st.fontSize ?? 16;
     const fnt = font(fs, st.fontWeight, st.fontFamily || family);

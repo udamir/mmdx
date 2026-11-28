@@ -39,7 +39,7 @@ import { STYLE_TOOLBAR_CSS } from '../ui/diagram/toolbar-styles.js';
 import { card } from './cards/card.js';
 import { pageCard } from './cards/page.js';
 import { paletteCard } from './cards/palette.js';
-import { SHAPE_TABS, UNDRAWN } from './constants.js';
+import { UNDRAWN } from './constants.js';
 import { Draft } from './draft.js';
 import type { Env, GalleryRef } from './env.js';
 import { disableIfReadOnly, renderErrors } from './fields.js';
@@ -156,7 +156,7 @@ export class ThemeEditor {
       },
       ctx: this.ctx, shadow: this.shadow, dlg: this.dlg, main: this.main, body: this.body,
       draft: this.draft, lib: this.lib, dialogs: this.dialogs, pops: this.pops,
-      sel: this.sel, zoom: this.zoom, tabShape: {}, openCards: new Set(['palette']), galleries,
+      sel: this.sel, zoom: this.zoom, openCards: new Set(['palette']), galleries,
       scope: () => this.mainScope,
       canEdit: () => this.canEdit(),
       presentation: () => this.presentation(),
@@ -450,8 +450,7 @@ export class ThemeEditor {
       this.main.append(h('div', { class: 'te-type', role: 'heading', 'aria-level': '3', dataset: { dirty: sec.type } }, env.tf(`te.section.${sec.type}`, sec.title)));
       const onOpen = (): void => this.previewType.set(sec.type);
       for (const it of sec.items) {
-        const tabs = SHAPE_TABS[it.preview ?? it.key];
-        const dirty = [`${sec.type}.${it.key}`, it.presets ? `${sec.type}.${it.presets}` : '', tabs ? `${sec.type}.${tabs.key}` : ''].filter(Boolean);
+        const dirty = [`${sec.type}.${it.key}`, it.presets ? `${sec.type}.${it.presets}` : ''].filter(Boolean);
         this.main.append(card(env, { key: `${sec.type}.${it.key}`, title: env.tf(`te.item.${sec.type}.${it.key}`, env.tf(`te.item.${it.key}`, it.label)), fill: (box) => itemGallery(env, box, sec.type, it), onOpen, dirty }));
       }
       this.main.append(card(env, { key: `${sec.type}.pagePresets`, title: t('te.pageCard'), fill: (box) => pagePresetGallery(env, box, sec.type), hint: t('te.pageHint'), onOpen, dirty: [`${sec.type}.pagePresets`] }));

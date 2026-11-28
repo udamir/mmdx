@@ -2,7 +2,7 @@
 // style lines of its portable Mermaid (classDef / class / style / linkStyle from the renderer's own style layers).
 import type { DiagramMeta } from '../../meta/types.js';
 import type { FlowchartModel } from '../../model.js';
-import { mergeStyle, pickStyle, presetOf } from '../../render/common.js';
+import { mergeStyle, pickStyle } from '../../render/common.js';
 import { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset } from './presets.js';
 import { edgeStyleLayers, flowNodeShape, groupStyleLayers, nodeStyleLayers } from './style.js';
 import type { RenderContext } from '../../render/types.js';
@@ -52,10 +52,10 @@ function flowchartStyles(model: FlowchartModel, meta: DiagramMeta, theme: Resolv
   for (const n of model.nodes.values()) {
     const preset = nodePreset(n, meta, P);
     const nm = meta.nodes?.[n.id] ?? {};
-    const shape = n.data?.img != null ? 'image' : n.data?.icon ? 'icon' : flowNodeShape(n, nm, presetOf(P.node, preset), F);
+    const shape = n.data?.img != null ? 'image' : n.data?.icon ? 'icon' : flowNodeShape(n, nm, F);
     const own = pickStyle(nm);
     if (NODE_CSS.some(([k]) => own[k] !== undefined)) {
-      const c = css(mergeStyle(ctx, ...nodeStyleLayers(theme, meta, P, shape, preset), own));
+      const c = css(mergeStyle(ctx, ...nodeStyleLayers(theme, meta, P, preset), own));
       if (c) out.push(`style ${n.id} ${c}`);
     } else {
       const k = `${preset}\u0000${shape}`;
@@ -64,7 +64,7 @@ function flowchartStyles(model: FlowchartModel, meta: DiagramMeta, theme: Resolv
   }
   const names = new Set<string>();
   for (const { preset, shape, ids } of byClass.values()) {
-    const c = css(mergeStyle(ctx, ...nodeStyleLayers(theme, meta, P, shape, preset)));
+    const c = css(mergeStyle(ctx, ...nodeStyleLayers(theme, meta, P, preset)));
     if (!c) continue;
     // one class per look: the preset's name (studioDefault without one), with the shape when two shapes look different
     let name = preset ? `s_${preset.replace(/\W/g, '_')}` : 'studioDefault';

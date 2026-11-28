@@ -57,6 +57,15 @@ describe('presets a diagram names but does not define', () => {
     expect(fix('“nosuch”')).toBeUndefined();
   });
 
+  test('restoring an old preset that drew a shape: the shape goes onto its items, not into the preset', async () => {
+    const e = mount('flowchart LR\n  a["Orders"]:::db --> b');
+    await loaded();
+    fix('Add the preset “db” as it was')!.click();
+    expect(e.core.meta.styles['node']?.['db']).not.toHaveProperty('shape');
+    expect(e.core.meta.styles['node']?.['db']).toMatchObject({ fontSize: 12, minW: 56 });
+    expect(e.core.code).toMatch(/a\[\("Orders"\)\]|a@\{ shape: (cyl|cylinder)/);
+  });
+
   test('an old page preset: ignored; the fix writes its settings where the page sets none', async () => {
     const e = mount('flowchart LR\n  A --> B\n%%@ canvas {"preset":"technical","routing":"curved"}');
     await loaded();

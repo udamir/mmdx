@@ -57,6 +57,7 @@ flowchart LR
   ui --> adminUi
   ui --> pmUi
   ui --> rulesUi
+  kafka@{ shape: h-cyl }
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
 %%@ canvas {"v":1}
@@ -68,8 +69,8 @@ flowchart LR
 %%@ style.node analytics {"fill":"@lilac","stack":true}
 %%@ style.node api {"fill":"@sky","stack":true}
 %%@ style.node core {"fill":"@lime","stack":true}
-%%@ style.node db {"shape":"cylinder","fill":"@paper","fontSize":12,"minW":56,"minH":44,"padX":6,"padY":4,"strokeWidth":1.3}
-%%@ style.node event-bus {"shape":"hcyl","fill":"@violet","fontSize":11,"minW":130,"minH":54,"strokeWidth":1.3}
+%%@ style.node db {"fill":"@paper","fontSize":12,"minW":56,"minH":44,"padX":6,"padY":4,"strokeWidth":1.3}
+%%@ style.node event-bus {"fill":"@violet","fontSize":11,"minW":130,"minH":54,"strokeWidth":1.3}
 %%@ style.node external {"fill":"@grey","text":"@charcoal","stack":true}
 %%@ style.node gateway {"fill":"@sand"}
 %%@ style.node metrics {"fill":"@moss","stroke":"@forest"}

@@ -47,7 +47,7 @@ export interface Entry {
   usage?: number;
 }
 
-/** The selected tile: an item style (default / shape default / preset) or a page preset. */
+/** The selected tile: an item style (default / preset) or a page preset. */
 export interface TileSel {
   type: DiagramType;
   kind: string;
@@ -56,8 +56,6 @@ export interface TileSel {
   fields: readonly string[];
   /** The box under the gallery where the tile's other properties show. */
   props: HTMLElement;
-  shape?: string;
-  shapesKey?: string;
 }
 
 /** A field row's definition (a style field of the schema, or one of the editor's own). */

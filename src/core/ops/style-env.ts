@@ -1,6 +1,6 @@
 // Effective style values of an item as the editor shows them (prototype app `presetsFor`, `currentPreset`,
-// `baseStyle`, `effValue`, `nodeShapeOf`, `participantShapeOf`): theme < shape default < diagram `_base` < preset
-// < the item's own metadata. Pure: everything comes in through a StyleEnv instead of the prototype's globals.
+// `baseStyle`, `effValue`, `nodeShapeOf`, `participantShapeOf`): style < diagram `_base` < preset < the item's own
+// metadata; an item's shape is its own, its code's or the style's (design 006: never a preset's). Pure: everything comes in through a StyleEnv instead of the prototype's globals.
 import type { DiagramMeta } from '../meta/types.js';
 import { COLOR_KEYS } from '../meta/keys.js';
 import type { DiagramModel } from '../model.js';
@@ -9,7 +9,7 @@ import type { ThemeSlot } from '../kind/ops-types.js';
 import type { Presets } from '../kind/types.js';
 import { presets } from '../render/common.js';
 import { effectivePage } from '../render/page.js';
-import { byShapeId, shapeIdOf } from '../shapes/registry.js';
+import { shapeIdOf } from '../shapes/registry.js';
 import { mergeLayers, type StyleProps } from '../style.js';
 import type { ResolvedTheme } from '../theme/types.js';
 import type { ItemKind, ItemRef } from '../types.js';
@@ -53,9 +53,6 @@ function themeAt<T>(theme: ResolvedTheme | null | undefined, slot: ThemeSlot | u
 /** The theme's own default style of an item kind, in the diagram's type (a state's node is the theme's `state.node`). */
 export const defaultsFor = (env: StyleEnv, kind: ItemKind): StyleProps | undefined => themeAt(env.theme, slotOf(env, kind));
 
-/** The theme's per-shape defaults of a kind in the diagram's type (`flowchart.nodeShapes`, `state.nodeShapes`…). */
-const shapeDefsOf = (env: StyleEnv, kind: ItemKind): Record<string, StyleProps> | undefined => themeAt(env.theme, slotOf(env, kind), 'Shapes');
-
 /** The preset an item is drawn with: its own, else one its Mermaid classes name. */
 export function currentPreset(env: StyleEnv, ref: ItemRef): string {
   const { model, meta } = env;
@@ -70,34 +67,29 @@ export const presetOfItem = (env: StyleEnv, ref: ItemRef): string => currentPres
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
-/** The shape a participant is drawn with — as the renderer: own > Mermaid's declaration / actor > preset > theme. */
-export function participantShapeOf(env: StyleEnv, id: string): string {
-  const { model, meta, theme } = env;
-  const m = getM(meta, 'participant', id);
-  const preset = typeof m.preset === 'string' ? m.preset : '';
-  return str(m.shape) ?? withOps(model, (k, m) => k.codeShape?.(m, { kind: 'participant', id })) ?? str(presetsFor(env, 'participant')?.[preset]?.shape) ?? str(theme.sequence.participant.shape) ?? 'box';
+/**
+ * The shape an item is drawn with, as its type names it (undefined: the type has no shapes): its own metadata's, else
+ * its code's (a flowchart's brackets, a participant's declaration), else the style's default of its kind.
+ */
+export function shapeOfItem(env: StyleEnv, ref: ItemRef): string | undefined {
+  return str(getM(env.meta, ref.kind, ref.id).shape) ?? withOps(env.model, (k, m) => k.codeShape?.(m, ref)) ?? str(defaultsFor(env, ref.kind)?.shape);
 }
 
-/** The shape a node is drawn with (its own, its preset's or its Mermaid shape). */
+/** The shape a participant is drawn with — as the renderer: own > Mermaid's declaration / actor > the style's. */
+export const participantShapeOf = (env: StyleEnv, id: string): string => shapeOfItem(env, { kind: 'participant', id }) ?? 'box';
+
+/** The shape a node is drawn with (its own or its Mermaid shape), as its catalogue id. */
 export function nodeShapeOf(env: StyleEnv, id: string): string {
-  const { model, meta } = env;
-  const m = getM(meta, 'node', id);
-  const pst = presetsFor(env, 'node')?.[currentPreset(env, { kind: 'node', id })];
-  const n = str(m.shape) ?? str(pst?.shape) ?? withOps(model, (k, m) => k.codeShape?.(m, { kind: 'node', id })) ?? str(defaultsFor(env, 'node')?.shape) ?? 'rect';
+  const n = shapeOfItem(env, { kind: 'node', id }) ?? 'rect';
   // any name of a shape (`cyl`) is its catalogue id (`cylinder`)
   return shapeIdOf(n) ?? n;
 }
 
-/** Theme + shape default + diagram `_base` + preset, with colour values resolved when `env.color` is given. */
+/** Style + diagram `_base` + preset, with colour values resolved when `env.color` is given. */
 export function baseStyleOf(env: StyleEnv, kind: ItemKind, id: string | null): StyleProps & Record<string, unknown> {
   const { meta } = env;
   const preset = id != null ? currentPreset(env, { kind, id }) : '';
-  const shapes = id == null ? undefined : shapeDefsOf(env, kind);
-  const shapeDef = !shapes || id == null ? undefined
-    : kind === 'node' ? byShapeId(shapes)?.[nodeShapeOf(env, id)]
-      : kind === 'participant' ? shapes[participantShapeOf(env, id)]
-        : undefined;
-  const layers: (object | undefined)[] = [defaultsFor(env, kind), shapeDef, meta.styles[kind]?.[BASE_STYLE], presetsFor(env, kind)?.[preset]];
+  const layers: (object | undefined)[] = [defaultsFor(env, kind), meta.styles[kind]?.[BASE_STYLE], presetsFor(env, kind)?.[preset]];
   const b = mergeLayers<StyleProps & Record<string, unknown>>(...(layers as Record<string, unknown>[]));
   if (env.color) for (const k of Object.keys(b)) if (COLOR_KEYS.has(k) && typeof b[k] === 'string') b[k] = env.color(b[k]) ?? b[k];
   return b;
@@ -114,8 +106,7 @@ export function effectiveValue(env: StyleEnv, ref: ItemRef, k: string): unknown 
   if (k === 'routing') return kind === 'edge' ? page() || 'curved' : baseStyleOf(env, kind, id).routing || page() || 'curved';
   const base = baseStyleOf(env, kind, id);
   if (k === 'shape' && kind === 'participant') return participantShapeOf(env, id);
-  if (k === 'shape' && kind === 'node')
-    return str(presetsFor(env, 'node')?.[currentPreset(env, ref)]?.shape) ?? withOps(model, (k, m) => k.codeShape?.(m, ref)) ?? base.shape;
+  if (k === 'shape' && kind === 'node') return withOps(model, (k, m) => k.codeShape?.(m, ref)) ?? base.shape;
   return base[k];
 }
 

@@ -1,14 +1,12 @@
 // Shape changes of the editor (T02.6, no UI): a type that keeps shapes in its Mermaid code (the edit kind's
 // `setShape`: a flowchart writes a bracket or `@{ shape }`) gets them there, so the file shows the same shapes in stock
-// Mermaid; metadata `shape` stays for shapes the code cannot hold, and where the item's preset draws another shape
-// (a preset outranks the code). Shapes older files keep only in metadata move to the code on edit and through the
-// `flow.meta-shape` fix — never on a plain save.
+// Mermaid; metadata `shape` stays for shapes the code cannot hold (a preset never draws a shape, design 006). Shapes
+// older files keep only in metadata move to the code on edit and through the `flow.meta-shape` fix — never on a plain
+// save.
 import type { DiagramMeta } from '../../core/meta/types.js';
 import type { DiagramModel } from '../../core/model.js';
 import { reparse } from '../../core/parse/dispatch.js';
 import { cloneMeta, ensure, getM, tidy } from '../../core/ops/meta-util.js';
-import { currentPreset, presetsFor } from '../../core/ops/style-env.js';
-import { shapeIdOf } from '../../core/shapes/registry.js';
 import type { ItemRef } from '../../core/types.js';
 import type { EditorCore } from '../core.js';
 import { withEdit } from '../kinds/registry.js';
@@ -50,12 +48,7 @@ export function shapeDoc(core: EditorCore, refs: readonly ItemRef[], shape: stri
     }
     handled = true;
     code = res.code;
-    // a preset that draws another shape outranks the code: the item keeps the shape in metadata then
-    const env = { model: modelOf(code), meta, theme: core.result.theme };
-    const ps = str(presetsFor(env, ref.kind)?.[currentPreset(env, ref)]?.shape);
-    const m = ensure(meta, ref.kind, ref.id);
-    if (ps && shapeIdOf(ps) !== shapeIdOf(want)) m.shape = want;
-    else delete m.shape;
+    delete ensure(meta, ref.kind, ref.id).shape;
     tidy(meta, ref.kind, ref.id);
   }
   return handled && (code !== base.code || JSON.stringify(meta) !== JSON.stringify(base.meta)) ? { code, meta } : null;

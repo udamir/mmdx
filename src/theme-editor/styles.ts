@@ -116,12 +116,6 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .te-allprops { margin-top: 6px; }
 .te-allprops summary { cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 4px 0; }
 /* node shape tabs */
-.te-shapes { flex-wrap: wrap; gap: 4px; margin: 4px 0 10px; }
-.te-shape { position: relative; width: 40px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0; color: var(--ink-2); }
-.te-shape:hover { border-color: var(--accent); }
-.te-shape.on { border-color: var(--accent); background: var(--accent-2); color: var(--accent); }
-.te-shape svg { width: 22px; height: 22px; }
-.te-shape-n { position: absolute; right: 2px; bottom: 1px; font-size: 9.5px; font-weight: 600; color: var(--muted); }
 /* preview: sample diagram */
 .te-preview { border-left: 1px solid var(--line); padding: 12px; overflow: auto; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
 .te-phead { display: flex; align-items: center; gap: 6px; }
@@ -154,7 +148,6 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .te-f.dirty > label::before { content: '• '; }
 .te-name.dirty { border-color: #f5b041; }
 .te-theme.dirty .te-tname::after { content: ' •'; color: #f59e0b; }
-.te-shape.dirty { border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
 .te-body > .mtb { z-index: 40; }
 .te-ro .te-main input, .te-ro .te-main select { pointer-events: none; }
 .te-file { display: none; }

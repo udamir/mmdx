@@ -7,8 +7,7 @@ import { renderWith } from './dispatch.js';
 import type { RenderContext, RenderOptions, RenderResult } from './types.js';
 
 export { effectivePage, fitPage, gridPattern, isClear, MIN_PAGE, pageBounds, pageScene, ratioOf } from './page.js';
-export { edgePreset, flowPresets, groupPreset, nodePreset, presetShape } from '../kinds/flowchart/render.js';
-export { participantPresetShape } from '../kinds/sequence/render.js';
+export { edgePreset, flowPresets, groupPreset, nodePreset } from '../kinds/flowchart/render.js';
 export { seqPresets } from '../kinds/sequence/presets.js';
 export { erPresets } from '../kinds/er/render.js';
 export { LINK_COLOR, mergeStyle, pickStyle } from './common.js';

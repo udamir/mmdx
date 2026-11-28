@@ -78,6 +78,8 @@ export interface KeyDef {
   diffIgnore?: true;
   /** A style property (`StyleProps`): the renderer picks it from an item's metadata (`pickStyle`). */
   style?: true;
+  /** What an item is rather than how it looks (its shape): Copy style copies it, a preset never holds it (design 006). */
+  structural?: true;
 }
 
 const look = (clean: Cleaner, more: Partial<KeyDef> = {}): KeyDef => ({ clean, class: 'look', ...more });
@@ -95,7 +97,7 @@ export const META_KEYS = {
   // ---- Copy style's look
   preset: copy(text(200)),
   fill: sty(colour(color, { copy: true })), stroke: sty(colour(color, { copy: true })), strokeWidth: sty(copy(num(0, 100))), text: sty(colour(color, { copy: true })),
-  fontSize: sty(copy(FONT_SIZE)), fontWeight: sty(copy(weight)), radius: sty(copy(SIZE)), stack: sty(copy(stack)), dash: sty(copy(dash)), shape: sty(copy(ident)),
+  fontSize: sty(copy(FONT_SIZE)), fontWeight: sty(copy(weight)), radius: sty(copy(SIZE)), stack: sty(copy(stack)), dash: sty(copy(dash)), shape: sty(copy(ident, { structural: true })),
   color: sty(colour(color, { copy: true })), width: sty(copy(num(0, 100))), arrow: sty(copy(ident)),
   // labelColor may be null: "no own colour, follow the line"
   labelColor: sty(colour(typed('color', (v) => (v === null ? v : color(v))), { copy: true })),
@@ -107,7 +109,7 @@ export const META_KEYS = {
   routing: copy(oneOf(...ROUTINGS)), startArrow: copy(ident), endArrow: copy(ident),
 
   // ---- more look
-  padX: look(SIZE), padY: look(SIZE), padTop: sty(look(SIZE)), lineH: look(num(0, 10)), replyDash: look(dash), for: look(ident),
+  padX: look(SIZE), padY: look(SIZE), padTop: sty(look(SIZE)), lineH: look(num(0, 10)), replyDash: look(dash),
   pad: sty(look(SIZE, { canvas: 'layout' })), margin: look(SIZE, { canvas: 'layout' }), gap: look(SIZE, { canvas: 'layout' }), rowH: look(SIZE, { canvas: 'layout' }),
   // an item's icon beside its label (render/decorate.ts): where the leading icon token is drawn, its size and colour
   iconPos: look(oneOf('l', 't', 'b')), iconSize: look(num(1, 512)), iconColor: colour(),
@@ -161,7 +163,7 @@ export function classOf(k: string, where: 'item' | 'canvas' = 'item'): KeyClass 
 }
 
 /** The keys with a flag set, in table order. */
-const flagged = (f: 'page' | 'place' | 'media' | 'copy' | 'style'): readonly MetaKey[] => NAMES.filter((k) => DEFS[k]![f]);
+const flagged = (f: 'page' | 'place' | 'media' | 'copy' | 'style' | 'structural'): readonly MetaKey[] => NAMES.filter((k) => DEFS[k]![f]);
 
 /** A key's value type (from its cleaner); undefined for keys not in META_KEYS and for structured values (points). */
 export const valueType = (k: string): ValueType | undefined => keyDef(k)?.clean.type;
@@ -189,3 +191,5 @@ export const PLACE_KEYS: readonly MetaKey[] = flagged('place');
 export const MEDIA_KEYS: readonly MetaKey[] = flagged('media');
 /** What Copy style copies, in the order it writes them. */
 export const COPY_KEYS: readonly MetaKey[] = flagged('copy');
+/** What an item is rather than how it looks: never in a preset. */
+export const STRUCTURAL_KEYS: readonly MetaKey[] = flagged('structural');

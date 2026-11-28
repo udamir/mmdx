@@ -6,13 +6,10 @@ import { THEME_SECTIONS, type ThemeSectionItem } from '../core/schema/style-fiel
 import { resolveColor } from '../core/theme/colors.js';
 import type { DiagramType } from '../core/types.js';
 import { isColorLiteral } from '../core/validate.js';
-import { createSegmented } from '../ui/blocks/segmented.js';
 import { createTileGallery, type Tile } from '../ui/blocks/tile-gallery.js';
-import { createToolbar } from '../ui/blocks/toolbar.js';
 import { h } from '../ui/kit/h.js';
 import { drawItemPreview, type PreviewKind } from '../ui/diagram/item-preview.js';
-import { shapePreview } from '../ui/diagram/style-toolbar.js';
-import { LINE_KINDS, SHAPE_TABS, UNDRAWN, type ShapeTabs } from './constants.js';
+import { LINE_KINDS, UNDRAWN } from './constants.js';
 import type { Env, GalleryRef } from './env.js';
 import type { TileSel } from './types.js';
 import { derived, obj, slug } from './util.js';
@@ -82,39 +79,26 @@ function observeWidth(env: Env, el: HTMLElement, redraw: () => void): void {
 
 const dotmark = (): HTMLElement => h('span', { class: 'te-dotmark', 'aria-hidden': 'true' });
 
-/** An item type's styles: the default (per shape) and the presets, each a tile drawn by the renderer. */
+/** An item type's styles: the default and the presets, each a tile drawn by the renderer (design 006: one style for every shape). */
 export function itemGallery(env: Env, box: HTMLElement, type: DiagramType, it: ThemeSectionItem): void {
   const { t, draft } = env;
   const props = h('div', { class: 'te-props' });
   box.dataset['item'] = `${type}.${it.key}`;
-  // nodes / participants: one tab per shape; each shape has its own default style and its own presets
-  const tabs = SHAPE_TABS[it.preview ?? it.key];
-  const curShape = (): string => (tabs ? (env.tabShape[it.key] ??= tabs.def) : '');
-  const shapesPath = (shape: string): string => `${type}.${tabs?.key ?? ''}.${shape}`;
-  const names = (): string[] => {
-    if (!it.presets) return [];
-    const all = draft.allPresets(type, it.presets);
-    return Object.keys(all).filter((n) => !tabs || tabs.of(obj(all[n])) === curShape());
-  };
+  const names = (): string[] => (it.presets ? Object.keys(draft.allPresets(type, it.presets)) : []);
   const selFor = (preset: string | null): TileSel => {
     const s: TileSel = { type, kind: it.key, preset, fields: it.fields, props };
     if (it.presets) s.presets = it.presets;
-    if (tabs) {
-      s.shape = curShape();
-      s.shapesKey = tabs.key;
-    }
     return s;
   };
-  const shapeLabel = (s = curShape()): string => env.tf(`te.shape.${s}`, tabs?.shapes.find(([k]) => k === s)?.[1] ?? s);
   const pics = new Map<string, HTMLElement>();
 
   const makeTile = (key: string): Tile => {
     const preset = key === DEFAULT ? null : key;
     const s = selFor(preset);
-    const dirty = preset === null ? (tabs ? shapesPath(curShape()) : `${type}.${it.key}`) : `${type}.${it.presets}.${preset}`;
+    const dirty = preset === null ? `${type}.${it.key}` : `${type}.${it.presets}.${preset}`;
     const pic = h('span', { class: 'te-tile-pic', 'aria-hidden': 'true' });
     pics.set(key, pic);
-    const capText = preset ?? (tabs ? t('te.shapeDefault', { shape: shapeLabel() }) : t('te.default'));
+    const capText = preset ?? t('te.default');
     const cap = h('span', { class: 'te-tile-cap' }, capText);
     // the tile sets values of its own (a baseline preset's are all its own: no mark)
     if (Object.keys(draft.ownFor(s)).length && (preset === null ? draft.inheritsFor(s) : !draft.isBase())) cap.append(dotmark());
@@ -124,7 +108,7 @@ export function itemGallery(env: Env, box: HTMLElement, type: DiagramType, it: T
     if (warn) cap.append(h('span', { class: 'te-warn', title: warn }, '⚠ AA'));
     const tile: Tile = {
       key, label: warn ? `${capText}. ${warn}` : capText, content: [pic, cap],
-      attrs: { 'data-type': type, 'data-kind': it.key, 'data-preset': preset ?? '', 'data-shape': tabs ? curShape() : '', 'data-dirty': dirty },
+      attrs: { 'data-type': type, 'data-kind': it.key, 'data-preset': preset ?? '', 'data-dirty': dirty },
     };
     // a preset the theme added (not inherited) can be deleted
     if (preset !== null && it.presets && !obj(obj(draft.parent.peek()?.[type])[it.presets])[preset]) tile.onDelete = () => void deletePreset(env, preset, [type, it.presets!, preset]);
@@ -135,70 +119,23 @@ export function itemGallery(env: Env, box: HTMLElement, type: DiagramType, it: T
     const pic = pics.get(key);
     if (!pic) return;
     const th = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(gallery.el).getPropertyValue('--th')) : NaN;
-    const shape = tabs ? curShape() : undefined;
-    drawItemPreview(pic, (it.preview ?? it.key) as PreviewKind, key === DEFAULT ? null : key, draft.resolved.peek(), { zoom: env.zoom.peek(), minH: Number.isFinite(th) && th > 0 ? th : 90, ctx: env.ctx, ...(shape ? { shape } : {}) });
+    drawItemPreview(pic, (it.preview ?? it.key) as PreviewKind, key === DEFAULT ? null : key, draft.resolved.peek(), { zoom: env.zoom.peek(), minH: Number.isFinite(th) && th > 0 ? th : 90, ctx: env.ctx });
   };
 
   const selected = derived(() => {
     const s = env.sel();
-    return s && s.type === type && s.kind === it.key && (s.shape ?? '') === (tabs ? curShape() : '') ? s.preset ?? DEFAULT : null;
+    return s && s.type === type && s.kind === it.key ? s.preset ?? DEFAULT : null;
   });
   const gallery = createTileGallery({
     label: env.tf(`te.item.${it.key}`, it.label), tiles: [], selected, readOnly: !env.canEdit(),
     onSelect: (key) => env.selectTile(selFor(key === DEFAULT ? null : key)),
     deleteLabel: t('te.deletePreset'), class: 'te-tiles', tileClass: 'te-tile', deleteClass: 'te-tile-del', addClass: 'te-tile-add',
     attrs: { 'data-kind': it.key },
-    add: it.presets ? { label: t('te.addPreset'), title: t('te.addPresetTitle'), onClick: () => void addPreset(env, type, it, curShape(), tabs, selFor) } : null,
+    add: it.presets ? { label: t('te.addPreset'), title: t('te.addPresetTitle'), onClick: () => void addPreset(env, type, it, selFor) } : null,
   });
   env.scope().add(() => gallery.destroy());
 
-  // the shape strip: one icon button per shape, with the number of its presets
-  let strip: { el: HTMLElement; update(): void } | null = null;
-  if (tabs) {
-    const shape = derived(() => curShape());
-    const options = (): { value: string; label: string; tip: string; icon: () => SVGElement }[] => {
-      const ps = it.presets ? draft.allPresets(type, it.presets) : {};
-      return tabs.shapes.map(([value]) => {
-        const label = shapeLabel(value);
-        const n = Object.keys(ps).filter((p) => tabs.of(obj(ps[p])) === value).length;
-        const tip = n ? t('te.shapePresets', { label, n }) : label;
-        return { value, label: tip, tip, icon: () => shapePreview(value, 22) };
-      });
-    };
-    const seg = createSegmented({
-      label: t('tb.shape'), value: shape, options: options(), buttonClass: 'te-shape', f: 'shape',
-      onChange: (v) => {
-        env.tabShape[it.key] = v;
-        env.selectTile(null);
-        full();
-      },
-    });
-    const bar = createToolbar({ label: t('tb.shape'), orientation: 'horizontal', items: [seg.el], class: 'te-shapes', tooltip: 'above' });
-    // each button: the number of the shape's presets, and the paths it shows (unsaved-change marks)
-    const decorate = (): void => {
-      const ps = it.presets ? draft.allPresets(type, it.presets) : {};
-      seg.el.querySelectorAll<HTMLButtonElement>('button[data-value]').forEach((b) => {
-        const value = b.dataset['value']!;
-        const mine = Object.keys(ps).filter((p) => tabs.of(obj(ps[p])) === value);
-        b.dataset['dirty'] = [shapesPath(value), ...mine.map((n) => `${type}.${it.presets}.${n}`)].join('|');
-        b.append(h('span', { class: 'te-shape-n', 'aria-hidden': 'true' }, mine.length ? String(mine.length) : ''));
-      });
-    };
-    strip = {
-      el: bar.el,
-      update: () => {
-        seg.update({ options: options() });
-        decorate();
-        env.decorate(bar.el);
-      },
-    };
-    decorate();
-    env.scope().add(() => {
-      seg.destroy();
-      bar.destroy();
-    });
-  }
-  box.append(...(strip ? [strip.el] : []), gallery.el, props);
+  box.append(gallery.el, props);
 
   let shown: string[] = [];
   const full = (): void => {
@@ -206,7 +143,6 @@ export function itemGallery(env: Env, box: HTMLElement, type: DiagramType, it: T
     shown = [DEFAULT, ...names()];
     gallery.update({ tiles: shown.map(makeTile) });
     for (const k of shown) draw(k);
-    strip?.update();
     env.decorate(gallery.el);
   };
   const one = (key: string): void => {
@@ -216,17 +152,14 @@ export function itemGallery(env: Env, box: HTMLElement, type: DiagramType, it: T
   };
   register(env, gallery.el, (paths) => {
     if (!paths || [DEFAULT, ...names()].join('|') !== shown.join('|')) return full();
-    let strips = false;
     const hit = affected(paths, type, (b, c) => {
-      // its presets: only that tile; its default or its shape's default: every tile (presets inherit)
-      if (b === it.presets) return (strips = true, c === undefined ? 'all' : 'one');
-      if (tabs && b === tabs.key) return (strips = true, c === undefined || c === curShape() ? 'all' : 'none');
+      // its presets: only that tile; its default: every tile (presets inherit)
+      if (b === it.presets) return c === undefined ? 'all' : 'one';
       if (b === it.key) return 'all';
       // other items' presets and the page presets do not show here; their default styles may (an edge's nodes)
       return b.endsWith('Presets') ? 'none' : 'all';
     });
     for (const k of hit.all ? shown : [...hit.names].filter((n) => shown.includes(n))) one(k);
-    if (strips || hit.all) strip?.update();
   });
   full();
   observeWidth(env, gallery.el, () => shown.forEach(draw));
@@ -240,15 +173,14 @@ async function deletePreset(env: Env, label: string, path: string[]): Promise<vo
   env.flush();
 }
 
-async function addPreset(env: Env, type: DiagramType, it: ThemeSectionItem, shape: string, tabs: ShapeTabs | undefined, selFor: (p: string | null) => TileSel): Promise<void> {
+async function addPreset(env: Env, type: DiagramType, it: ThemeSectionItem, selFor: (p: string | null) => TileSel): Promise<void> {
   const { t } = env;
   if (!it.presets) return;
   const all = Object.keys(env.draft.allPresets(type, it.presets));
   const raw = await env.dialogs.prompt(t('te.presetName'), { label: t('te.presetName'), ok: t('te.addPreset').replace(/^\+\s*/, ''), validate: (v) => (all.includes(slug(v)) ? t('te.presetExists') : null) });
   const n = slug(raw ?? '');
   if (!raw || !n || n === 'theme' || all.includes(n)) return;
-  // a node / participant preset belongs to the shape tab it was added on
-  env.draft.set([type, it.presets, n], LINE_KINDS.has(it.key) ? { color: '@azure' } : tabs ? { fill: '@cream', for: shape } : { fill: '@cream' });
+  env.draft.set([type, it.presets, n], LINE_KINDS.has(it.key) ? { color: '@azure' } : { fill: '@cream' });
   env.flush();
   env.selectTile(selFor(n));
 }

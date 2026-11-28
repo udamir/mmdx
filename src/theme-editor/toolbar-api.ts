@@ -1,5 +1,4 @@
-// What the floating style toolbar edits: the selected tile's style in the theme being edited. A shape's default lives
-// in <type>.<shapesKey>.<shape> (flowchart.nodeShapes, sequence.participantShapes); everything else in <type>.<kind> /
+// What the floating style toolbar edits: the selected tile's style in the theme being edited: <type>.<kind> /
 // <type>.<presets>.<name>.
 import type { Rect } from '../core/types.js';
 import type { StyleToolbarHandle, ToolbarApi } from '../ui/diagram/style-toolbar.js';
@@ -13,7 +12,7 @@ export function styleApi(env: Env, toolbar: () => StyleToolbarHandle): ToolbarAp
   const pal = (): Record<string, string> => ({ ...draft.palette(), ...(obj(draft.current()?.['palette']) as Record<string, string>) });
   const font = (): string => String((draft.isBase() ? draft.current()?.['font'] : draft.current()?.['font'] ?? draft.parent.peek()?.['font']) ?? '');
   // the baseline's item style itself cannot be reset (a baseline preset is emptied instead)
-  const fixed = (): boolean => { const s = sel(); return draft.isBase() && s?.preset === null && !s.shape; };
+  const fixed = (): boolean => { const s = sel(); return draft.isBase() && s?.preset === null; };
   return {
     selection: () => {
       const s = sel();
@@ -37,10 +36,7 @@ export function styleApi(env: Env, toolbar: () => StyleToolbarHandle): ToolbarAp
       const s = sel();
       if (!s) return;
       const entries = typeof k === 'string' ? [[k, v] as const] : Object.entries(k);
-      for (const [key, val] of entries) {
-        if (key === 'shape' && s.shape && s.preset === null) continue; // a shape's default keeps its shape
-        draft.set([...draft.stylePath(s), key], val === null ? undefined : val);
-      }
+      for (const [key, val] of entries) draft.set([...draft.stylePath(s), key], val === null ? undefined : val);
     },
     commit: () => draft.endGroup(),
     canReset: () => {

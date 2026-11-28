@@ -14,7 +14,7 @@ import { signal } from '../../../reactive/signal.js';
 import type { ModuleScope } from '../../../view/module.js';
 import type { EditorCore } from '../../core.js';
 import { withEdit } from '../../kinds/registry.js';
-import { legacyPageFix, legacyPresetFix, legacyReady } from '../../lib/legacy-presets.js';
+import { legacyPageFix, legacyPresetFix, legacyReady, presetShapeFix } from '../../lib/legacy-presets.js';
 import { applyMeta } from '../../ops/doc.js';
 
 /** One problem of the code or the metadata (1-based line, null = no line). */
@@ -74,6 +74,10 @@ function presetIssues(core: EditorCore): Issue[] {
   for (const k of Object.keys(ops.theme.slots) as (ItemKind & keyof typeof KIND_TO_COLL)[]) {
     if (!Object.hasOwn(KIND_TO_COLL, k)) continue;
     const P = presets(meta.styles[k]);
+    // a preset of mmdx 0.4 that sets a shape: presets no longer do, its items draw their own
+    for (const [name, p] of Object.entries(P))
+      if (p.shape !== undefined || (p as Record<string, unknown>)['for'] !== undefined)
+        out.push({ line: null, meta: true, msg: t('problems.presetShape', { name }), fix: presetShapeFix(core, k, name) });
     const users = new Map<string, string[]>();
     for (const [id, m] of Object.entries(meta[KIND_TO_COLL[k]] ?? {})) {
       const p = (m as { preset?: unknown }).preset;

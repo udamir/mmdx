@@ -12,7 +12,7 @@ import { STYLE_KEYS, valueType } from '../meta/keys.js';
 import { hash } from '../layout/cache.js';
 import type { LayeredOptions, LayoutEdge, LayoutNode } from '../layout/layered.js';
 import type { HiddenSets, Port, RenderContext, RenderOptions, TextOpts } from './types.js';
-import { shapeDef, shapeIdOf } from '../shapes/registry.js';
+import { shapeDef } from '../shapes/registry.js';
 
 // ---- style ----------------------------------------------------------------------------------------------------
 
@@ -643,12 +643,3 @@ export function cachedLayout(
   return pos;
 }
 
-/** The node shape a flowchart preset draws (its own shape, else the shape it was saved for). */
-export const presetShape = (p: StyleProps | undefined): string => {
-  const n = p?.shape || p?.for || 'rect';
-  // a Mermaid name (`cyl`) is the shape's id (`cylinder`)
-  return shapeIdOf(n) ?? n;
-};
-
-/** The participant shape a sequence preset draws. */
-export const participantPresetShape = (p: StyleProps | undefined): string => p?.shape || p?.for || 'box';

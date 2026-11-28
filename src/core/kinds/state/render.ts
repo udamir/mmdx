@@ -21,7 +21,7 @@ import { ICON_TOKEN } from '../../icons/names.js';
 import type { FontSpec } from '../../text/measure.js';
 import type { CenterBox, Point, Rect } from '../../types.js';
 import { onOutline } from '../../shapes/outline.js';
-import { byShapeId, shapeDef } from '../../shapes/registry.js';
+import { shapeDef } from '../../shapes/registry.js';
 import { baseStyle, countBy, Defs, edgePath, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, metaPoints, pickStyle, presetOf, stackedShapeNodes, textBlock, urlRef, withLink, boxGrid } from '../../render/common.js';
 import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult } from '../../render/types.js';
@@ -162,7 +162,6 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
   }
 
   // ---- states: styles and sizes
-  const shapeStyles = byShapeId(S.nodeShapes);
   const defaultClass = model.classDefs['default'];
   const nodes = new Map<string, NodeItem>();
   for (const n of model.nodes.values()) {
@@ -203,7 +202,7 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
     const src = metaMediaSource(nm);
     if (src) {
       const kind = src.img != null ? 'image' : 'icon';
-      const st = mergeStyle(ctx, S.node, shapeStyles?.[kind], baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
+      const st = mergeStyle(ctx, S.node, baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
       st.shape = kind;
       const fs = st.fontSize ?? 14;
       const fnt = font(fs, st.fontWeight, st.fontFamily || family);
@@ -213,9 +212,9 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
       nodes.set(n.id, { n, m: nm, st, preset, shape: kind, title: caption, rows: null, deco: null, media: box, w, h, ...xy });
       continue;
     }
-    const def = shapeDef(str(nm.shape) || pst?.shape || S.node.shape || 'rect');
+    const def = shapeDef(str(nm.shape) || S.node.shape || 'rect');
     const shape = def.id;
-    const st = mergeStyle(ctx, S.node, shapeStyles?.[shape], baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
+    const st = mergeStyle(ctx, S.node, baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
     st.shape = shape;
     const fs = st.fontSize ?? 14, padX = st.padX ?? 12, padY = st.padY ?? 8;
     const maxW = Math.max(40, (metaNum(nm.w) ?? st.maxW ?? WRAP) - 2 * padX);

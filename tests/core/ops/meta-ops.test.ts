@@ -183,7 +183,7 @@ describe('style', () => {
     expect(saveAsPreset(e, { kind: 'node', id: 'A' }, '_base').reason).toBe('There already is a preset "_base"');
     const s = saveAsPreset(e, { kind: 'node', id: 'A' }, 'Mine');
     expect(s.name).toBe('mine');
-    expect(s.meta.styles['node']!['mine']).toEqual({ ...core, fill: '@lime', for: 'rect' });
+    expect(s.meta.styles['node']!['mine']).toEqual({ ...core, fill: '@lime' });
     expect(s.meta.nodes!['A']).toEqual({ preset: 'mine' });
     const e2 = env(setStyle(s.meta, [{ kind: 'node', id: 'A' }], { stroke: '#000' }).meta);
     const u = updatePreset(e2, { kind: 'node', id: 'A' });

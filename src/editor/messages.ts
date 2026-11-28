@@ -18,6 +18,7 @@ export const EDITOR_MESSAGES: Messages = {
   'problems.metaShape1': '1 shape is only in layout data — stock Mermaid shows a rectangle', 'problems.metaShapeN': '{n} shapes are only in layout data — stock Mermaid shows rectangles', 'problems.fixMetaShape': 'Write shapes to the Mermaid code',
   'problems.unknownPreset1': 'Preset “{name}” is not defined in this diagram: 1 item draws with the standard look', 'problems.unknownPresetN': 'Preset “{name}” is not defined in this diagram: {n} items draw with the standard look',
   'problems.fixAddPreset': 'Add the preset “{name}” as it was', 'problems.fixDropPreset': 'Remove the preset name',
+  'problems.presetShape': 'Preset “{name}” sets a shape: presets no longer do, its items draw their own shape', 'problems.fixPresetShape': 'Give its items the shape',
   'problems.pagePreset': 'Page preset “{name}” is ignored: page presets are gone, the page uses its own settings', 'problems.fixPagePreset': 'Write its settings into the page', 'problems.fixDropPagePreset': 'Remove the page preset name',
   'problems.attrPreset': 'Attribute looks of earlier versions in table {table} are ignored', 'problems.fixAttrPreset': 'Write them as bold, italic and colour',
   'problems.count1': '{n} problem', 'problems.countN': '{n} problems', 'problems.inCode': 'in the Mermaid code', 'problems.inMeta': 'in the metadata',

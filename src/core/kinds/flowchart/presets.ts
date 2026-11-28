@@ -16,9 +16,6 @@ export function flowPresets(meta: DiagramMeta): FlowPresets {
   return { node: presets(meta.styles['node']), group: presets(meta.styles['group']), edge: presets(meta.styles['edge']) };
 }
 
-/** Which shape a node preset belongs to (theme editor / preset pickers): its "shape", else "for", else rectangle. */
-export { presetShape } from '../../render/common.js';
-
 export function nodePreset(n: FlowNode, meta: DiagramMeta, P: FlowPresets): string {
   const m = meta.nodes?.[n.id];
   if (typeof m?.preset === 'string' && m.preset) return m.preset;

@@ -41,7 +41,6 @@ import { seqPresets, type SeqPresets } from './presets.js';
 import { minOf } from '../../geom.js';
 
 /** A participant preset belongs to one shape (like node presets): its own "shape", else "for", else the box. */
-export { participantPresetShape } from '../../render/common.js';
 
 
 interface Layout {
@@ -332,10 +331,9 @@ function measureParts(r: SeqRun): Part[] {
     const m = mt('participants', p.id);
     const preset = str(m.preset) ?? '';
     const pst = presetOf(P.participant, preset);
-    // the shape first (own > Mermaid's type / actor > preset > theme): each shape has its own default style in the
-    // theme (sequence.participantShapes.<shape>)
-    const shape = str(m.shape) || p.shape || (p.kind === 'actor' ? 'actor' : null) || pst?.shape || S.participant.shape || 'box';
-    const st = mergeStyle(ctx, S.participant, S.participantShapes?.[shape], baseStyle(meta, 'participant'), pst, pickStyle(m));
+    // the shape: own > Mermaid's type / actor > the style's (never a preset's, design 006)
+    const shape = str(m.shape) || p.shape || (p.kind === 'actor' ? 'actor' : null) || S.participant.shape || 'box';
+    const st = mergeStyle(ctx, S.participant, baseStyle(meta, 'participant'), pst, pickStyle(m));
     st.shape = shape;
     const fontSize = st.fontSize ?? 14, padX = st.padX ?? 0, padY = st.padY ?? 8;
     const fnt = font(fontSize, st.fontWeight, st.fontFamily || family);

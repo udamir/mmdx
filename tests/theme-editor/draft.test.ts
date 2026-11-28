@@ -133,7 +133,7 @@ describe('Draft', () => {
     expect(low.lowContrast(sel)).toBeCloseTo(1.16, 1);
     expect(low.lowContrast({ ...sel, preset: null })).toBeNull();
     expect(low.stylePath(sel)).toEqual(['flowchart', 'nodePresets', 'faint']);
-    expect(low.stylePath({ ...sel, preset: null, shape: 'rect', shapesKey: 'nodeShapes' })).toEqual(['flowchart', 'nodeShapes', 'rect']);
+    expect(low.stylePath({ ...sel, preset: null })).toEqual(['flowchart', 'node']);
   });
 
   // design 006: a theme holds only colours; the sections it edited are the style's, edited in the Style tab (task 6.4)
@@ -151,7 +151,7 @@ describe('Draft', () => {
     // in a theme every field inherits; in the baseline only presets and shape defaults do
     expect([d.inheritsFor(item), d.inheritsFor(core)]).toEqual([true, true]);
     const base = make({ id: BASELINE, flowchart: { node: { fill: '#eeeeee' } } });
-    expect([base.inheritsFor(item), base.inheritsFor(core), base.inheritsFor({ ...item, shape: 'rect', shapesKey: 'nodeShapes' })]).toEqual([false, true, true]);
+    expect([base.inheritsFor(item), base.inheritsFor(core)]).toEqual([false, true]);
     expect(base.inheritedFor(core)).toEqual({ fill: '#eeeeee' });
   });
 });

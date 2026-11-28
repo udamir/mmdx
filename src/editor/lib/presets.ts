@@ -4,8 +4,7 @@
 // Used by the Properties panel and by the style toolbar's preset popover.
 import { deleteLocalPreset, ownLook, PRESET_KEYS, presetUsers, saveAsPreset, setStyle, suggestPresetName, updatePreset } from '../../core/ops/style-ops.js';
 import { ensure, tidy, cloneMeta } from '../../core/ops/meta-util.js';
-import { currentPreset, nodeShapeOf, participantShapeOf, presetOfItem, presetsFor } from '../../core/ops/style-env.js';
-import { participantPresetShape, presetShape } from '../../core/render/common.js';
+import { currentPreset, presetOfItem, presetsFor, shapeOfItem } from '../../core/ops/style-env.js';
 import { KIND_TO_COLL } from '../../core/meta/types.js';
 import type { ItemRef } from '../../core/types.js';
 import { h, icon } from '../../ui/kit/h.js';
@@ -74,7 +73,6 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
   const env = core.styleEnv();
   const { kind, id } = ref;
   const cols = opts.cols ?? 2;
-  const nodeShape = kind === 'node' ? nodeShapeOf(env, id) : null;
   const ownPreset = env.meta[KIND_TO_COLL[kind]]?.[id]?.preset;
   // several items (bulk) with different presets: no tile is theirs
   const presetOf = (r: ItemRef): string => {
@@ -89,14 +87,9 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
   const autoName = own ? '' : currentPreset(env, ref);
   grid.style.setProperty('--pp-cols', String(cols));
   const P = presetsFor(env, kind) ?? {};
-  // nodes / participants: only the presets of the item's shape
-  const shape = kind === 'node' ? nodeShape : kind === 'participant' ? participantShapeOf(env, id) : null;
-  const shapeOf = (p: string): string | undefined => {
-    const st = P[p];
-    if (!st) return undefined;
-    return kind === 'participant' ? participantPresetShape(st) : presetShape(st);
-  };
-  const all = Object.keys(P).filter((p) => !shape || shapeOf(p) === shape || p === own);
+  // every preset of the item type (design 006: a preset has no shape), each drawn in the item's own shape
+  const shape = shapeOfItem(env, ref);
+  const all = Object.keys(P);
   const items: [HTMLElement, string][] = [];
   const done = (): void => opts.after?.();
   const tile = (name: string): void => {
@@ -167,7 +160,7 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
   const draw = (): void => {
     for (const [pic, name] of items) {
       try {
-        drawItemPreview(pic, previewKind(env.model.type, kind), name, env.theme, { fit: { h: fitH }, styles: env.meta.styles, ...(kind === 'node' || kind === 'participant' ? (shape ? { shape } : {}) : {}) });
+        drawItemPreview(pic, previewKind(env.model.type, kind), name, env.theme, { fit: { h: fitH }, styles: env.meta.styles, ...(shape ? { shape } : {}) });
       } catch (e) {
         console.error('[mmdx] preset preview', e);
       }
