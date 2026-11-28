@@ -8,7 +8,7 @@ import { tidy } from '../../ops/meta-util.js';
 import type { ErGeometry } from '../../render/types.js';
 import type { ItemRef } from '../../types.js';
 import type { OpsKind } from '../../kind/ops-types.js';
-import { asPresets, collectionOps, lineSpan, pinAutoPlaced, rankByLine, resetGroupScope } from '../ops-kit.js';
+import { collectionOps, lineSpan, pinAutoPlaced, rankByLine, resetGroupScope } from '../ops-kit.js';
 
 
 export const OPS: OpsKind<ErModel, ErGeometry> = {
@@ -75,9 +75,9 @@ export const OPS: OpsKind<ErModel, ErGeometry> = {
   },
   isEmpty: (model) => !model.entities.size && !model.groups.size,
   theme: { slots: { entity: 'er.entity', rel: 'er.rel', group: 'flowchart.group' } },
-  presets: (theme, meta) => asPresets(erPresets(theme, meta)),
-  codePreset(model, meta, theme, { kind, id }) {
-    const P = erPresets(theme, meta);
+  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
+  codePreset(model, meta, { kind, id }) {
+    const P = erPresets(meta);
     if (kind === 'entity') {
       const e = model.entities.get(id);
       return e ? entityPreset(e, meta, P) : '';

@@ -76,7 +76,7 @@ describe('a shape change', () => {
   });
 
   test('keeps a metadata shape where the preset draws another one, and for shapes Mermaid lacks', () => {
-    const e = mount('flowchart LR\n  A["Report"]\n%%@ node A {"preset":"db"}');
+    const e = mount('flowchart LR\n  A["Report"]\n%%@ node A {"preset":"db"}\n%%@ style.node db {"shape":"cylinder"}');
     const refs = [{ kind: 'node' as const, id: 'A' }];
     styleWithShapes(e.core, refs, { shape: 'diamond' }, 'Style', (m) => m);
     expect(e.core.code).toBe('flowchart LR\n  A{"Report"}');

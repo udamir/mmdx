@@ -45,4 +45,10 @@ describe('validateStyle', () => {
       ['style.unknown-key', 'palette'], ['style.literal-colour', 'flowchart.node.text'],
     ]);
   });
+
+  it('a style holds no item presets: an old file\'s are reported and dropped (page presets stay)', () => {
+    const r = validateStyle({ id: 'old', flowchart: { node: { radius: 2 }, nodePresets: { core: { fill: '@lime' } }, pagePresets: { p: { pad: 4 } } } });
+    expect(r.style).toEqual({ id: 'old', flowchart: { node: { radius: 2 }, pagePresets: { p: { pad: 4 } } } });
+    expect(r.diagnostics.map((d) => [d.code, d.params?.['key']])).toEqual([['style.no-presets', 'flowchart.nodePresets']]);
+  });
 });

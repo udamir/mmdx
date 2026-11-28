@@ -1,8 +1,12 @@
 // The problems of the code panel (A.1 rows 5, 6): the code's and the metadata's issues, the Problems list (folding,
 // a click to the line, a fix), the gutter marks, and the issue pill at the top centre while the panel is closed
 // (loaded the first time it shows).
+import { withOps } from '../../../core/kinds/registry.js';
 import { checkMetaLine } from '../../../core/meta/index.js';
-import type { Diagnostic } from '../../../core/types.js';
+import { KIND_TO_COLL } from '../../../core/meta/types.js';
+import { cloneMeta, ensure, tidy } from '../../../core/ops/meta-util.js';
+import { presets } from '../../../core/render/common.js';
+import type { Diagnostic, ItemKind } from '../../../core/types.js';
 import type { BlockHandle } from '../../../ui/blocks/block.js';
 import type { PillProps } from '../../../ui/blocks/pill.js';
 import { h, icon } from '../../../ui/kit/h.js';
@@ -10,6 +14,8 @@ import { signal } from '../../../reactive/signal.js';
 import type { ModuleScope } from '../../../view/module.js';
 import type { EditorCore } from '../../core.js';
 import { withEdit } from '../../kinds/registry.js';
+import { legacyPresetFix, legacyReady } from '../../lib/legacy-presets.js';
+import { applyMeta } from '../../ops/doc.js';
 
 /** One problem of the code or the metadata (1-based line, null = no line). */
 export interface Issue {
@@ -43,8 +49,46 @@ export function codeIssues(core: EditorCore): Issue[] {
     const i = L.findIndex((l) => l.trim() && !l.trim().startsWith('%%') && l.trim() !== '---');
     for (const it of out) if (it.line == null) it.line = i < 0 ? 1 : i + 1;
   }
+  out.push(...presetIssues(core));
   out.push(...(withEdit(M, (k, m) => k.problems?.(core, m)) ?? []));
   out.sort((a, b) => (a.line ?? 1e9) - (b.line ?? 1e9));
+  return out;
+}
+
+/**
+ * Items naming a preset the diagram does not define (design 006: themes and styles hold no presets, so a file of mmdx
+ * 0.4 naming `core` or `sync` draws those items with the standard look). One issue per preset name; its fix writes the
+ * preset as it was in earlier versions (the kind's `legacyPresets`), else removes the name from the items.
+ */
+function presetIssues(core: EditorCore): Issue[] {
+  const t = core.i18n.t, meta = core.meta;
+  const ops = withOps(core.model, (o) => o);
+  if (!ops) return [];
+  const out: Issue[] = [];
+  for (const k of Object.keys(ops.theme.slots) as (ItemKind & keyof typeof KIND_TO_COLL)[]) {
+    if (!Object.hasOwn(KIND_TO_COLL, k)) continue;
+    const P = presets(meta.styles[k]);
+    const users = new Map<string, string[]>();
+    for (const [id, m] of Object.entries(meta[KIND_TO_COLL[k]] ?? {})) {
+      const p = (m as { preset?: unknown }).preset;
+      if (typeof p === 'string' && p && !Object.hasOwn(P, p)) users.set(p, [...(users.get(p) ?? []), id]);
+    }
+    for (const [name, ids] of users) {
+      // until the presets of earlier versions are in, no fix: it may be "add it as it was"
+      const fix = !legacyReady(core) ? undefined : legacyPresetFix(core, [k], name) ?? {
+        label: t('problems.fixDropPreset'),
+        run: () => {
+          const m = cloneMeta(core.meta);
+          for (const id of ids) {
+            delete ensure(m, k, id).preset;
+            tidy(m, k, id);
+          }
+          applyMeta(core, t('problems.fixDropPreset'), { meta: m });
+        },
+      };
+      out.push({ line: null, meta: true, msg: t(ids.length === 1 ? 'problems.unknownPreset1' : 'problems.unknownPresetN', { name, n: ids.length }), ...(fix ? { fix } : {}) });
+    }
+  }
   return out;
 }
 

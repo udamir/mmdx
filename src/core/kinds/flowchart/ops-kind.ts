@@ -8,7 +8,7 @@ import { tidy } from '../../ops/meta-util.js';
 import type { FlowGeometry } from '../../render/types.js';
 import type { ItemRef } from '../../types.js';
 import type { OpsKind } from '../../kind/ops-types.js';
-import { asPresets, collectionOps, lineSpan, pinAutoPlaced, rankByLine, resetGroupScope } from '../ops-kit.js';
+import { collectionOps, lineSpan, pinAutoPlaced, rankByLine, resetGroupScope } from '../ops-kit.js';
 
 
 export const OPS: OpsKind<FlowchartModel, FlowGeometry> = {
@@ -95,16 +95,16 @@ export const OPS: OpsKind<FlowchartModel, FlowGeometry> = {
     });
   },
   setDirection: (code, _model, dir) => setFlowDirection(code, dir),
-  codePreset(model, meta, theme, { kind, id }) {
+  codePreset(model, meta, { kind, id }) {
     if (kind !== 'node' && kind !== 'edge' && kind !== 'group') return undefined;
-    const P = flowPresets(theme, meta);
+    const P = flowPresets(meta);
     if (kind === 'node') {
       const n = model.nodes.get(id);
       return n ? nodePreset(n, meta, P) : '';
     }
     if (kind === 'edge') {
       const e = model.edges.find((x) => x.id === id);
-      return e ? edgePreset(e, meta, P) : '';
+      return e ? edgePreset(e, meta) : '';
     }
     const g = model.groups.get(id);
     return g ? groupPreset(g, meta, P) : '';
@@ -136,5 +136,5 @@ export const OPS: OpsKind<FlowchartModel, FlowGeometry> = {
   },
   isEmpty: (model) => !model.nodes.size,
   theme: { slots: { node: 'flowchart.node', group: 'flowchart.group', edge: 'flowchart.edge' } },
-  presets: (theme, meta) => asPresets(flowPresets(theme, meta)),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
 };

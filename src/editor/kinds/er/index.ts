@@ -5,14 +5,19 @@ import type { Direction, ErModel } from '../../../core/model.js';
 import {
   addERRel, addEntity, canGroupER, deleteER, erFragment, groupER, reconnectER, relabelErGroup, setErGroupDirection, ungroupER, updateEntity, updateRel,
 } from '../../../core/kinds/er/ops.js';
+import { LEGACY_ATTR_LOOKS } from '../../../core/kinds/er/legacy-presets.js';
+import { erPresets } from '../../../core/kinds/er/presets.js';
+import { cloneMeta, ensure } from '../../../core/ops/meta-util.js';
 import type { ErGeometry } from '../../../core/render/types.js';
 import type { Point } from '../../../core/types.js';
 import type { EditorCore, Sel } from '../../core.js';
+import { applyMeta } from '../../ops/doc.js';
 import { placeNew } from '../../ops/insert.js';
 import { attrEditor, relEditor } from './props.js';
 import { tableIcon } from '../palette.js';
 import type { EditKind, PropControl } from '../types.js';
 import { innermostAt, newestBetween, oneLine } from '../util.js';
+import { legacyPresetFix } from '../../lib/legacy-presets.js';
 
 /** The innermost visible subgraph around a point (a dropped table joins it). */
 const groupAt = (core: EditorCore, pt: Point): string | null => (core.geom.type === 'er' ? innermostAt(core.geom.groups, pt) : null);
@@ -91,9 +96,33 @@ export const EDIT: EditKind<ErModel, ErGeometry> = {
   },
   problems(core, M) {
     const t = core.i18n.t;
-    const P = (core.result.theme.er.entityPresets ?? {}) as Record<string, unknown>;
-    const G = (core.result.theme.flowchart.groupPresets ?? {}) as Record<string, unknown>;
-    return M.undefinedClasses.filter(({ cls }) => !Object.hasOwn(P, cls) && !Object.hasOwn(G, cls)).map(({ cls, line }) => ({ line: line + 1, msg: t('problems.undefinedClass', { cls }) }));
+    // a class is fine when it names one of the diagram's table or subgraph presets
+    const { entity: P, group: G } = erPresets(core.meta);
+    const out: { line: number | null; msg: string; meta?: boolean; fix?: { label: string; run(): void } }[] =
+      M.undefinedClasses.filter(({ cls }) => !Object.hasOwn(P, cls) && !Object.hasOwn(G, cls)).map(({ cls, line }) => {
+        const fix = legacyPresetFix(core, ['entity', 'group'], cls);
+        return { line: line + 1, msg: t('problems.undefinedClass', { cls }), ...(fix ? { fix } : {}) };
+      });
+    // attribute looks of mmdx 0.4 (`attrs.<name>.preset`) are ignored: the fix writes them as the attribute's own keys
+    for (const [table, m] of Object.entries(core.meta.entities ?? {})) {
+      if (!Object.values(m.attrs ?? {}).some((a) => typeof a?.preset === 'string')) continue;
+      out.push({
+        line: null, meta: true, msg: t('problems.attrPreset', { table }),
+        fix: {
+          label: t('problems.fixAttrPreset'),
+          run: () => {
+            const meta = cloneMeta(core.meta);
+            for (const a of Object.values(ensure(meta, 'entity', table).attrs ?? {}) as Record<string, unknown>[]) {
+              const old = typeof a['preset'] === 'string' ? LEGACY_ATTR_LOOKS[a['preset']] : undefined;
+              for (const [k, v] of Object.entries(old ?? {})) if (a[k] === undefined) a[k] = v;
+              delete a['preset'];
+            }
+            applyMeta(core, t('problems.fixAttrPreset'), { meta });
+          },
+        },
+      });
+    }
+    return out;
   },
   shapesLabel: 'tools.table',
 };

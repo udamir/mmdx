@@ -251,7 +251,7 @@ function flowRun(model: FlowchartModel, env: RenderEnv): FlowRun {
   const icons = (k: MediaKit, color: string | undefined, size: number, line: number | null | undefined): IconResolver =>
     k.iconResolver(ctx, color, size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line });
   return {
-    model, env, P: flowPresets(env.theme, env.meta), family: env.theme.font, wrapWidth: cfg.wrappingWidth ?? WRAP_WIDTH, kit, given,
+    model, env, P: flowPresets(env.meta), family: env.theme.font, wrapWidth: cfg.wrappingWidth ?? WRAP_WIDTH, kit, given,
     labelLines(label, md, fnt, color, line, maxW, mdW) {
       const k = needsRuns(label, md) ? kit() : null;
       const runs = k ? k.labelRuns(label, { markdown: !!md, icons: icons(k, color, fnt.size, line), iconSize: fnt.size, links }) : null;
@@ -505,7 +505,7 @@ function edgeStyle(r: FlowRun, e: FlowEdge): { em: ItemMeta; preset: string; st:
   const { model, env, P } = r;
   const { ctx, theme: T, meta } = env;
   const em = edgeMeta(e, meta) ?? EMPTY_META;
-  const preset = edgePreset(e, meta, P);
+  const preset = edgePreset(e, meta);
   const ls = model.linkStyles[String(e.index)] ?? model.linkStyles['default'];
   const lsMapped = ls ? { color: ls.stroke, width: ls.strokeWidth, dash: ls.dash, labelColor: ls.text } : null;
   return { em, preset, st: mergeStyle(ctx, ...edgeStyleLayers(T, meta, P, preset), lsMapped, pickStyle(em)) };

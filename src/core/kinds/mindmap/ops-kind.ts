@@ -2,16 +2,15 @@
 import type { MindmapModel } from '../../model.js';
 import { descendantsOf } from './parse.js';
 import { cloneMind, deleteMind, mindNodeAt, moveMind, remapMindMeta, subtreeEnd } from './ops.js';
-import { mindPresets } from './presets.js';
 import type { MindmapGeometry } from '../../render/types.js';
 import type { ItemRef } from '../../types.js';
 import type { OpsKind } from '../../kind/ops-types.js';
-import { asPresets, collectionOps } from '../ops-kit.js';
+import { collectionOps } from '../ops-kit.js';
 
 export const OPS: OpsKind<MindmapModel, MindmapGeometry> = {
   type: 'mindmap',
   theme: { slots: { node: 'mindmap.node' } },
-  presets: (theme, meta) => asPresets(mindPresets(theme, meta)),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
   ...collectionOps<MindmapModel, MindmapGeometry>([
     { kind: 'node', ids: (m) => m.nodes.keys(), has: (m, id) => m.nodes.has(id), boxes: (g) => g.nodes, texts: (m) => [...m.nodes.values()].map((n) => [n.id, [n.written ?? undefined, n.label, ...n.classes]] as const) },
   ]),

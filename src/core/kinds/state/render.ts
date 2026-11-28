@@ -91,7 +91,7 @@ interface NoteItem extends CenterBox {
 export function renderState(model: StateModel, env: RenderEnv): SubResult {
   const { ctx, theme: T, meta, opts } = env;
   const S = T.state;
-  const P = statePresets(T, meta);
+  const P = statePresets(meta);
   const family = T.font;
   const defs = new Defs(ctx.idPrefix);
   const routingDefault = meta.canvas.routing || 'curved';

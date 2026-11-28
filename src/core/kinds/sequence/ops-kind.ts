@@ -1,6 +1,5 @@
 // The sequence ops kind: code order (participants trade places, items move within their blocks), positional ids and
 // the metadata that follows them.
-import { seqPresets } from './presets.js';
 import { activationsOf } from '../../ids.js';
 import type { ItemRef } from '../../types.js';
 import type { SequenceModel } from '../../model.js';
@@ -10,7 +9,7 @@ import { swapParticipant } from './ops.js';
 import type { LineSpan } from '../../ops/types.js';
 import type { SequenceGeometry } from '../../render/types.js';
 import type { OpsKind } from '../../kind/ops-types.js';
-import { asPresets, lineSpan } from '../ops-kit.js';
+import { lineSpan } from '../ops-kit.js';
 
 
 export const OPS: OpsKind<SequenceModel, SequenceGeometry> = {
@@ -127,7 +126,7 @@ export const OPS: OpsKind<SequenceModel, SequenceGeometry> = {
   },
   isEmpty: (model) => !model.participants.length,
   theme: { slots: { participant: 'sequence.participant', message: 'sequence.message', block: 'sequence.block', note: 'sequence.note', activation: 'sequence.activation', box: 'sequence.box' } },
-  presets: (theme, meta) => asPresets(seqPresets(theme, meta)),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => m.LEGACY_PRESETS),
   drawn: (g) => [
     ...[...g.participants].map(([id, box]) => ({ ref: { kind: 'participant' as const, id }, box })),
     ...[...g.boxes].map(([id, box]) => ({ ref: { kind: 'box' as const, id }, box })),

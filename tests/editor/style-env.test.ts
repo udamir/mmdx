@@ -2,7 +2,7 @@
 // The editor's one style environment (X17, BUG-009): core.styleEnv() is what the canvas (copy / paste style, lanes) and the panels, toolbars and presets read; it carries the unresolved theme too, so both paths agree.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { memoryStorage } from '../../src/adapters/storage.js';
-import { currentPreset, themePresetsOf } from '../../src/core/ops/style-env.js';
+import { currentPreset } from '../../src/core/ops/style-env.js';
 import { DiagramEditor } from '../../src/editor/editor.js';
 
 beforeAll(() => {
@@ -26,9 +26,6 @@ describe('core.styleEnv()', () => {
     expect(env.model).toBe(core.model);
     expect(env.meta).toBe(core.meta);
     expect(env.theme).toBe(r.theme);
-    // the panels' builder (ops/doc.ts) had the unresolved theme and the canvas's did not: both read this one now
-    expect(env.rawTheme).toEqual(core.ctx.themes.composed(r.themeId, r.styleId));
-    expect(themePresetsOf(env, 'node', true)).toEqual(themePresetsOf({ ...env, rawTheme: core.ctx.themes.composed(r.themeId, r.styleId) }, 'node', true));
     for (const v of ['#ff0000', 'red', 'nonsense']) expect(env.color?.(v)).toBe(r.rctx.color(v));
     // what the canvas asks of it (lanes) and what the panels ask (the preset) agree
     expect(currentPreset(env, { kind: 'group', id: 'G' })).toBe('lane');

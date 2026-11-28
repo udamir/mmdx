@@ -33,7 +33,6 @@ const ER_TABLE_CSS = /* css */ `
 .attr-edit { position: absolute; z-index: 30; box-sizing: border-box; margin: 0; padding: 0 6px; border: 1.5px solid var(--accent); border-radius: 4px;
   background: var(--surface); color: var(--ink); outline: none; font-family: inherit; }
 .attr-edit.bad { border-color: var(--danger); }
-.attr-pp { display: grid; place-items: center; font-size: 13px; background: var(--surface); }
 `;
 
 const NOOP: Gesture = { move: () => undefined };

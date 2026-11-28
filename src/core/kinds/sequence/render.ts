@@ -266,7 +266,7 @@ export function renderSequence(model: SequenceModel, env: RenderEnv): SubResult 
 function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
   const { ctx, theme: T, meta, opts } = env;
   const S = T.sequence;
-  const P = seqPresets(T, meta);
+  const P = seqPresets(meta);
   const c = meta.canvas;
   const SL = S.layout;
   const L: Layout = {

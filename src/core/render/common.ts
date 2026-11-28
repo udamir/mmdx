@@ -67,10 +67,13 @@ export function baseStyle(meta: { styles: Record<string, Record<string, unknown>
   return b && typeof b === 'object' ? b : undefined;
 }
 
-/** Theme presets of a kind, overridden by the diagram's own `style.<kind>` presets. */
-export function presets(theme: Record<string, StyleProps> | undefined, own: Record<string, unknown> | undefined): Record<string, StyleProps> {
-  const out: Record<string, StyleProps> = { ...theme };
-  for (const [k, v] of Object.entries(own ?? {})) if (v && typeof v === 'object') out[k] = v as StyleProps;
+/**
+ * The presets of a kind: the diagram's own `style.<kind>` entries (design 006: themes and styles hold none), without the
+ * diagram-wide base style (`_base`, a layer of every item, not a preset).
+ */
+export function presets(own: Record<string, unknown> | undefined): Record<string, StyleProps> {
+  const out: Record<string, StyleProps> = {};
+  for (const [k, v] of Object.entries(own ?? {})) if (k !== '_base' && v && typeof v === 'object') out[k] = v as StyleProps;
   return out;
 }
 

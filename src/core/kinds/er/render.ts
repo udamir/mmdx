@@ -28,7 +28,7 @@ import { dashAttrs } from '../../shapes/dash.js';
 import { attrLook, entityPreset, erGroupPreset, erPresets, highlight, relPreset } from './presets.js';
 import { maxOf } from '../../geom.js';
 
-export { ATTR_PRESETS, attrLook, entityPreset, erGroupPreset, erPresets, relPreset, type ErPresets } from './presets.js';
+export { attrLook, entityPreset, erGroupPreset, erPresets, relPreset, type ErPresets } from './presets.js';
 
 const ENTITY_KEYS = ['mode', 'showTypes', 'showComments', 'pkUnderline', 'attrSize', 'attrColor', 'maxW', 'minW'];
 
@@ -87,7 +87,7 @@ const across = (d: Direction): boolean => d === 'LR' || d === 'RL';
 export function renderER(model: ErModel, env: RenderEnv): SubResult {
   const { ctx, theme: T, meta, opts } = env;
   const E = T.er;
-  const P = erPresets(T, meta);
+  const P = erPresets(meta);
   const family = T.font;
   const hidden = { entity: hiddenOf(opts, 'entity'), rel: hiddenOf(opts, 'rel'), group: hiddenOf(opts, 'group') };
   const tableView = new Set(opts.tableView ?? []);

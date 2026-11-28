@@ -335,9 +335,8 @@ describe('right panels', () => {
     pop().querySelector<HTMLButtonElement>('.asp-sw[aria-label="red"]')!.click();
     expect(e.core.getM('entity', 'CUSTOMER').attrs).toEqual({ full_name: { italic: true, color: '@red' } });
     expect(pop().querySelector('.asp-italic')!.classList.contains('on')).toBe(true);
-    // a preset replaces the own look
-    Array.from(pop().querySelectorAll<HTMLButtonElement>('.asp-chip')).find((b) => b.textContent === 'Key')!.click();
-    expect(e.core.getM('entity', 'CUSTOMER').attrs).toEqual({ full_name: { preset: 'key' } });
+    // attributes have no presets (design 006): the popup offers none
+    expect(pop().querySelector('.asp-chip')).toBeNull();
     await flush();
     expect($$('.mmdx-panel.props .attr-style')[1]!.classList.contains('set')).toBe(true);
     // an emptied line deletes the attribute

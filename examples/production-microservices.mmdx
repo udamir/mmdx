@@ -63,6 +63,24 @@ flowchart TB
   lviz --> kibana
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
+%%@ canvas {"v":1}
+%%@ style.edge event {"color":"@iris","dash":"1.5 4","arrow":"filled","width":1.6}
+%%@ style.edge logs {"color":"@brown"}
+%%@ style.edge read {"color":"@azure"}
+%%@ style.edge sync {"color":"@line","dash":"6 4","arrow":"filled"}
+%%@ style.edge write {"color":"@emerald"}
+%%@ style.node analytics {"fill":"@lilac","stack":true}
+%%@ style.node api {"fill":"@sky","stack":true}
+%%@ style.node client {"fill":"@paper","stack":true}
+%%@ style.node core {"fill":"@lime","stack":true}
+%%@ style.node event-bus {"shape":"hcyl","fill":"@violet","fontSize":11,"minW":130,"minH":54,"strokeWidth":1.3}
+%%@ style.node gateway {"fill":"@sand"}
+%%@ style.node infra {"fill":"@ochre","stroke":"@bronze"}
+%%@ style.node metrics {"fill":"@moss","stroke":"@forest"}
+%%@ style.node security {"fill":"@rose","stack":true}
+%%@ style.node service {"fill":"@cream","stack":true}
+%%@ style.node storage {"fill":"@green","stack":true}
+%%@ style.node ui {"fill":"@peach","stack":true}
 %%@ node web {"x":420,"y":110,"w":150,"h":60}
 %%@ node desktop {"x":665,"y":110,"w":150,"h":60}
 %%@ node mobile {"x":910,"y":110,"w":150,"h":60}

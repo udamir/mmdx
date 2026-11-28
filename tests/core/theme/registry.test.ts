@@ -137,9 +137,9 @@ describe('ThemeRegistry', () => {
     expect(t.canvas.pad).toBe(16);
     expect(t.font).toMatch(/Open Sans/);
     expect(t.flowchart.node).toEqual({ text: '#111111' });
-    expect(t.flowchart.edgePresets).toEqual({});
+    expect(t.flowchart.edge).toEqual({});
     expect(t.sequence.layout).toEqual({});
-    expect(t.er.relPresets).toEqual({});
+    expect(t.er.rel).toEqual({});
     expect(t.appearance).toBe('light');
     expect(t.look).toEqual({ handDrawn: 0, fillStyle: 'solid' });
     expect(new ThemeRegistry().get('x').id).toBe('default-light');

@@ -123,7 +123,6 @@ export const STYLE_TOOLBAR_CSS = /* css */ `
 .pp-pic svg { display: block; }
 .pp-name { font-size: 11.5px; color: var(--mmdx-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-item.on .pp-name { color: var(--mmdx-accent); font-weight: 600; }
-.pp-sep { grid-column: 1 / -1; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--mmdx-muted); margin-top: 6px; }
 .pp-del { position: absolute; top: -6px; right: -6px; width: 17px; height: 17px; border-radius: 50%; background: var(--mmdx-float); box-shadow: 0 1px 3px rgba(0,0,0,.3);
   display: none; place-items: center; font-size: 12px; line-height: 1; color: var(--mmdx-text-2); border: 0; padding: 0; }
 .pp-item:hover .pp-del, .pp-item:focus-within .pp-del { display: grid; }

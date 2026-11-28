@@ -13,6 +13,10 @@ stateDiagram-v2
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
 %%@ canvas {"v":1}
+%%@ style.node done {"fill":"@sage","stroke":"@emerald"}
+%%@ style.node error {"fill":"@rose","stroke":"@red"}
+%%@ style.node idle {"fill":"@smoke","stroke":"@silver","text":"@slate"}
+%%@ style.node waiting {"fill":"@butter","stroke":"@bronze"}
 %%@ node Red {"preset":"error"}
 %%@ node Green {"preset":"done"}
 %%@ node Yellow {"preset":"waiting"}

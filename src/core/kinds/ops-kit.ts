@@ -1,9 +1,9 @@
 // The ops-kind kit (X3, task 4.5): what the graph kinds' ops (flowchart, state, ER, mindmap) wrote out each — the
 // lookups over their collections (find, exists, search, the ids in use and taken, the drawn items, a box, a line)
 // from one declaration per collection; an item's line span and code rank; pinning auto-placed items before a manual
-// placement; "Reset positions in this group" (counting hand-placed groups outside it too, B22); and the presets cast.
+// placement; "Reset positions in this group" (counting hand-placed groups outside it too, B22).
 import { KIND_TO_COLL, type DiagramMeta, type MetaIds } from '../meta/types.js';
-import type { DrawnItem, Presets } from '../kind/types.js';
+import type { DrawnItem } from '../kind/types.js';
 import type { OpsKind } from '../kind/ops-types.js';
 import { ensure, getM, tidy } from '../ops/meta-util.js';
 import type { LineSpan } from '../ops/types.js';
@@ -68,8 +68,6 @@ export const lineSpan = (li: number | null | undefined): LineSpan | null => (li 
 export const rankByLine = (arr: readonly { id: string; key: number | null | undefined }[], id: string): number =>
   arr.slice().sort((a, b) => (a.key ?? 1e9) - (b.key ?? 1e9)).findIndex((x) => x.id === id);
 
-/** A kind's presets as the ops read them (each kind's own typed table). */
-export const asPresets = (p: object): Partial<Record<ItemKind, Presets>> => p as Partial<Record<ItemKind, Presets>>;
 
 /**
  * Auto-placed items are laid out below hand-placed ones: before the first manual placement they are pinned where

@@ -124,7 +124,7 @@ describe('sequence look defaults (T11.2): dotted replies dashed, block kind tags
     expect(line(svg, 'm1')).not.toContain('stroke-dasharray');
     expect(line(svg, 'm2')).toContain('stroke-dasharray="4 3"');
     expect(line(svg, 'm3')).toContain('stroke-dasharray="4 3"');
-    expect(line(renderProd(`${SRC}%%@ message m2 {"preset":"async"}`).svg, 'm2')).toContain('stroke-dasharray="8 5"');
+    expect(line(renderProd(`${SRC}%%@ message m2 {"preset":"async"}\n%%@ style.message async {"dash":"8 5"}`).svg, 'm2')).toContain('stroke-dasharray="8 5"');
     expect(line(renderProd(`${SRC}%%@ message m2 {"dash":"1.5 4"}`).svg, 'm2')).not.toContain('stroke-dasharray="4 3"');
   });
   it('blocks show their kind in the corner; the "plain-blocks" page preset hides it; a block\'s own showTag wins', () => {

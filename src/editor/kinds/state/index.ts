@@ -19,6 +19,8 @@ import { registerExtendedShapes } from '../../../core/extras.js';
 import type { ItemRef, Point } from '../../../core/types.js';
 import type { DiagramMeta } from '../../../core/meta/types.js';
 import { OPS as STATE_OPS } from '../../../core/kinds/state/ops-kind.js';
+import { statePresets } from '../../../core/kinds/state/presets.js';
+import { legacyPresetFix } from '../../lib/legacy-presets.js';
 import type { EditorCore, Sel } from '../../core.js';
 import { placeNew } from '../../ops/insert.js';
 import { blockIcon, noteIcon, shapeIcon, type PaletteItem } from '../palette.js';
@@ -295,8 +297,13 @@ export const EDIT: EditKind<StateModel, StateGeometry> = {
   problems(core, M) {
     const t = core.i18n.t;
     const out: { line: number | null; msg: string }[] = [];
-    const P = (core.result.theme.state.nodePresets ?? {}) as Record<string, unknown>;
-    for (const { cls, line } of M.undefinedClasses) if (!Object.hasOwn(P, cls)) out.push({ line: line + 1, msg: t('problems.undefinedClass', { cls }) });
+    // a class is fine when it names one of the diagram's state presets
+    const P = statePresets(core.meta).node;
+    for (const { cls, line } of M.undefinedClasses) {
+      if (Object.hasOwn(P, cls)) continue;
+      const fix = legacyPresetFix(core, ['node', 'group'], cls);
+      out.push({ line: line + 1, msg: t('problems.undefinedClass', { cls }), ...(fix ? { fix } : {}) });
+    }
     return out;
   },
   shapesLabel: 'tools.stateShapes',

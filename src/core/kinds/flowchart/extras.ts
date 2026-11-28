@@ -44,7 +44,7 @@ function css(st: StyleProps): string {
 
 function flowchartStyles(model: FlowchartModel, meta: DiagramMeta, theme: ResolvedTheme, ctx: RenderContext): string[] {
   // the renderer's own layers (style.ts): theme, shape default, `_base`, preset, then the item's metadata
-  const P = flowPresets(theme, meta);
+  const P = flowPresets(meta);
   const F = theme.flowchart;
   const out: string[] = [];
   /** Nodes that share a look (same preset and shape, no own style): one classDef. */
@@ -81,7 +81,7 @@ function flowchartStyles(model: FlowchartModel, meta: DiagramMeta, theme: Resolv
     if (c) out.push(`style ${g.id} ${c}`);
   }
   for (const e of model.edges) {
-    const st = mergeStyle(ctx, ...edgeStyleLayers(theme, meta, P, edgePreset(e, meta, P)), pickStyle(edgeMeta(e, meta)));
+    const st = mergeStyle(ctx, ...edgeStyleLayers(theme, meta, P, edgePreset(e, meta)), pickStyle(edgeMeta(e, meta)));
     const parts: string[] = [];
     if (st.color) parts.push(`stroke:${st.color}`);
     if (st.width !== undefined) parts.push(`stroke-width:${st.width}px`);

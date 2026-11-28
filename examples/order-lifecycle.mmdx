@@ -50,6 +50,9 @@ stateDiagram-v2
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
 %%@ canvas {"v":1}
+%%@ style.edge error {"color":"@red"}
+%%@ style.node active {"fill":"@sky","stroke":"@azure"}
+%%@ style.node done {"fill":"@sage","stroke":"@emerald"}
 %%@ node Delivered {"preset":"done"}
 %%@ node Payment {"preset":"active"}
 %%@ node Courier {"preset":"active"}

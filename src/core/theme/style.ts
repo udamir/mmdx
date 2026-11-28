@@ -44,6 +44,17 @@ function cleanLook(v: unknown, out: Diagnostic[]): LookSettings | undefined {
   return look;
 }
 
+/** A style holds no item presets (they are the diagram's): an old file's `<slot>Presets` are reported and dropped. */
+function withoutPresets(section: Record<string, unknown>, type: string, out: Diagnostic[]): Record<string, unknown> {
+  const res: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(section)) {
+    if (k.endsWith('Presets') && k !== 'pagePresets')
+      out.push(diag('warning', 'style.no-presets', `"${type}.${k}" is ignored: presets are saved in each diagram`, undefined, { params: { key: `${type}.${k}` } }));
+    else res[k] = v;
+  }
+  return res;
+}
+
 /** A literal colour in a style does not follow the theme: reported (kept). */
 function literalColours(o: unknown, path: string, out: Diagnostic[]): void {
   if (!isObj(o)) return;
@@ -96,7 +107,7 @@ export function validateStyle(input: unknown): { style: StyleFile | null; diagno
         // one section per diagram type (a kind plugin's too, once it is registered)
         if (isDiagramType(k)) {
           const c = cleanSection(v, k, diagnostics);
-          if (c) setOwn(out, k, c);
+          if (c) setOwn(out, k, withoutPresets(c, k, diagnostics));
         } else diagnostics.push(diag('warning', 'style.unknown-key', `unknown style key "${k}" — ignored`, undefined, { params: { key: k } }));
     }
   }

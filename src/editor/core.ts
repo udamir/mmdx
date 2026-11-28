@@ -931,15 +931,12 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
   // ---- style environment (canvas module, additive) -----------------------------------------------------------------
 
   /**
-   * The style environment of the current document, for the style ops (`src/core/ops/style-env.ts`): its model and metadata, the active theme resolved and merged unresolved (`rawTheme`, read when asked: a preset saved from a theme preset keeps its palette references), and the render's colour resolver. The one builder (X17, BUG-009): `ops/doc.ts` had a second one, with `rawTheme`.
+   * The style environment of the current document, for the style ops (`src/core/ops/style-env.ts`): its model and metadata, the active theme composed with the diagram's style, and the render's colour resolver. The one builder (X17, BUG-009).
    */
   styleEnv(): StyleEnv {
-    const r = this.result, themes = this.ctx.themes;
+    const r = this.result;
     return {
       model: this.model, meta: this.meta, theme: r.theme, color: (v: unknown) => r.rctx.color(v),
-      get rawTheme() {
-        return themes.composed(r.themeId, r.styleId);
-      },
     };
   }
 

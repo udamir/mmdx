@@ -7,7 +7,7 @@ import { KIND_TO_COLL } from '../meta/types.js';
 import { own, setOwn } from '../own.js';
 import { type ItemKind, type ItemRef } from '../types.js';
 import { cloneJson, cloneMeta, ensure, getM, tidy } from './meta-util.js';
-import { BASE_STYLE, baseStyleOf, currentPreset, edgeEndsOf, effectiveValue, isLocalPreset, nodeShapeOf, participantShapeOf, presetOfItem, presetsFor, themePresetsOf, type StyleEnv } from './style-env.js';
+import { BASE_STYLE, baseStyleOf, currentPreset, edgeEndsOf, effectiveValue, nodeShapeOf, participantShapeOf, presetOfItem, presetsFor, type StyleEnv } from './style-env.js';
 import type { MetaResult } from './types.js';
 
 
@@ -179,8 +179,8 @@ export const canSavePreset = (env: StyleEnv, ref: ItemRef): boolean => !!presets
 
 /**
  * Save as preset: the item's look (its preset + its own changes) becomes a local preset `%%@ style.<kind> <name>`,
- * which the item then uses. `rawName` is what the user typed (the editor asks for it in a dialog). Theme presets are
- * copied with their palette references (`env.rawTheme`). Refused when the name is empty or already taken.
+ * which the item then uses. `rawName` is what the user typed (the editor asks for it in a dialog). Refused when the
+ * name is empty or already taken.
  */
 export function saveAsPreset(env: StyleEnv, ref: ItemRef, rawName: string): MetaResult & { name?: string } {
   const name = normalizePresetName(rawName);
@@ -189,7 +189,7 @@ export function saveAsPreset(env: StyleEnv, ref: ItemRef, rawName: string): Meta
   if (name === BASE_STYLE || Object.hasOwn(presetsFor(env, ref.kind) ?? {}, name)) return { meta: env.meta, reason: `There already is a preset "${name}"` };
   const { kind } = ref;
   const base = presetOfItem(env, ref);
-  const baseLook = isLocalPreset(env, kind, base) ? env.meta.styles[kind]![base]! : themePresetsOf(env, kind, true)[base] ?? {};
+  const baseLook = (base && own(env.meta.styles[kind], base)) || {};
   const out = cloneMeta(env.meta);
   const preset: Record<string, unknown> = { ...cloneJson(baseLook), ...cloneJson(ownLook(env.meta, ref)) };
   if (kind === 'node' && !preset['shape']) preset['for'] = nodeShapeOf(env, ref.id);
@@ -203,7 +203,7 @@ export function saveAsPreset(env: StyleEnv, ref: ItemRef, rawName: string): Meta
 /** Update preset: a local preset takes the item's own changes (every item using it changes). */
 export function updatePreset(env: StyleEnv, ref: ItemRef): MetaResult & { name?: string } {
   const name = presetOfItem(env, ref);
-  if (!name || !isLocalPreset(env, ref.kind, name)) return { meta: env.meta, reason: 'Only presets of this diagram can be updated' };
+  if (!name || !own(env.meta.styles[ref.kind], name)) return { meta: env.meta, reason: 'There is no preset to update' };
   const out = cloneMeta(env.meta);
   const presets = out.styles[ref.kind]!;
   setOwn(presets, name, { ...own(presets, name), ...cloneJson(ownLook(env.meta, ref)) });

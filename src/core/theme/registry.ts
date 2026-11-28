@@ -20,18 +20,11 @@ import { validateTheme } from './validate.js';
 /** The base theme (Default Light): every other theme extends it. */
 /** The empty section of each diagram type: every key present (ResolvedTheme), filled by the theme file. */
 const SECTION_DEFAULTS: { readonly [T in BuiltinType]: () => ResolvedTheme[T] } = {
-  flowchart: () => ({ node: {}, nodePresets: {}, group: {}, groupPresets: {}, edge: {}, edgePresets: {}, pagePresets: {} }),
-  sequence: () => ({
-    participant: {}, participantPresets: {}, lifeline: {}, activation: {}, activationPresets: {}, message: {},
-    messagePresets: {}, note: {}, notePresets: {}, block: {}, blockPresets: {}, box: {}, boxPresets: {}, layout: {},
-    pagePresets: {},
-  }),
-  er: () => ({ entity: {}, entityPresets: {}, rel: {}, relPresets: {}, pagePresets: {} }),
-  mindmap: () => ({ root: {}, node: {}, nodePresets: {}, branch: {}, sections: {}, pagePresets: {} }),
-  state: () => ({
-    node: {}, nodePresets: {}, start: {}, end: {}, choice: {}, fork: {}, composite: {}, compositePresets: {}, compositeColors: {}, note: {},
-    notePresets: {}, transition: {}, transitionPresets: {}, pagePresets: {},
-  }),
+  flowchart: () => ({ node: {}, group: {}, edge: {}, pagePresets: {} }),
+  sequence: () => ({ participant: {}, lifeline: {}, activation: {}, message: {}, note: {}, block: {}, box: {}, layout: {}, pagePresets: {} }),
+  er: () => ({ entity: {}, rel: {}, pagePresets: {} }),
+  mindmap: () => ({ root: {}, node: {}, branch: {}, sections: {}, pagePresets: {} }),
+  state: () => ({ node: {}, start: {}, end: {}, choice: {}, fork: {}, composite: {}, compositeColors: {}, note: {}, transition: {}, pagePresets: {} }),
 };
 
 export const BASELINE = BASE_THEME_ID;

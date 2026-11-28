@@ -86,7 +86,7 @@ function sections(model: MindmapModel, meta: (id: string) => ItemMeta): Map<stri
 export function renderMindmap(model: MindmapModel, env: RenderEnv): SubResult {
   const { ctx, theme: T, meta, opts } = env;
   const MT = T.mindmap;
-  const P = mindPresets(T, meta);
+  const P = mindPresets(meta);
   const family = T.font;
   const m = (id: string): ItemMeta => meta.nodes?.[id] ?? EMPTY_META;
   const hiddenSet = hiddenOf(opts, 'node');

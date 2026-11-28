@@ -3,10 +3,10 @@ import type { DiagramMeta } from '../../../src/core/meta/types.js';
 import { emptyMeta } from '../../../src/core/meta/types.js';
 import { parse } from '../../../src/core/parse/index.js';
 import {
-  baseStyleOf, blocksOf, copyIds, currentPreset, defaultsFor, edgeEndsOf, elementExists, groupDescendants, isLocalPreset, nodeShapeOf, ownLook,
-  participantShapeOf, presetOfItem, presetsFor, styleFamily, themePresetsOf, uniqueId, usedIds, type StyleEnv,
+  baseStyleOf, blocksOf, copyIds, currentPreset, defaultsFor, edgeEndsOf, elementExists, groupDescendants, nodeShapeOf, ownLook,
+  participantShapeOf, presetOfItem, presetsFor, styleFamily, uniqueId, usedIds, type StyleEnv,
 } from '../../../src/core/ops/index.js';
-import { baseline, colorFor, flow, registry, seq } from './helpers.js';
+import { baseline, colorFor, flow, seq } from './helpers.js';
 
 const FLOW = 'flowchart LR\n  n1[(DB)] --> n2{Q}\n  n2 -.-> n3\n  subgraph g ["G"]\n    subgraph h\n      n3\n    end\n    n4\n  end\n';
 
@@ -41,21 +41,19 @@ describe('ids', () => {
 
 describe('style env', () => {
   const model = flow(FLOW);
-  const env = (meta: DiagramMeta = emptyMeta()): StyleEnv => ({ model, meta, theme: baseline, rawTheme: registry.composed('default-light'), color: colorFor(meta) });
+  const env = (meta: DiagramMeta = emptyMeta()): StyleEnv => ({ model, meta, theme: baseline, color: colorFor(meta) });
 
-  it('presets derived from the Mermaid syntax', () => {
+  it('presets are the diagram\'s own; Mermaid shapes and lines name none (design 006)', () => {
     const e = env();
-    expect(currentPreset(e, { kind: 'node', id: 'n1' })).toBe('db');
-    expect(currentPreset(e, { kind: 'node', id: 'n2' })).toBe('decision');
-    expect(currentPreset(e, { kind: 'edge', id: 'n2->n3' })).toBe('sync');
-    expect(currentPreset(e, { kind: 'group', id: 'g' })).toBe('box');
+    expect(currentPreset(e, { kind: 'node', id: 'n1' })).toBe('');
+    expect(currentPreset(e, { kind: 'node', id: 'n2' })).toBe('');
+    expect(currentPreset(e, { kind: 'edge', id: 'n2->n3' })).toBe('');
+    expect(currentPreset(e, { kind: 'group', id: 'g' })).toBe('');
     expect(presetOfItem(env({ ...emptyMeta(), nodes: { n1: { preset: 'core' } } }), { kind: 'node', id: 'n1' })).toBe('core');
-    expect(Object.keys(presetsFor(e, 'node')!)).toContain('core');
+    expect(presetsFor(e, 'node')).toEqual({});
     expect(presetsFor(e, 'participant')).toBeUndefined();
-    expect(themePresetsOf(e, 'edge', true)['sync']).toBeDefined();
     const local = env({ ...emptyMeta(), styles: { node: { mine: { fill: '#fff' }, core: { fill: '#000' } } } });
-    expect(isLocalPreset(local, 'node', 'mine')).toBe(true);
-    expect(isLocalPreset(local, 'node', 'core')).toBe(false);
+    expect(Object.keys(presetsFor(local, 'node')!)).toEqual(['mine', 'core']);
     // the diagram's base style is a layer, not a preset (X21): the presets leave it out, the item's look still has it
     const based = env({ ...emptyMeta(), styles: { node: { _base: { fill: '#123456' }, mine: { fill: '#fff' } } } });
     expect(Object.keys(presetsFor(based, 'node')!)).toContain('mine');
@@ -83,30 +81,26 @@ describe('style env', () => {
 });
 
 describe('style env per diagram type (B6)', () => {
-  const envOf = (code: string): StyleEnv => ({ model: parse(code) as never, meta: emptyMeta(), theme: baseline, rawTheme: registry.composed('default-light') });
+  const envOf = (code: string): StyleEnv => ({ model: parse(code) as never, meta: emptyMeta(), theme: baseline });
 
   it('a state diagram takes the theme\'s state section', () => {
     const e = envOf('stateDiagram-v2\n  A --> B\n  note right of A : hi\n');
     expect(defaultsFor(e, 'node')).toBe(baseline.state.node);
     expect(defaultsFor(e, 'group')).toBe(baseline.state.composite);
-    expect(themePresetsOf(e, 'node')).toBe(baseline.state.nodePresets);
-    expect(Object.keys(themePresetsOf(e, 'node', true))).toEqual(Object.keys(registry.composed('default-light')!.state?.nodePresets ?? {}));
     // the state note style, not the sequence note's
     expect(baseStyleOf(e, 'note', null)).toEqual({ ...baseline.state.note });
     expect(baseStyleOf(e, 'note', null)).not.toEqual({ ...baseline.sequence.note });
-    expect(themePresetsOf(e, 'node')).not.toBe(baseline.flowchart.nodePresets);
   });
 
   it('a mindmap takes the theme\'s mindmap section', () => {
     const e = envOf('mindmap\n  root\n    A\n');
     expect(defaultsFor(e, 'node')).toBe(baseline.mindmap.node);
-    expect(themePresetsOf(e, 'node')).toBe(baseline.mindmap.nodePresets);
   });
 
   it('an item kind the type does not have has no theme style', () => {
     const e = envOf('stateDiagram-v2\n  A\n');
     expect(defaultsFor(e, 'participant')).toBeUndefined();
-    expect(themePresetsOf(e, 'participant')).toEqual({});
+    expect(presetsFor(e, 'participant')).toBeUndefined();
   });
 });
 

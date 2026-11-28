@@ -8,7 +8,7 @@ import {
   resetCurve, resetItemStyle, resetLayout, saveAsPreset, setAutonumber, setDirection, setLayer, setPage, setPagePreset, setStyle,
   startDiagram, suggestPresetName, unlockAll, updatePreset, usedIds, type StyleEnv,
 } from '../../../src/core/ops/index.js';
-import { baseline, colorFor, expectParses, flow, geomOf, registry, seq } from './helpers.js';
+import { baseline, colorFor, expectParses, flow, geomOf, seq } from './helpers.js';
 
 const meta = (m: Partial<DiagramMeta>): DiagramMeta => ({ ...emptyMeta(), ...m });
 
@@ -147,7 +147,7 @@ describe('style', () => {
   });
 
   const model = flow(FLOW);
-  const env = (m: DiagramMeta): StyleEnv => ({ model, meta: m, theme: baseline, rawTheme: registry.composed('default-light'), color: colorFor(m) });
+  const env = (m: DiagramMeta): StyleEnv => ({ model, meta: m, theme: baseline, color: colorFor(m) });
 
   it('effectiveValue: own value, else preset / theme', () => {
     const e = env(meta({ nodes: { A: { fill: '#123456' } } }));
@@ -173,7 +173,8 @@ describe('style', () => {
   });
 
   it('presets: save, update, delete', () => {
-    const e = env(meta({ nodes: { A: { fill: '@lime', preset: 'core' } } }));
+    const core = { fill: '@sky', stack: true };
+    const e = env(meta({ nodes: { A: { fill: '@lime', preset: 'core' } }, styles: { node: { core } } }));
     expect(canSavePreset(e, { kind: 'node', id: 'A' })).toBe(true);
     expect(suggestPresetName(e, { kind: 'node', id: 'A' })).toBe('core-2');
     expect(normalizePresetName('  My Style!! ')).toBe('my-style');
@@ -182,18 +183,17 @@ describe('style', () => {
     expect(saveAsPreset(e, { kind: 'node', id: 'A' }, '_base').reason).toBe('There already is a preset "_base"');
     const s = saveAsPreset(e, { kind: 'node', id: 'A' }, 'Mine');
     expect(s.name).toBe('mine');
-    const raw = registry.composed('default-light')!.flowchart!.nodePresets!['core']!;
-    expect(s.meta.styles['node']!['mine']).toEqual({ ...raw, fill: '@lime', for: 'rect' });
+    expect(s.meta.styles['node']!['mine']).toEqual({ ...core, fill: '@lime', for: 'rect' });
     expect(s.meta.nodes!['A']).toEqual({ preset: 'mine' });
     const e2 = env(setStyle(s.meta, [{ kind: 'node', id: 'A' }], { stroke: '#000' }).meta);
     const u = updatePreset(e2, { kind: 'node', id: 'A' });
     expect(u.meta.styles['node']!['mine']!.stroke).toBe('#000');
     expect(u.meta.nodes!['A']).toEqual({ preset: 'mine' });
-    expect(updatePreset(e, { kind: 'node', id: 'A' }).reason).toBeDefined(); // theme preset
+    expect(updatePreset(env(meta({ nodes: { A: { fill: '@lime', preset: 'gone' } } })), { kind: 'node', id: 'A' }).reason).toBeDefined(); // no such preset
     expect(presetUsers(u.meta, 'node', 'mine')).toEqual(['A']);
     const d = deleteLocalPreset(u.meta, 'node', 'mine');
     expect(d.users).toBe(1);
-    expect(d.meta.styles['node']).toBeUndefined();
+    expect(d.meta.styles['node']).toEqual({ core });
     expect(d.meta.nodes).toEqual({});
   });
 });
