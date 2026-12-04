@@ -53,6 +53,7 @@ interface MmdxReactComponents {
 | `MmdxViewer` | `<mmdx-viewer>` | `@mmdx/studio/viewer` | [Viewer](/components/viewer) |
 | `MmdxEditor` | `<mmdx-editor>` | `@mmdx/studio/editor` | [Editor](/components/editor) |
 | `MmdxThemeEditor` | `<mmdx-theme-editor>` | `@mmdx/studio/theme-editor` | [Theme editor](/components/theme-editor) |
+| `MmdxStyleEditor` | `<mmdx-style-editor>` | `@mmdx/studio/style-editor` | [Style editor](/components/style-editor) |
 | `MmdxStudio` | `<mmdx-studio>` | `@mmdx/studio/studio` | [Studio](/components/studio) |
 | `MmdxDiff` | `<mmdx-diff>` | `@mmdx/studio/diff` | [Diff](/components/diff) |
 
@@ -189,6 +190,7 @@ declare module 'react' {
       'mmdx-editor': MmdxElementProps;
       'mmdx-diff': MmdxElementProps;
       'mmdx-theme-editor': MmdxElementProps;
+      'mmdx-style-editor': MmdxElementProps;
       'mmdx-studio': MmdxElementProps;
     }
   }

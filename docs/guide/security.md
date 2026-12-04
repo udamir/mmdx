@@ -7,7 +7,7 @@ Diagram sources, metadata, theme and style files are treated as untrusted input:
 These inputs are untrusted, and handled as such:
 
 - the Mermaid source and its `%%@` metadata lines — from `src`, `source`, inline scripts, adapters, history versions and pasted text;
-- theme and style files — from theme sources, style sources, stores, `registerThemes`, `registerStyles` and the theme editor's import;
+- theme and style files — from theme sources, style sources, stores, `registerThemes`, `registerStyles` and the theme and style editors' import;
 - version records of a history (`id`, `message`, `author`, `date`, `url`);
 - text that ends up in diff reports.
 

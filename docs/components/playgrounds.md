@@ -2,7 +2,7 @@
 
 Every component on one page, live, with the shipped examples. Nothing here is saved: documents and themes are kept in memory.
 
-For more, open the full app in the [studio](/studio/){target="_self"}, the per-component demo pages ([viewer](/studio/viewer.html){target="_self"}, [editor](/studio/editor.html){target="_self"}, [theme editor](/studio/theme-editor.html){target="_self"}), or every component and UI piece on its own in [Storybook](/storybook/){target="_self"}.
+For more, open the full app in the [studio](/studio/){target="_self"}, the per-component demo pages ([viewer](/studio/viewer.html){target="_self"}, [editor](/studio/editor.html){target="_self"}, [theme editor](/studio/theme-editor.html){target="_self"}, [style editor](/studio/style-editor.html){target="_self"}), or every component and UI piece on its own in [Storybook](/storybook/){target="_self"}.
 
 ## Viewer
 
@@ -32,3 +32,7 @@ An ER diagram in the editor, with its history:
 ## Theme editor
 
 <MmdxDemo kind="theme-editor" />
+
+## Style editor
+
+<MmdxDemo kind="style-editor" />

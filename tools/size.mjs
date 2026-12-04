@@ -195,7 +195,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // core 153.3 kB (152.9 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
 // diff 97 kB (96.6 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
 // core 156.1, theme-editor 206.1, editor 217.1 and diff 100.5 kB (155.7, 205.7, 216.7 and 100.1 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 156.1], ['theme-editor', 206.1], ['editor', 217.1], ['diff', 100.5]]) {
+// theme-editor 163 kB (162.6 measured) and style-editor 162.4 kB (162.0 measured, a new entry): the theme editor and the style editor as two split dialogs over the theme and style models (no style toolbar, item tiles, field rows or pan-zoom preview any more; each still carries every renderer for its previews), re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163], ['style-editor', 162.4], ['editor', 217.1], ['diff', 100.5]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {

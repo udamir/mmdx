@@ -20,11 +20,12 @@ Some element entries re-export the adapters they use, so a page that already imp
 | `@mmdx/studio/adapters` | Everything on this page |
 | `@mmdx/studio/editor` | The [document adapters](#documents): `DocumentAdapter`, `LoadResult`, `DocumentSaveResult`, `memoryDocumentAdapter`, `httpDocumentAdapter` |
 | `@mmdx/studio/theme-editor` | The [theme](#themes) and [storage](#storage) adapters (all of them), the `StyleSource`, `StyleStore` and `StyleSaveResult` types, plus the `ThemeFile` and `ThemeInfo` types |
+| `@mmdx/studio/style-editor` | The [style](#styles) and [storage](#storage) adapters, `fetchThemeSource`, the `ThemeSource` type, plus the `StyleFile` and `StyleInfo` types |
 | `@mmdx/studio/diff` | `staticHistory`, `httpHistoryAdapter`, `contentId`, `HistoryAdapter`, `StaticVersion`, `VersionInfo` |
 
 ## Storage
 
-A `StorageAdapter` keeps UI preferences: panel sizes and visibility, the picked theme per component kind, the pen settings, the theme editor's samples and zoom, and in `<mmdx-studio>` the last document and the saved versions. It never holds the document of `<mmdx-editor>`. Every element takes one as its `storage` property; the default is `localStorageAdapter()` when `localStorage` exists, else `memoryStorage()`.
+A `StorageAdapter` keeps UI preferences: panel sizes and visibility, the picked theme per component kind, the pen settings, and in `<mmdx-studio>` the last document and the saved versions. It never holds the document of `<mmdx-editor>`. Every element takes one as its `storage` property; the default is `localStorageAdapter()` when `localStorage` exists, else `memoryStorage()`.
 
 ### `StorageAdapter`
 
@@ -179,8 +180,8 @@ interface ThemeStore extends ThemeSource {
 | `save(theme, opts)` | Writes the whole theme file. `opts.version` is the version the editor started from (from `list()` or the last save); it is absent for a new theme and when the user chose *Overwrite*. Resolves with the new version or a conflict ([`SaveResult`](#saveresult)); a rejection shows as a save error |
 | `delete(id)` | Optional. Removes the theme. The theme editor's *Delete* needs it (and `can-delete`), and so does *Revert*, which deletes the store's copy of a theme that also exists in the source |
 | `publish(id)` | Optional. The theme editor shows *Publish* when it exists and `can-publish` is set; unsaved changes are saved first |
-| `usage(id)` | Optional. The number of diagrams that use the theme, when the host can tell; the theme list shows it |
-| `listWithUsage()` | Optional. The list with each theme's file and usage in one read: the theme editor's library uses it, when the store has it, instead of `list()` followed by `get(id)` and `usage(id)` per theme. When it rejects, the library falls back to `list()` |
+| `usage(id)` | Optional. The number of diagrams that use the theme, when the host can tell (the theme editor does not show it) |
+| `listWithUsage()` | Optional. The list with each theme's file and usage in one read: the theme editor's library uses it, when the store has it, instead of `list()` followed by `get(id)` per theme. When it rejects, the library falls back to `list()` |
 
 When `save` reports a conflict, the theme editor asks whether to *Load theirs* (the conflicting file replaces the draft), *Overwrite* (saves again without a version) or cancel. Before every save it fires the cancelable `mmdx-theme-save` event; see [`<mmdx-theme-editor>`](/components/theme-editor).
 
@@ -201,12 +202,12 @@ type SaveResult = { version: string } | { conflict: ThemeFile };
 function memoryThemeStore(initial?: readonly ThemeFile[]): ThemeStore
 ```
 
-Themes held in memory: the default store of `<mmdx-theme-editor>` (seeded with the built-in themes) and of tests. Versions are counters starting at `"1"`; `save` with an `opts.version` that is not the current one returns `{ conflict }`, and `save` without a version overwrites. It has `delete` and `subscribe` (called after every save and delete), but no `publish` or `usage`. Files are copied in and out.
+Themes held in memory: the default store of `<mmdx-theme-editor>` (empty: the built-in themes are always there, read only) and of tests. Versions are counters starting at `"1"`; `save` with an `opts.version` that is not the current one returns `{ conflict }`, and `save` without a version overwrites. It has `delete` and `subscribe` (called after every save and delete), but no `publish` or `usage`. Files are copied in and out.
 
 ```ts
-import { memoryThemeStore, BUILTIN_THEMES } from '@mmdx/studio/theme-editor';
+import { memoryThemeStore } from '@mmdx/studio/theme-editor';
 
-te.store = memoryThemeStore([...BUILTIN_THEMES, oceanTheme]);
+te.store = memoryThemeStore([oceanTheme]);
 ```
 
 ### `fetchThemeSource()`
@@ -311,7 +312,7 @@ Return `version` from `list()`: the theme editor takes the version it sends to `
 
 ## Styles
 
-A [style](/guide/themes#styles) is how the standard items of every diagram type look; a diagram picks it with `%%@ canvas {"style": …}`. The built-in styles (Clean, Sketch, Mermaid) are bundled. A host adds its own through a `StyleSource` — the `styleSource` property of `<mmdx-viewer>`, `<mmdx-editor>` and `<mmdx-diff>`, which registers every style of the source when it is set — or with [`registerStyles(files)`](/api/configuration#registerstyles). The theme editor saves styles through a `StyleStore` (its `styleStore` property); without one, its Style part shows the built-in styles read only. The adapters do not validate style files: the registry validates them when it registers them. See the [style file reference](/api/theme-file#style-file).
+A [style](/guide/themes#styles) is how the standard items of every diagram type look; a diagram picks it with `%%@ canvas {"style": …}`. The built-in styles (Clean, Sketch, Mermaid) are bundled. A host adds its own through a `StyleSource` — the `styleSource` property of `<mmdx-viewer>`, `<mmdx-editor>` and `<mmdx-diff>`, which registers every style of the source when it is set — or with [`registerStyles(files)`](/api/configuration#registerstyles). The [style editor](/components/style-editor) saves styles through a `StyleStore` (its `store` property; in memory without one) and the [theme editor](/components/theme-editor) previews a theme in the styles of a `StyleSource` (its `styleSource` property). The adapters do not validate style files: the registry validates them when it registers them. See the [style file reference](/api/theme-file#style-file).
 
 ### `StyleSource`
 
@@ -358,7 +359,7 @@ type StyleSaveResult = { version: string } | { conflict: StyleFile };
 function memoryStyleStore(initial?: readonly StyleFile[]): StyleStore
 ```
 
-Styles held in memory, for tests and pages that keep nothing. Versions are counters starting at `"1"`; `save` with an `opts.version` that is not the current one returns `{ conflict }`, and `save` without a version overwrites. It has `delete` and `subscribe` (called after every save and delete). Files are copied in and out.
+Styles held in memory: the default store of `<mmdx-style-editor>`, and of tests and pages that keep nothing. Versions are counters starting at `"1"`; `save` with an `opts.version` that is not the current one returns `{ conflict }`, and `save` without a version overwrites. It has `delete` and `subscribe` (called after every save and delete). Files are copied in and out.
 
 ### `localStorageStyleStore()`
 
@@ -366,14 +367,14 @@ Styles held in memory, for tests and pages that keep nothing. Versions are count
 function localStorageStyleStore(storage: StorageAdapter, key?: string): StyleStore
 ```
 
-Styles edited in this browser: the store `<mmdx-studio>` gives its theme editor. The files are kept as one object under `key` (default `styles`, so `mmdx.styles` with `localStorageAdapter()`) of `storage`. `save` stores the whole file and returns `{ version: String(Date.now()) }`; it ignores `opts.version` and never reports a conflict. `subscribe(cb)` calls `cb` after every save and delete in this store.
+Styles edited in this browser: the store `<mmdx-studio>` gives its style editor. The files are kept as one object under `key` (default `styles`, so `mmdx.styles` with `localStorageAdapter()`) of `storage`. `save` stores the whole file and returns `{ version: String(Date.now()) }`; it ignores `opts.version` and never reports a conflict. `subscribe(cb)` calls `cb` after every save and delete in this store.
 
 ```ts
-import '@mmdx/studio/theme-editor';
+import '@mmdx/studio/style-editor';
 import { localStorageAdapter, localStorageStyleStore } from '@mmdx/studio/adapters';
 
 const styles = localStorageStyleStore(localStorageAdapter());
-document.querySelector('mmdx-theme-editor')!.styleStore = styles;   // edit and save styles
+document.querySelector('mmdx-style-editor')!.store = styles;   // edit and save styles
 document.querySelector('mmdx-viewer')!.styleSource = styles;        // diagrams that name them draw with them
 ```
 

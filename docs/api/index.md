@@ -14,7 +14,8 @@ import { httpDocumentAdapter } from '@mmdx/studio/adapters';
 |---|---|
 | `@mmdx/studio/viewer` | `<mmdx-viewer>` and `DiagramViewer`: read-only diagrams for docs and portals |
 | `@mmdx/studio/editor` | `<mmdx-editor>` and `DiagramEditor`: the visual editor with the code panel; document adapters |
-| `@mmdx/studio/theme-editor` | `<mmdx-theme-editor>` and `ThemeEditor`: manage diagram themes and styles; theme and storage adapters |
+| `@mmdx/studio/theme-editor` | `<mmdx-theme-editor>` and `ThemeEditor`: edit a theme's colours; theme and storage adapters |
+| `@mmdx/studio/style-editor` | `<mmdx-style-editor>` and `StyleEditor`: edit a style, how diagrams look; style and storage adapters |
 | `@mmdx/studio/diff` | `<mmdx-diff>` and `DiagramDiff`: how a diagram changed, and its version history; history adapters; the asynchronous diff functions |
 | `@mmdx/studio` (also `@mmdx/studio/studio`) | `<mmdx-studio>` and `DiagramStudio`: the complete standalone app |
 | `@mmdx/studio/core` | The pure API without DOM: parse, render to SVG, metadata, themes and styles, diffs and diff reports (Node, workers, browsers) |
@@ -29,7 +30,7 @@ import { httpDocumentAdapter } from '@mmdx/studio/adapters';
 
 - **ESM only.** The package is ES modules (ES2022) with TypeScript declarations for every entry. It has no runtime dependencies.
 - **Mermaid is an optional peer.** `mermaid` (version 10 or newer) is loaded lazily, only for diagram types mmdx does not draw itself and for the "Plain Mermaid" preview. Install it when you need those, or pass an instance with [`configure({ mermaid })`](/api/configuration).
-- **Element entries define their tag on import.** `@mmdx/studio/viewer`, `/editor`, `/theme-editor`, `/diff` and `@mmdx/studio` (`/studio`) call their `define…()` function when imported, so they are marked as side effects in `package.json`. The definition is guarded: importing an entry twice is safe, and importing any entry in Node does not throw (no `customElements` there), so server-side rendering frameworks can import them. The `define…(name)` functions take another tag name, to define the element under a name of your own. The element classes are added to `HTMLElementTagNameMap`, so `document.querySelector('mmdx-editor')` is typed.
+- **Element entries define their tag on import.** `@mmdx/studio/viewer`, `/editor`, `/theme-editor`, `/style-editor`, `/diff` and `@mmdx/studio` (`/studio`) call their `define…()` function when imported, so they are marked as side effects in `package.json`. The definition is guarded: importing an entry twice is safe, and importing any entry in Node does not throw (no `customElements` there), so server-side rendering frameworks can import them. The `define…(name)` functions take another tag name, to define the element under a name of your own. The element classes are added to `HTMLElementTagNameMap`, so `document.querySelector('mmdx-editor')` is typed.
 - **The other entries have no side effects**: `/core`, `/adapters`, `/markdown`, `/react` and `/worker-inline` define nothing on import.
 - **Diagram types load on demand.** The components load each diagram type's parser and renderer on first use, as chunks next to the entry; `@mmdx/studio/core` includes all of them statically.
 - **Theme files.** `@mmdx/studio/themes/<id>.theme.json` are the built-in themes as JSON (Default Light and Dark, GitHub Light and Dark, Catppuccin Latte and Mocha, Rosé Pine Dawn, Dracula, Mermaid Default and Mermaid Dark), and `@mmdx/studio/themes/index.json` is their manifest for [`fetchThemeSource()`](/api/adapters#fetchthemesource). Import them into your bundle and register them with [`registerThemes()`](/api/configuration), or serve the folder. The file format is on the [theme file](/api/theme-file) page. `@mmdx/studio/styles/<id>.style.json` are the built-in styles (Clean, Sketch, Mermaid), which every component bundles; register styles of your own with [`registerStyles()`](/api/configuration#registerstyles).
@@ -92,6 +93,21 @@ The editor does not export the history adapters; import them from `@mmdx/studio/
 | Types | `ThemeEditorOptions`, `ThemeEditorEventMap`, `ThemeSamples` | [Theme editor](/components/theme-editor), [Events](/api/events) |
 | | `ThemeSource`, `ThemeStore`, `SaveResult`, `StyleSource`, `StyleStore`, `StyleSaveResult`, `StorageAdapter`, `PreloadedStorageOptions` | [Adapters](/api/adapters) |
 | | `ThemeFile`, `ThemeInfo` | [Theme file](/api/theme-file) |
+| | `Config` | [Configuration](/api/configuration) |
+
+### `@mmdx/studio/style-editor`
+
+| Group | Exports | Documented in |
+|---|---|---|
+| Elements and classes | `MmdxStyleEditorElement` (`<mmdx-style-editor>`), `StyleEditor` | [Style editor](/components/style-editor) |
+| Functions | `defineStyleEditor(name?)` | [Style editor](/components/style-editor) |
+| | `configure`, `registerThemes`, `registerBuiltinThemes`, `registerStyles` | [Configuration](/api/configuration) |
+| | `memoryStyleStore`, `localStorageStyleStore`, `fetchThemeSource` | [Adapters](/api/adapters#styles) |
+| | `memoryStorage`, `localStorageAdapter`, `preloadedStorage` | [Adapters](/api/adapters#storage) |
+| Constants | `BUILTIN_STYLES` | [Themes → Styles](/guide/themes#built-in-styles) |
+| Types | `StyleEditorOptions`, `StyleEditorEventMap`, `ThemeSamples` | [Style editor](/components/style-editor), [Events](/api/events) |
+| | `StyleSource`, `StyleStore`, `StyleSaveResult`, `ThemeSource`, `StorageAdapter`, `PreloadedStorageOptions` | [Adapters](/api/adapters) |
+| | `StyleFile`, `StyleInfo` | [Theme file](/api/theme-file) |
 | | `Config` | [Configuration](/api/configuration) |
 
 ### `@mmdx/studio/diff`

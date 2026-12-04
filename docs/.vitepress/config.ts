@@ -35,7 +35,7 @@ const storybook = { text: 'Storybook', link: '/storybook/', target: '_self' };
 export default defineConfig({
   title: 'Mermaid Studio',
   titleTemplate: ':title — Mermaid Studio',
-  description: 'Visual editor, viewer, theme editor and visual diff for Mermaid diagrams, as framework-agnostic web components.',
+  description: 'Visual editor, viewer, theme and style editors and visual diff for Mermaid diagrams, as framework-agnostic web components.',
   base,
   cleanUrls: false,
   lastUpdated: true,
@@ -151,6 +151,7 @@ export default defineConfig({
             { text: '&lt;mmdx-editor&gt;', link: '/components/editor' },
             { text: '&lt;mmdx-diff&gt;', link: '/components/diff' },
             { text: '&lt;mmdx-theme-editor&gt;', link: '/components/theme-editor' },
+            { text: '&lt;mmdx-style-editor&gt;', link: '/components/style-editor' },
             { text: '&lt;mmdx-studio&gt;', link: '/components/studio' },
           ],
         },

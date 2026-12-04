@@ -14,7 +14,7 @@ mmdx draws a diagram with two JSON files: a **theme** (`*.theme.json`), which ho
 }
 ```
 
-Register a theme with [`registerThemes`](/api/configuration#registerthemes), serve a set of theme files through a manifest and [`fetchThemeSource`](/api/adapters#fetchthemesource), or edit themes in [`<mmdx-theme-editor>`](/components/theme-editor). Styles are registered with [`registerStyles`](/api/configuration#registerstyles) or a [`StyleSource`](/api/adapters#styles). The guide is at [Themes](/guide/themes).
+Register a theme with [`registerThemes`](/api/configuration#registerthemes), serve a set of theme files through a manifest and [`fetchThemeSource`](/api/adapters#fetchthemesource), or edit themes in [`<mmdx-theme-editor>`](/components/theme-editor). Styles are registered with [`registerStyles`](/api/configuration#registerstyles) or a [`StyleSource`](/api/adapters#styles), or edited in [`<mmdx-style-editor>`](/components/style-editor). The guide is at [Themes](/guide/themes).
 
 ## Top-level keys
 
@@ -306,7 +306,7 @@ Sizing keys are set in styles; most items take their size from the layout or fro
 | `group` | `StyleProps` | Default look of every subgraph |
 | `edge` | `StyleProps` | Default look of every connector |
 
-Keys each item reads. The first column lists what the theme editor and the Properties panel show; the second lists keys the renderer also reads, set in style files.
+Keys each item reads. The first column lists what the editor's Properties panel shows; the second lists keys the renderer also reads, set in style files.
 
 | Item | Editable keys | Also read |
 |---|---|---|
@@ -636,4 +636,4 @@ The theme sets no `grid`, so the page grid takes Default Light's. With the Clean
 - [`resolveColor`](/api/core#resolvecolor), [`relativeColor`](/api/core#relativecolor)
 - [`registerThemes`](/api/configuration#registerthemes), [`registerStyles`](/api/configuration#registerstyles), [`fetchThemeSource`](/api/adapters#fetchthemesource), [style sources and stores](/api/adapters#styles)
 - Guides: [Themes](/guide/themes), [Styling](/guide/styling), [The .mmdx format](/guide/mmdx-format)
-- Component: [`<mmdx-theme-editor>`](/components/theme-editor)
+- Components: [`<mmdx-theme-editor>`](/components/theme-editor), [`<mmdx-style-editor>`](/components/style-editor)

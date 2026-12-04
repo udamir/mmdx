@@ -206,24 +206,28 @@ In Node, `renderToSvg` and the Markdown plugins use their own context; register 
 
 Theme and style files are untrusted input. They are validated when loaded, registered or saved, and invalid values are dropped with a diagnostic; the rest of the file still applies. `validateTheme(file)`, `migrateTheme(file)` and `validateStyle(file)` from `@mmdx/studio/core` run the same checks.
 
-## The theme editor
+## The theme and style editors
 
-`<mmdx-theme-editor>` has two parts. **Colours** edits a theme: its palette, with the role colours first, its appearance and its linked theme. **Style** edits a style: its look, its canvas and one tile per item type of the chosen diagram type, previewed with a theme of your choice, with text contrast checks. It imports and exports `.theme.json` and `.style.json` files. It reads themes from a `ThemeSource`, saves them through a `ThemeStore` (`list`, `get`, `save`, `delete?`, `publish?`, `usage?`, `listWithUsage?`) and saves styles through a `StyleStore`:
+Two components edit them, each with its controls on the left half and a preview on the right half:
+
+- [`<mmdx-theme-editor>`](/components/theme-editor) edits a theme's colours: four base colours (background, surface, text, lines) and six accents, from which every named colour is derived, plus the role colours and every named colour under Advanced. The preview shows the theme in each style.
+- [`<mmdx-style-editor>`](/components/style-editor) edits a style: hand-drawn %, fill style, corner radius, line weight, font and text size, connectors, and a few item fields per diagram type. The preview shows the style in each theme.
+
+Built-in and shipped themes and styles are read only: editing one starts a copy, saved under a new id. Themes are saved through a `ThemeStore`, styles through a `StyleStore`; both are validated and registered in the shared registry, so open viewers and editors redraw with them:
 
 ```ts
 import '@mmdx/studio/theme-editor';
+import '@mmdx/studio/style-editor';
 import { fetchThemeSource, localStorageAdapter, localStorageThemeStore } from '@mmdx/studio/theme-editor';
-import { localStorageStyleStore } from '@mmdx/studio/adapters';
+import { localStorageStyleStore } from '@mmdx/studio/style-editor';
 
 const base = fetchThemeSource('/themes/index.json');  // read-only themes to start from
 const te = document.querySelector('mmdx-theme-editor')!;
-te.store = localStorageThemeStore(localStorageAdapter(), base); // or your own ThemeStore
 te.source = base;
-te.styleStore = localStorageStyleStore(localStorageAdapter()); // without one, the built-in styles are read only
+te.store = localStorageThemeStore(localStorageAdapter(), base);
+const se = document.querySelector('mmdx-style-editor')!;
+se.store = localStorageStyleStore(localStorageAdapter());
+se.themeSource = base;  // the style previewed in each of these themes
 ```
 
-Saved themes and styles are validated and registered in the shared registry, so open viewers and editors redraw with them. Try it on an in-memory store of the built-in themes:
-
 <MmdxDemo kind="theme-editor" />
-
-See [`<mmdx-theme-editor>`](/components/theme-editor) for its attributes and events.

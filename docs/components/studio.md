@@ -1,6 +1,6 @@
 # `<mmdx-studio>`
 
-The complete app, **Mermaid Studio**, in one element: the [editor](/components/editor), an examples gallery, opening and dropping files, the [theme editor](/components/theme-editor) in a dialog, and versions you save in the browser. It is the app of the live demo; open it in the [studio](/studio/){target="_self"}.
+The complete app, **Mermaid Studio**, in one element: the [editor](/components/editor), an examples gallery, opening and dropping files, the [theme editor](/components/theme-editor) and the [style editor](/components/style-editor) in dialogs, and versions you save in the browser. It is the app of the live demo; open it in the [studio](/studio/){target="_self"}.
 
 ```ts
 import '@mmdx/studio'; // <mmdx-studio>, DiagramStudio
@@ -66,7 +66,8 @@ The studio dispatches no events of its own; the inner editor's [events](/compone
 | File name | The open document's name, with a dot while it has unsaved changes |
 | **Edit / View / Diff** | The mode switch (below) |
 | **Save version** | Records the current diagram as a version, with a message, in its history |
-| **Theme editor** | Opens `<mmdx-theme-editor>` in a dialog; saved themes apply to the open diagram |
+| **Edit theme** | Opens `<mmdx-theme-editor>` in a dialog, starting from the theme the diagram is shown in; the shipped themes are read only (editing one starts a copy); saved themes apply to the open diagram |
+| **Edit style** | Opens `<mmdx-style-editor>` in a dialog, starting from the diagram's style, previewed in its theme; saved styles apply to diagrams that use them |
 | **Plain Mermaid** | The diagram rendered by stock Mermaid, as GitHub or YouTrack show it (the editor's `plainMermaid()`; a bundled app gives it Mermaid with `configure({ mermaid: () => import('mermaid') })`) |
 
 Opening a document while the current one has unsaved changes asks first.
@@ -132,12 +133,12 @@ On start the studio opens, in this order: the last document from browser storage
 
 ## Themes
 
-The studio loads the themes of the `themes` manifest (or `?themes=<url>`) and registers them, with the built-in pair. Themes edited in its theme editor are stored in browser storage, layered over the manifest's files, and the editor redraws with them. The light / dark choice is remembered.
+The studio loads the themes of the `themes` manifest (or `?themes=<url>`) and registers them, with the built-in pair. Themes saved in its theme editor and styles saved in its style editor are stored in browser storage (`mmdx.themes`, `mmdx.styles`), and the editor redraws with them. The light / dark choice is remembered.
 
 ## See also
 
 - [Live studio](/studio/){target="_self"}
-- [`<mmdx-editor>`](/components/editor) and [`<mmdx-theme-editor>`](/components/theme-editor)
+- [`<mmdx-editor>`](/components/editor), [`<mmdx-theme-editor>`](/components/theme-editor) and [`<mmdx-style-editor>`](/components/style-editor)
 - [History](/guide/history), [Themes](/guide/themes)
 - [Adapters](/api/adapters): storage
 - [Components overview](/components/)

@@ -1,6 +1,6 @@
 # What is Mermaid Studio?
 
-Mermaid Studio (`@mmdx/studio`, short mmdx) is a visual editor, viewer, theme editor and visual diff for Mermaid diagrams, shipped as framework-agnostic web components. Mermaid stays the source of truth: layout and styling live in comment lines that every Mermaid renderer ignores.
+Mermaid Studio (`@mmdx/studio`, short mmdx) is a visual editor, viewer, theme and style editors and visual diff for Mermaid diagrams, shipped as framework-agnostic web components. Mermaid stays the source of truth: layout and styling live in comment lines that every Mermaid renderer ignores.
 
 ## Why it exists
 
@@ -38,7 +38,7 @@ The [`.mmdx` format](/guide/mmdx-format) page describes the lines in full.
 - **Viewer for documentation:** pan, zoom, layers, full screen, export, lazy rendering, a code view, an accessible name for screen readers, and [server-side rendering](/guide/ssr) to SVG.
 - **Visual diff:** how a diagram changed between two versions, item by item — Before, Merged and After on one animated canvas, or side by side — with filters for content, layout and style changes. Available as `<mmdx-diff>` for reviews and as `renderDiffToSvg()` / `diffReport()` for [CI bots](/guide/ci).
 - **History:** give the editor or the viewer a diagram's versions and their History panel lists them, shows any of them as it was and compares any of them with the current one. **Restore** brings an old version back as an undoable change. See [Version history](/guide/history).
-- **Theme editor:** edit a theme's palette and a style's item looks with live previews, check text contrast, import and export `.theme.json` and `.style.json` files.
+- **Theme and style editors:** edit a theme's colours from four base colours and six accents, or a style's look (hand-drawn, fills, corners, lines, fonts), each with the preview in every style or theme beside it; import and export `.theme.json` and `.style.json` files.
 - **Export:** `.mmdx` (Mermaid + layout), portable `.mmd` (`classDef` / `linkStyle` so stock renderers keep the colours), SVG and PNG.
 - **Framework-agnostic:** custom elements in shadow DOM, usable from plain HTML, React, Vue, Angular or Svelte, plus imperative classes where custom elements are not allowed. See [Frameworks](/guide/frameworks).
 - **Secure by default:** diagram text, theme and style files are treated as untrusted input; no `innerHTML`, a link policy, size limits and a strict CSP are supported. See [Security](/guide/security).
@@ -56,8 +56,9 @@ A live `<mmdx-viewer>` with the example's version history — pan, zoom, open th
 | [`<mmdx-viewer>`](/components/viewer) | `DiagramViewer` | Read-only diagrams for docs and portals: pan, zoom, layers, pen, code view, History, export |
 | [`<mmdx-editor>`](/components/editor) | `DiagramEditor` | The visual editor with the code panel, Properties, Layers, History and saving through an adapter |
 | [`<mmdx-diff>`](/components/diff) | `DiagramDiff` | How a diagram changed between two versions, and its version history |
-| [`<mmdx-theme-editor>`](/components/theme-editor) | `ThemeEditor` | Manage diagram themes and styles: palette, role colours, item looks, contrast checks, import and export |
-| [`<mmdx-studio>`](/components/studio) | `DiagramStudio` | The complete standalone app — editor, examples, file open and theme editor |
+| [`<mmdx-theme-editor>`](/components/theme-editor) | `ThemeEditor` | Edit a theme's colours, previewed in every style, with the text contrast; import and export |
+| [`<mmdx-style-editor>`](/components/style-editor) | `StyleEditor` | Edit a style, how diagrams look, previewed in every theme; import and export |
+| [`<mmdx-studio>`](/components/studio) | `DiagramStudio` | The complete standalone app — editor, examples, file open, the theme and style editors |
 
 Each element is also an imperative class you can mount on any element, for hosts where `customElements.define` is not allowed. The [components overview](/components/) compares them.
 
@@ -68,6 +69,7 @@ Each element is also an imperative class you can mount on any element, for hosts
 | `@mmdx/studio/viewer` | `<mmdx-viewer>` and `DiagramViewer` |
 | `@mmdx/studio/editor` | `<mmdx-editor>` and `DiagramEditor`, document adapters |
 | `@mmdx/studio/theme-editor` | `<mmdx-theme-editor>` and `ThemeEditor`, theme sources and stores |
+| `@mmdx/studio/style-editor` | `<mmdx-style-editor>` and `StyleEditor`, style stores |
 | `@mmdx/studio/diff` | `<mmdx-diff>` and `DiagramDiff`, history adapters |
 | `@mmdx/studio` | `<mmdx-studio>` and `DiagramStudio` (also `@mmdx/studio/studio`) |
 | `@mmdx/studio/core` | Pure API without DOM: parse, render to SVG, metadata, themes, diffs and diff reports (Node, workers, browsers) |

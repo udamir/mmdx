@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Mermaid Studio
   text: Mermaid you can lay out by hand
-  tagline: Visual editor, viewer, theme editor and visual diff for Mermaid diagrams, as framework-agnostic web components. Mermaid stays the source of truth — layout and styling live in comment lines every Mermaid renderer ignores.
+  tagline: Visual editor, viewer, theme and style editors and visual diff for Mermaid diagrams, as framework-agnostic web components. Mermaid stays the source of truth — layout and styling live in comment lines every Mermaid renderer ignores.
   image:
     light: /logo.svg
     dark: /logo-dark.svg
@@ -39,7 +39,7 @@ features:
     linkText: <mmdx-diff>
   - icon: 🎨
     title: Themes and styles
-    details: Palette-based theme files with light / dark pairs, style files for how every item type looks — crisp, hand-drawn or Mermaid's classic — and a theme editor with live previews and contrast checks. Diagrams follow theme switches.
+    details: Palette-based theme files with light / dark pairs, style files for how every item type looks — crisp, hand-drawn or Mermaid's classic — and theme and style editors with live previews and contrast checks. Diagrams follow theme switches.
     link: /guide/themes
     linkText: Themes
   - icon: 🧩

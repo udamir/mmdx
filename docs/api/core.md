@@ -486,7 +486,7 @@ Holds theme and style files for one context: no module state, no storage, no net
 | `composed(theme, style)` | The theme composed with the style, before colour references are resolved: the style's sections, font and look, the theme's identity and palette |
 | `get(theme, style?)` | The `ResolvedTheme`, ready for rendering: the theme composed with the style (Clean when omitted), every colour reference resolved, every section present. Unknown ids → the base theme and the base style. Cached per theme and style pair until the registry changes |
 | `mergeDraft(file)` | The same as `merged` for a theme being edited and not registered |
-| `resolveDraft(theme, style?)` | A theme and / or a style being edited, composed and resolved (the theme editor's previews); `null` or a missing one uses the registered one |
+| `resolveDraft(theme, style?)` | A theme and / or a style being edited, composed and resolved (the theme and style editors' previews); `null` or a missing one uses the registered one |
 | `onChange(cb)` | Called after every `register` / `unregister` / `registerStyle` / `unregisterStyle`; returns the unsubscribe function |
 
 `ResolvedTheme` holds the theme's `id`, `name`, `appearance` and palettes, the `style` id it was composed with, the `font`, the `look` (`{ handDrawn, fillStyle, handFont? }`), the `canvas` and one section per diagram type.

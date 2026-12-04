@@ -7,8 +7,9 @@ Mermaid Studio ships five custom elements. Each one renders in shadow DOM, needs
 | [`<mmdx-viewer>`](/components/viewer) | `@mmdx/studio/viewer` | `DiagramViewer` | Read-only diagrams for docs and portals: pan, zoom, layers, pen, code, export, full screen, history |
 | [`<mmdx-editor>`](/components/editor) | `@mmdx/studio/editor` | `DiagramEditor` | The visual editor with the code panel, properties, layers, saving through an adapter, and History |
 | [`<mmdx-diff>`](/components/diff) | `@mmdx/studio/diff` | `DiagramDiff` | How a diagram changed between two versions, item by item, and its version history |
-| [`<mmdx-theme-editor>`](/components/theme-editor) | `@mmdx/studio/theme-editor` | `ThemeEditor` | Edit the palette and every item type's style of diagram themes, with live previews |
-| [`<mmdx-studio>`](/components/studio) | `@mmdx/studio` | `DiagramStudio` | The complete standalone app: editor, examples, file open, theme editor and versions |
+| [`<mmdx-theme-editor>`](/components/theme-editor) | `@mmdx/studio/theme-editor` | `ThemeEditor` | Edit a theme's colours, previewed in every style |
+| [`<mmdx-style-editor>`](/components/style-editor) | `@mmdx/studio/style-editor` | `StyleEditor` | Edit a style, how diagrams look, previewed in every theme |
+| [`<mmdx-studio>`](/components/studio) | `@mmdx/studio` | `DiagramStudio` | The complete standalone app: editor, examples, file open, the theme and style editors and versions |
 
 Try them all on one page in the [playgrounds](/components/playgrounds), in the [studio](/studio/){target="_self"}, or one by one in [Storybook](/storybook/){target="_self"}.
 
@@ -90,7 +91,7 @@ The viewer, the editor and the diff share these attributes:
 | `ui` | `light`, `dark`, `auto` | `auto` | The chrome's colour scheme; `auto` follows the user's remembered choice (the light / dark toggle), else the page (`data-theme` or `data-ui` on `<html>`), else the OS |
 | `compact` | `true`, `false`, `auto` | `auto` | The compact chrome: the same pieces, smaller and icon-only. `auto` turns it on for small hosts |
 
-`<mmdx-theme-editor>` has `ui` too; its `theme` attribute is the theme being edited. `<mmdx-studio>` keeps the user's light / dark choice itself. See [Themes](/guide/themes) and [Styling](/guide/styling).
+`<mmdx-theme-editor>` and `<mmdx-style-editor>` have `ui` too; the theme editor's `theme` attribute is the theme being edited, the style editor's `style-id` the style. `<mmdx-studio>` keeps the user's light / dark choice itself. See [Themes](/guide/themes) and [Styling](/guide/styling).
 
 ## Events
 

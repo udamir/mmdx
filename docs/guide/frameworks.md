@@ -32,7 +32,8 @@ Strings, numbers and booleans have attributes (`controls`, `theme`, `fit`, `read
 | `<mmdx-viewer>` | `source`, `loader`, `layers`, `history`, `fullscreen`, `storage`, `themeSource` |
 | `<mmdx-editor>` | `value`, `adapter`, `features`, `history`, `panels`, `storage`, `themeSource`, `modules`, `readOnly`, `images`, `uploadImage` |
 | `<mmdx-diff>` | `beforeSource`, `afterSource`, `history`, `features`, `panels`, `loader`, `storage`, `themeSource`, `ctx`, `actions` |
-| `<mmdx-theme-editor>` | `store`, `source`, `storage`, `samples`, `theme` |
+| `<mmdx-theme-editor>` | `store`, `source`, `styleSource`, `storage`, `samples`, `theme` |
+| `<mmdx-style-editor>` | `store`, `source`, `themeSource`, `storage`, `samples`, `styleId` |
 | `<mmdx-studio>` | `storage`, `images` |
 
 - Properties can be set before or after the element is connected: they are kept, apply to the live component, and come back when the element is connected again.
@@ -54,6 +55,7 @@ Every component reports through `CustomEvent`s named `mmdx-*`, bubbling and comp
 | `mmdx-fullscreen-request` (viewer) | Handle full screen yourself |
 | `mmdx-history-restore` (editor) | Restore a version yourself |
 | `mmdx-theme-save` (theme editor) | Save a theme yourself |
+| `mmdx-style-save` (style editor) | Save a style yourself |
 
 The [events reference](/api/events) lists every event and its detail.
 
@@ -199,6 +201,7 @@ viewer.destroy();                      // when done
 | `DiagramEditor` | `@mmdx/studio/editor` |
 | `DiagramDiff` | `@mmdx/studio/diff` |
 | `ThemeEditor` | `@mmdx/studio/theme-editor` |
+| `StyleEditor` | `@mmdx/studio/style-editor` |
 | `DiagramStudio` | `@mmdx/studio` |
 
 The constructors take the host element and the options object (`ViewerOptions`, `EditorOptions`, …): the same options as the element's attributes and properties, camelCase. Importing the entry still registers its tag; `defineViewer(name?)`, `defineEditor(name?)` and the other `define*` functions register a tag under another name.
