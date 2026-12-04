@@ -35,6 +35,7 @@ Each item is explained with before and after examples in the guide **Migrating t
 
 ### Fixes
 
+- Mindmaps read in every style and theme: the root's label stays readable when Sketch or a fill style hatches or removes its fill, a folded branch's +N badge keeps its fill and a readable count, and the green and teal branches of Default Light and Mermaid Default are a little darker, so every branch stands out from the page.
 - A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, a connector is never hidden under a subgraph that holds one of its ends, and the diff with Layout off places each item where its version draws it.
 - Sequence diagrams: message labels wrap to fit their arrow (at most three lines, then "…" with the full text as a tooltip), box titles get room above the participants, participant heads never overlap, block labels are drawn over the lifelines and activation bars that cross them, and with the block width `touched` a block inside another stays within it and a block's frame goes around its notes.
 
