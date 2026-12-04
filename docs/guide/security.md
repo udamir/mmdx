@@ -1,13 +1,13 @@
 # Security
 
-Diagram sources, metadata and theme files are treated as untrusted input: a diagram can come from a merge request, a wiki page or a file someone uploaded. Every value is validated when it is read, the SVG is built through one escaping serializer, links go through a link policy, images through an image policy, and size limits keep a hostile diagram from freezing the page.
+Diagram sources, metadata, theme and style files are treated as untrusted input: a diagram can come from a merge request, a wiki page or a file someone uploaded. Every value is validated when it is read, the SVG is built through one escaping serializer, links go through a link policy, images through an image policy, and size limits keep a hostile diagram from freezing the page.
 
 ## Untrusted input
 
 These inputs are untrusted, and handled as such:
 
 - the Mermaid source and its `%%@` metadata lines — from `src`, `source`, inline scripts, adapters, history versions and pasted text;
-- theme files — from theme sources, stores, `registerThemes` and the theme editor's import;
+- theme and style files — from theme sources, style sources, stores, `registerThemes`, `registerStyles` and the theme and style editors' import;
 - version records of a history (`id`, `message`, `author`, `date`, `url`);
 - text that ends up in diff reports.
 
@@ -16,7 +16,7 @@ Nothing from a diagram is evaluated as code or inserted as HTML.
 ## Validation
 
 - **Metadata.** Every value of a `%%@` line is validated when the line is parsed. An invalid value is dropped with a `meta.bad-value` diagnostic, and the rest of the line is kept. Lines that cannot be parsed are kept verbatim as unknown lines and never interpreted.
-- **Themes.** Theme files are validated when they are loaded, registered or saved; invalid values are dropped with a diagnostic.
+- **Themes and styles.** Theme and style files are validated when they are loaded, registered or saved; invalid values are dropped with a diagnostic. A theme keeps only colour literals in its palette, and a style's values go through the same validators as `%%@` metadata (fonts must be family names; style files cannot load fonts or images).
 - **Ids and names from documents.** Mermaid accepts ids such as `__proto__`, `constructor` or `toString`. Ids, preset, palette and layer names are read and written as own properties only, so a diagram cannot reach or change `Object.prototype`.
 - **History records.** `httpHistoryAdapter` keeps only the known string fields of each version from the server.
 

@@ -11,7 +11,7 @@ export type { Stage } from './view/types.js';
 export type { DiagramCanvas } from './dom/canvas.js';
 export type { HistorySession } from './view/history.js';
 export { configure, type Config } from './platform/config.js';
-export { registerThemes, registerBuiltinThemes } from './platform/themes.js';
+export { registerStyles, registerThemes, registerBuiltinThemes } from './platform/themes.js';
 export type { IconPack, IconifyJSON } from './core/icons/types.js';
 export { upgradeMermaidBlocks } from './markdown/upgrade.js';
 export { setWorkerUrl } from './dom/worker-client.js';

@@ -34,7 +34,7 @@ export function createStyleToolbar(host: HTMLElement, api: ToolbarApi, opts: Sty
   bar.addEventListener('pointerdown', (ev) => {
     if (!api.textEditing?.()) return;
     const el = ev.target instanceof Element ? ev.target : null;
-    if (el?.closest('[data-c="bold"], .off, :disabled') || (pops.open === 'bold' && el?.closest('.mtb-pop'))) ev.preventDefault();
+    if (el?.closest('[data-c="bold"], [data-c="link"], .off, :disabled') || (pops.open === 'bold' && el?.closest('.mtb-pop'))) ev.preventDefault();
   }, true);
   const keys = barKeys(bar, '.mtb-seg button, .mtb-seg input');
   let sel: ToolbarSelection | null = null;
@@ -51,7 +51,8 @@ export function createStyleToolbar(host: HTMLElement, api: ToolbarApi, opts: Sty
     bulk: () => bulk,
     refresh: () => refresh(),
     close: (returnFocus) => pops.close(returnFocus),
-    toggle: (name, btn, sp, focusIn = true) => pops.toggle(name, btn, (pop) => fillPop(pop, name, sp), { focusIn, focus: '[role^=menuitem]:not(:disabled), .on, button:not(:disabled), input' }),
+    // a popover that took the edited text's focus (the link field) gives it back when it closes
+    toggle: (name, btn, sp, focusIn = true) => pops.toggle(name, btn, (pop) => fillPop(pop, name, sp), { focusIn, focus: '[role^=menuitem]:not(:disabled), .on, button:not(:disabled), input', onClose: () => api.textHold?.(false) }),
     again: (name, sp) => rerenderPop(name, sp),
   };
 

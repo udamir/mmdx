@@ -187,9 +187,8 @@ describe('ER: relationships and classes in the editor', () => {
 
   it('a class that names a preset gives the table that preset (as in the flowchart)', async () => {
     const { core } = await mount('erDiagram\n  A:::nosuch\n  B\n');
-    const P = Object.keys(core.result.theme.er.entityPresets ?? {});
-    expect(P.length).toBeGreaterThan(0);
-    const { core: c2 } = await mount(`erDiagram\n  A:::${P[0]}\n  B\n`);
+    const P = ['mint'];
+    const { core: c2 } = await mount(`erDiagram\n  A:::${P[0]}\n  B\n%%@ style.entity mint {"fill":"@mint"}\n`);
     expect(currentPreset(c2.styleEnv(), entity('A'))).toBe(P[0]);
     expect(currentPreset(core.styleEnv(), entity('A'))).toBe('');
     // a class with neither a classDef nor a preset is a problem

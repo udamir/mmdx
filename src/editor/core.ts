@@ -83,6 +83,12 @@ export interface TextEditSession {
   formats(): TextFormats;
   /** Toggles a format on the selected words, or on the whole text when nothing is selected. */
   format(f: TextFormat): void;
+  /** The target of the link at the selection (as written), else null. */
+  linkAt(): string | null;
+  /** Links the selected words (the whole text when nothing is selected) to `href`, or takes their link off (null). */
+  link(href: string | null): void;
+  /** Keeps the text open while a popover has the focus (true); false gives the text its focus and selection back. */
+  hold(on: boolean): void;
 }
 
 /** A selected item; `foot` marks the mirrored copy of a participant at the bottom of a sequence diagram. */
@@ -925,15 +931,12 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
   // ---- style environment (canvas module, additive) -----------------------------------------------------------------
 
   /**
-   * The style environment of the current document, for the style ops (`src/core/ops/style-env.ts`): its model and metadata, the active theme resolved and merged unresolved (`rawTheme`, read when asked: a preset saved from a theme preset keeps its palette references), and the render's colour resolver. The one builder (X17, BUG-009): `ops/doc.ts` had a second one, with `rawTheme`.
+   * The style environment of the current document, for the style ops (`src/core/ops/style-env.ts`): its model and metadata, the active theme composed with the diagram's style, and the render's colour resolver. The one builder (X17, BUG-009).
    */
   styleEnv(): StyleEnv {
-    const r = this.result, themes = this.ctx.themes;
+    const r = this.result;
     return {
       model: this.model, meta: this.meta, theme: r.theme, color: (v: unknown) => r.rctx.color(v),
-      get rawTheme() {
-        return themes.merged(r.themeId);
-      },
     };
   }
 

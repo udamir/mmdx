@@ -1,13 +1,19 @@
 // The ops kind (T01): what the editing ops (core/ops) need from a diagram type — code order, positional ids, the
 // clipboard, positions and structure. Only the editor loads it (with its view kind); a missing op means the type does
 // not offer it.
-import type { MetaIds, DiagramMeta } from '../meta/types.js';
-import type { ResolvedTheme, ThemeSlots } from '../theme/types.js';
+import type { MetaIds, DiagramMeta, PageSettings } from '../meta/types.js';
+import type { ThemeSlots } from '../theme/types.js';
 import type { Direction, SupportedModel } from '../model.js';
 import type { CloneInto, CloneResult, CodeResult, LineSpan, SwapResult } from '../ops/types.js';
 import type { BoxGeom, EdgeGeom, GeometryIndex } from '../render/types.js';
 import type { DrawnItem, Presets } from './types.js';
 import type { DiagramType, ItemKind, ItemRef } from '../types.js';
+
+/** The presets of earlier versions (`OpsKind.legacyPresets`): per item kind, and the page presets. */
+export interface LegacyPresets {
+  readonly items: Readonly<Partial<Record<ItemKind, Presets>>>;
+  readonly page: Readonly<Record<string, PageSettings>>;
+}
 
 /** A theme slot: `<section>.<slot>` of a theme file (`state.composite`, `flowchart.group`), one of the sections' slots (theme/types.ts ThemeSlots). */
 export type ThemeSlot = { [S in keyof ThemeSlots]: `${S}.${ThemeSlots[S]}` }[keyof ThemeSlots];
@@ -57,10 +63,13 @@ export interface OpsKind<M extends SupportedModel = SupportedModel, G extends Ge
 
   /** Where the type's item kinds take their theme styles. */
   readonly theme: ThemeSection;
+  /**
+   * Loads the presets this type's items and page had in mmdx 0.4 and earlier, when themes held presets (design 006):
+   * only the Problems list's fixes read them, to write a preset a diagram still names into it (a lazy chunk).
+   */
+  readonly legacyPresets?: () => Promise<LegacyPresets>;
 
-  // ---- presets and geometry (the editor, item previews) ----
-  /** The theme's presets plus the diagram's own, for each item kind of the type. */
-  presets(theme: ResolvedTheme, meta: DiagramMeta): Partial<Record<ItemKind, Presets>>;
+  // ---- geometry (the editor, item previews) ----
   /**
    * The rendered box (centre and size) of an item. `foot`: a participant's box at the bottom; `activations`: also the
    * boxes of activation bars (the editor; the ops leave them out).
@@ -73,10 +82,10 @@ export interface OpsKind<M extends SupportedModel = SupportedModel, G extends Ge
 
   // ---- styles the code gives, items (the editor's style environment, code filter, ids) ----
   /**
-   * The preset an item is drawn with when it is derived from its Mermaid code (classes, shape, line style): the
-   * item's own preset first, as the renderer does. Undefined for kinds whose preset is only their own.
+   * The preset an item is drawn with when its Mermaid classes name one of the diagram's presets (`:::core`): the item's
+   * own preset first, as the renderer does. Undefined for kinds whose preset is only their own.
    */
-  codePreset?(model: M, meta: DiagramMeta, theme: ResolvedTheme, ref: ItemRef): string | undefined;
+  codePreset?(model: M, meta: DiagramMeta, ref: ItemRef): string | undefined;
   /** The shape the Mermaid code gives an item (undefined: none, the theme decides). */
   codeShape?(model: M, ref: ItemRef): string | undefined;
   /** The link the Mermaid code gives an item (`click`). */

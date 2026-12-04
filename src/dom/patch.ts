@@ -78,14 +78,21 @@ function setAttrs(el: Element, prev: SvgAttrs | null, next: SvgAttrs): void {
   }
 }
 
-/** A run of a line: its text, or a `<tspan>` with the run's fixed attributes (change mark, bold, italic, place). */
+/** A run of a line: its text, or a `<tspan>` with the run's fixed attributes (change mark, bold, italic, link, place), inside an `<a>` for a link. */
 function runSpan(r: TextRun): Element | string {
   const a = runAttrs(r);
   if (!a.length) return r.text;
   const run = document.createElementNS(NS, 'tspan');
   for (const [k, v] of a) run.setAttribute(k, v);
   run.textContent = r.text;
-  return run;
+  if (!r.href) return run;
+  // the target passed the link policy when the runs were made (core/text/rich.ts)
+  const link = document.createElementNS(NS, 'a');
+  link.setAttribute('href', r.href);
+  link.setAttributeNS(XLINK, 'xlink:href', r.href);
+  link.setAttribute('rel', 'noopener noreferrer');
+  link.append(run);
+  return link;
 }
 
 function setLines(el: Element, lines: readonly TextLine[]): void {

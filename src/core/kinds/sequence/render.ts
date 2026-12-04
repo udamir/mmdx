@@ -30,6 +30,7 @@ import type { FontSpec } from '../../text/measure.js';
 import { textBlockWidth, wrap } from '../../text/wrap.js';
 import { fmt } from '../../scene/serialize.js';
 import { baseStyle, countBy, Defs, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, pickStyle, presetOf, shapeNodes, stackedShapeNodes, textBlock, urlRef, withLink } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult, type MediaSource } from '../../render/types.js';
 import { decorate, decorated, decoratedSize, decoration, lazyKit, type Decoration } from '../../render/decorate.js';
 import { assetBox, captionY, mediaAssetNodes, mediaLayout, type MediaBox } from '../../render/media-node.js';
@@ -40,7 +41,6 @@ import { seqPresets, type SeqPresets } from './presets.js';
 import { minOf } from '../../geom.js';
 
 /** A participant preset belongs to one shape (like node presets): its own "shape", else "for", else the box. */
-export { participantPresetShape } from '../../render/common.js';
 
 
 interface Layout {
@@ -265,7 +265,7 @@ export function renderSequence(model: SequenceModel, env: RenderEnv): SubResult 
 function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
   const { ctx, theme: T, meta, opts } = env;
   const S = T.sequence;
-  const P = seqPresets(T, meta);
+  const P = seqPresets(meta);
   const c = meta.canvas;
   const SL = S.layout;
   const L: Layout = {
@@ -292,8 +292,8 @@ function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
   const kit = lazyKit();
   const hasIcons = (s: string): boolean => s.includes(':') && [...s.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null);
   const textOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number): Txt => {
-    const k = hasIcons(text) ? kit() : null;
-    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size }) : null;
+    const k = hasIcons(text) || hasLinkMarkup(text) ? kit() : null;
+    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
     if (k && runs) {
       const r = k.wrapRuns(runs, maxW ?? 0, fnt, ctx.measure);
       const out: Txt = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure) };
@@ -331,10 +331,9 @@ function measureParts(r: SeqRun): Part[] {
     const m = mt('participants', p.id);
     const preset = str(m.preset) ?? '';
     const pst = presetOf(P.participant, preset);
-    // the shape first (own > Mermaid's type / actor > preset > theme): each shape has its own default style in the
-    // theme (sequence.participantShapes.<shape>)
-    const shape = str(m.shape) || p.shape || (p.kind === 'actor' ? 'actor' : null) || pst?.shape || S.participant.shape || 'box';
-    const st = mergeStyle(ctx, S.participant, S.participantShapes?.[shape], baseStyle(meta, 'participant'), pst, pickStyle(m));
+    // the shape: own > Mermaid's type / actor > the style's (never a preset's, design 006)
+    const shape = str(m.shape) || p.shape || (p.kind === 'actor' ? 'actor' : null) || S.participant.shape || 'box';
+    const st = mergeStyle(ctx, S.participant, baseStyle(meta, 'participant'), pst, pickStyle(m));
     st.shape = shape;
     const fontSize = st.fontSize ?? 14, padX = st.padX ?? 0, padY = st.padY ?? 8;
     const fnt = font(fontSize, st.fontWeight, st.fontFamily || family);

@@ -18,7 +18,7 @@ export interface KernelOptions {
 export const KERNEL_OPTION_KEYS: readonly (keyof KernelOptions)[] = ['ui', 'theme', 'themeDark', 'compact', 'wheel', 'storage'];
 
 /** What a product passes on to its kernel when it is created: the options above it reads once, and the shared services. */
-export type KernelCreateOptions = Pick<ViewCoreOptions, 'storage' | 'ctx' | 'iconPacks' | 'themeSource' | 'ui' | 'theme' | 'themeDark' | 'compact'>;
+export type KernelCreateOptions = Pick<ViewCoreOptions, 'storage' | 'ctx' | 'iconPacks' | 'themeSource' | 'styleSource' | 'ui' | 'theme' | 'themeDark' | 'compact'>;
 
 /** The kernel's options out of a product's (X12): only those set, so the kernel keeps its own defaults for the others. */
 export function kernelOptions(o: { readonly [K in keyof KernelCreateOptions]?: KernelCreateOptions[K] | undefined }): KernelCreateOptions {
@@ -27,6 +27,7 @@ export function kernelOptions(o: { readonly [K in keyof KernelCreateOptions]?: K
     ...(o.ctx ? { ctx: o.ctx } : {}),
     ...(o.iconPacks ? { iconPacks: o.iconPacks } : {}),
     ...(o.themeSource ? { themeSource: o.themeSource } : {}),
+    ...(o.styleSource ? { styleSource: o.styleSource } : {}),
     ...(o.ui ? { ui: o.ui } : {}),
     ...(o.theme ? { theme: o.theme } : {}),
     ...(o.themeDark ? { themeDark: o.themeDark } : {}),

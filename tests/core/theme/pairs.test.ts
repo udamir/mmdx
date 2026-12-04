@@ -58,7 +58,7 @@ describe('shipped themes', () => {
     const dir = resolve(__dirname, '../../../themes');
     const files = (JSON.parse(readFileSync(resolve(dir, 'index.json'), 'utf8')) as { themes: string[] }).themes;
     const reg = new ThemeRegistry(files.map((f) => JSON.parse(readFileSync(resolve(dir, f), 'utf8')) as ThemeFile));
-    expect(reg.list().length).toBe(8);
+    expect(reg.list().length).toBe(10);
     expect(linkProblems(reg)).toEqual([]);
   });
   it('the built-in house pair is linked', () => {

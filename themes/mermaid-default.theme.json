@@ -1,0 +1,26 @@
+{
+  "id": "mermaid-default",
+  "name": "Mermaid Default",
+  "extends": "default-light",
+  "appearance": "light",
+  "counterpart": "mermaid-dark",
+  "schemaVersion": 2,
+  "description": "Stock Mermaid's default colours: with the Mermaid style, a diagram looks as Mermaid draws it.",
+  "palette": {
+    "paper": "#ffffff",
+    "ink": "#333333",
+    "line": "#333333",
+    "border": "#9370db",
+    "lifeline": "#999999",
+    "page": "#ffffff",
+    "mermaid-fill": "#ececff",
+    "mermaid-border": "#9370db",
+    "mermaid-text": "#333333",
+    "mermaid-line": "#333333",
+    "mermaid-cluster": "#ffffde",
+    "mermaid-cluster-border": "#aaaa33",
+    "mermaid-note": "#fff5ad",
+    "mermaid-lifeline": "#999999",
+    "mermaid-activation": "#f4f4f4"
+  }
+}

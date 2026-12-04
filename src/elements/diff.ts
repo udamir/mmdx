@@ -11,7 +11,7 @@ import { applyKernelPatch, kernelOptions } from '../view/kernel-options.js';
 import { attr, MmdxElement, warnOnce, words, type AttrSpec, type Patch } from './base.js';
 import { Owner } from '../reactive/owner.js';
 import { fetchText } from '../adapters/fetch-text.js';
-import type { ThemeSource, HistoryAdapter, StorageAdapter } from '../ports.js';
+import type { StyleSource, ThemeSource, HistoryAdapter, StorageAdapter } from '../ports.js';
 import type { StaticVersion } from '../adapters/history.js';
 import type { CoreContext } from '../core/context.js';
 import type { IconPack } from '../core/icons/types.js';
@@ -78,6 +78,8 @@ export interface DiffOptions {
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })`; read when it is created. */
   iconPacks?: readonly IconPack[];
   themeSource?: ThemeSource;
+  /** Styles the versions may name besides the built-in ones (design 006). */
+  styleSource?: StyleSource;
   /** Host actions shown as buttons in the top right corner (e.g. the editor's Restore and Back). */
   actions?: readonly DiffAction[];
 }
@@ -216,6 +218,7 @@ export class DiagramDiff {
     // reaches the second canvas of Side by side too
     applyKernelPatch(core, patch, { wheel: 'always' });
     if ('themeSource' in patch) core.setThemeSource(patch.themeSource);
+    if ('styleSource' in patch) core.setStyleSource(patch.styleSource);
     if ('ctx' in patch && patch.ctx !== ctx) warnOnce('diff: `ctx` is read when the diff is created');
     if ('label' in patch) this.label.set(patch.label ?? null);
     if ('actions' in patch) this.actions.set(patch.actions ?? []);
@@ -460,6 +463,12 @@ export class MmdxDiffElement extends MmdxElement<DiffOptions, DiagramDiff> {
   }
   set themeSource(v: ThemeSource | undefined) {
     this.setOpt({ themeSource: v });
+  }
+  get styleSource(): StyleSource | undefined {
+    return this.props.styleSource;
+  }
+  set styleSource(v: StyleSource | undefined) {
+    this.setOpt({ styleSource: v });
   }
   /** Host buttons in the top right corner. */
   get actions(): readonly DiffAction[] | undefined {

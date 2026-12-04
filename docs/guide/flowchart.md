@@ -15,7 +15,7 @@ A node with an `icon` key is an icon node, whatever its shape says (as in Mermai
 | Key | Values | Drawn |
 |---|---|---|
 | `icon` | `pack:name` of a registered pack, `fa:car` style Font Awesome names | The icon; an unknown icon or pack is a "?" placeholder with an `icon.unknown` warning |
-| `form` | `square`, `circle`, `rounded`; none | A frame around the icon, painted with the node's fill and stroke (`style`, `classDef`, presets, the theme's `flowchart.nodeShapes.icon`); without it, the bare icon |
+| `form` | `square`, `circle`, `rounded`; none | A frame around the icon, painted with the node's fill and stroke (`style`, `classDef`, the diagram's presets, the style's `flowchart.node`); without it, the bare icon |
 | `label` | text | The caption; without a label (neither here nor in a bracket) there is none — not the id, as in Mermaid |
 | `pos` | `t`, `b` (default) | The caption above or below the icon |
 | `h`, `w` | numbers | The icon is `max(h, w)` square, 48 when neither is given (Mermaid's rule) |
@@ -53,7 +53,9 @@ flowchart LR
 
 A label written as a markdown string (backticks inside the quotes) draws `**bold**`, `__bold__`, `*italic*` and `_italic_`, underlines `<u>…</u>` and strikes `<s>…</s>` (also `<del>`, `<strike>`: the inline HTML Mermaid passes through), breaks lines where the string does (a line break in the code, `<br/>`), and wraps by itself at 200 px — or at the node's width when it has one stored. Plain labels stay plain text: their stars are characters, as in Mermaid 11.13 and later. In the frontmatter, `markdownAutoWrap: false` turns the wrapping off and `flowchart.wrappingWidth` sets its width.
 
-In the editor, labels are rich text, edited with their marks as typed. The floating toolbar's **B** opens the text format menu — bold, italic, underline, strikethrough (`⌘B`, `⌘I`, `⌘U`, `⇧⌘X` while editing) — which formats the selected words, or the whole text when none is selected or the label is not being edited. While some words are selected, the font, size, alignment, link and text colour are off: Mermaid styles those only for a whole label. A plain label is written as a markdown string once it has formatting.
+Links in a label: `<a href='https://…'>words</a>` in any label (the HTML stock Mermaid draws as a link), and `[words](https://…)` in a markdown string (which stock Mermaid shows as written), are drawn underlined in the link colour and open in View mode. A target goes through the [link policy](/api/configuration) like a `click` link; one it refuses leaves the words as plain text. Labels of state diagrams and mindmaps, and sequence message texts, read links the same way.
+
+In the editor, labels are rich text, edited with their marks as typed. The floating toolbar's **B** opens the text format menu — bold, italic, underline, strikethrough (`⌘B`, `⌘I`, `⌘U`, `⇧⌘X` while editing) — which formats the selected words, or the whole text when none is selected or the label is not being edited. While some words are selected, the font, size, alignment and text colour are off: Mermaid styles those only for a whole label; **Link** then links the selected words (`<a href='…'>…</a>`, which a plain label keeps without becoming a markdown string), changes the link the caret or the words are in, or takes it off. A plain label is written as a markdown string once it has formatting.
 
 ## Links
 
@@ -71,7 +73,7 @@ The frontmatter's `flowchart.curve` (or `%%{init: {"flowchart": {"curve": …}}}
 
 ## Subgraphs
 
-Each subgraph is laid out as a container of its own, so subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends. `direction LR` (or `TB`, `BT`, `RL`) inside a subgraph lays out its contents that way, as Mermaid does: unless a link from outside reaches a node inside it, in which case the subgraph takes its parent's direction (a link to the subgraph itself, `A --> sub`, does not count). A link to a subgraph ends on its frame. See [the editor's auto layout](/components/editor#auto-layout) for diagrams with hand-placed items and the `legacy` layout of earlier versions.
+A flowchart without stored positions is arranged as stock Mermaid arranges it (its layout engine and spacing; see [the editor's auto layout](/components/editor#auto-layout)). Subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends. As in Mermaid, a subgraph that a link from outside reaches into is laid out with its parent (its nodes take their ranks among the others), in its parent's direction; a link to the subgraph itself, `A --> sub`, does not count. A subgraph on its own is laid out as a box of its own: `direction LR` (or `TB`, `BT`, `RL`) inside it lays out its contents that way, and without one it runs across its parent (left to right in a `TB` or `TD` flowchart, top to bottom in the others). A link to a subgraph ends on its frame. See [the editor's auto layout](/components/editor#auto-layout) for diagrams with hand-placed items.
 
 ## Classes and styles
 
@@ -79,6 +81,7 @@ Each subgraph is laid out as a container of its own, so subgraphs never overlap,
 - `class a,b c1,c2` gives several items several classes, applied in order; `A:::c1:::c2` too (stock Mermaid 11 reads one `:::` class, so mmdx notes it).
 - Classes on a subgraph (`class s1 hot`) style its frame.
 - `stroke-dasharray: none` in a `classDef` or `style` draws a solid line over a dashed preset.
+- A class with the name of a preset the diagram defines (`%%@ style.node core {…}`, then `A:::core`) gives the item that preset. Shapes and line types pick none: a cylinder, a diamond, a dotted (`-.->`) or a thick (`==>`) link is drawn with the style's node or connector look, the lines with their own dash and width.
 
 ## Interaction, title and accessibility
 
@@ -91,7 +94,7 @@ Each subgraph is laid out as a container of its own, so subgraphs never overlap,
 
 ## Settings in the code
 
-The frontmatter's `config:` and `%%{init}%%` are kept on round-trip and ignored for the theme and the look, by design: the theme is mmdx's. A few settings change what the content means and are read: `flowchart.curve`, `htmlLabels` (mmdx always draws SVG text), `markdownAutoWrap` and `flowchart.wrappingWidth`. Mermaid Chart's `layout: fixed` is kept and ignored — positions come from the layout metadata once a diagram is moved in mmdx, and from the automatic layout before.
+The frontmatter's `config:` and `%%{init}%%` are kept on round-trip and ignored for the theme and the look, by design: the theme is the host's and the look is the diagram's style (`%%@ canvas {"style": …}`, see [Styles](/guide/themes#styles)); Mermaid's `config.look` is not read. The portable export of a hand-drawn diagram writes `config.look: handDrawn`. A few settings change what the content means and are read: `flowchart.curve`, `htmlLabels` (mmdx always draws SVG text), `markdownAutoWrap` and `flowchart.wrappingWidth`. Mermaid Chart's `layout: fixed` is kept and ignored — positions come from the layout metadata once a diagram is moved in mmdx, and from the automatic layout before.
 
 ## Files from Mermaid Chart
 

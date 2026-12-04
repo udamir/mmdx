@@ -1,6 +1,6 @@
 # Configuration
 
-App-level settings that every component on the page reads: `configure()` sets the shared defaults (theme registry, theme source, text measurer, UI language, link and image policies, stock Mermaid, PNG fonts), `registerThemes()` and `registerBuiltinThemes()` fill the shared theme registry, `setWorkerUrl()` decides where the render worker comes from, and `upgradeMermaidBlocks()` turns Mermaid code blocks of a rendered page into viewers.
+App-level settings that every component on the page reads: `configure()` sets the shared defaults (theme registry, theme source, text measurer, UI language, link and image policies, stock Mermaid, PNG fonts), `registerThemes()`, `registerBuiltinThemes()` and `registerStyles()` fill the shared theme registry, `setWorkerUrl()` decides where the render worker comes from, and `upgradeMermaidBlocks()` turns Mermaid code blocks of a rendered page into viewers.
 
 ```ts
 import { configure, registerThemes, registerBuiltinThemes, setWorkerUrl, upgradeMermaidBlocks, type Config } from '@mmdx/studio/viewer';
@@ -19,7 +19,7 @@ configure({
 
 | Export | Entries |
 |---|---|
-| `configure`, `registerThemes`, `registerBuiltinThemes`, type `Config` | `@mmdx/studio/viewer`, `@mmdx/studio/editor`, `@mmdx/studio/theme-editor`, `@mmdx/studio/diff`, `@mmdx/studio` (also `@mmdx/studio/studio`) |
+| `configure`, `registerThemes`, `registerBuiltinThemes`, `registerStyles`, type `Config` | `@mmdx/studio/viewer`, `@mmdx/studio/editor`, `@mmdx/studio/theme-editor`, `@mmdx/studio/style-editor`, `@mmdx/studio/diff`, `@mmdx/studio` (also `@mmdx/studio/studio`) |
 | `setWorkerUrl`, `upgradeMermaidBlocks` | `@mmdx/studio/viewer` |
 | `useInlineWorker`, `workerSource` | `@mmdx/studio/worker-inline` (see [Inline worker](/api/worker-inline)) |
 
@@ -46,7 +46,7 @@ Call it before creating elements. Most values are copied into a component when i
 | `mermaid` | On the first render with stock Mermaid; a later call replaces it from the next such render (the icon packs are registered with it again) |
 | `fonts` | On each PNG export |
 
-A component can override the shared values for itself: the `ctx` option of the viewer, editor, theme editor and diff takes a `Partial<CoreContext>` (`themes`, `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons`, `locale`, `idPrefix`), the `iconPacks` option of the viewer, editor and diff adds icon packs of the component's own over the shared ones, and the `themeSource` property of `<mmdx-viewer>` and `<mmdx-diff>` takes precedence over the shared `themeSource`. `ctx` is read only when the component is created.
+A component can override the shared values for itself: the `ctx` option of the viewer, editor, theme and style editors and diff takes a `Partial<CoreContext>` (`themes`, `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons`, `locale`, `idPrefix`), the `iconPacks` option of the viewer, editor and diff adds icon packs of the component's own over the shared ones, and the `themeSource` property of `<mmdx-viewer>` and `<mmdx-diff>` takes precedence over the shared `themeSource`. `ctx` is read only when the component is created.
 
 ### `Config`
 
@@ -162,6 +162,21 @@ const diagnostics = registerThemes([...BUILTIN_THEMES, github]);
 ```
 
 After `registerThemes(BUILTIN_THEMES)` the components load nothing for the built-in themes.
+
+### `registerStyles()`
+
+```ts
+function registerStyles(styles: Iterable<unknown>): Diagnostic[];
+```
+
+Registers [style files](/api/theme-file#style-file) into the same shared registry: a diagram names a style with `%%@ canvas {"style": "<id>"}`. A file with the id of a registered style replaces it. Each file is validated with [`validateStyle`](/api/core#validatestyle); the function returns the diagnostics. The built-in styles Clean, Sketch and Mermaid are always registered. A component's `styleSource` property registers every style of a [`StyleSource`](/api/adapters#styles) the same way.
+
+```ts
+import { registerStyles } from '@mmdx/studio/viewer';
+import house from './house.style.json';
+
+const diagnostics = registerStyles([house]);
+```
 
 ### `registerBuiltinThemes()`
 
@@ -542,7 +557,7 @@ The in-component confirmation and name dialogs (`src/ui/kit/dialog.ts`).
 
 :::
 
-::: details Editor (430 keys)
+::: details Editor (431 keys)
 
 Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-media.ts`): code panel, problems, properties, attributes, page settings, presets, images and icons, and document commands.
 
@@ -581,6 +596,17 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `problems.metaShape1` | 1 shape is only in layout data — stock Mermaid shows a rectangle |
 | `problems.metaShapeN` | `{n} shapes are only in layout data — stock Mermaid shows rectangles` |
 | `problems.fixMetaShape` | Write shapes to the Mermaid code |
+| `problems.unknownPreset1` | `Preset “{name}” is not defined in this diagram: 1 item draws with the standard look` |
+| `problems.unknownPresetN` | `Preset “{name}” is not defined in this diagram: {n} items draw with the standard look` |
+| `problems.fixAddPreset` | `Add the preset “{name}” as it was` |
+| `problems.fixDropPreset` | Remove the preset name |
+| `problems.presetShape` | `Preset “{name}” sets a shape: presets no longer do, its items draw their own shape` |
+| `problems.fixPresetShape` | Give its items the shape |
+| `problems.pagePreset` | `Page preset “{name}” is ignored: page presets are gone, the page uses its own settings` |
+| `problems.fixPagePreset` | Write its settings into the page |
+| `problems.fixDropPagePreset` | Remove the page preset name |
+| `problems.attrPreset` | `Attribute looks of earlier versions in table {table} are ignored` |
+| `problems.fixAttrPreset` | Write them as bold, italic and colour |
 | `problems.count1` | `{n} problem` |
 | `problems.countN` | `{n} problems` |
 | `problems.inCode` | in the Mermaid code |
@@ -662,7 +688,6 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `attr.line` | `Attribute {n}` |
 | `attr.style` | Style |
 | `attr.styleOf` | `Style of {name}` |
-| `attr.preset` | Preset |
 | `attr.textStyle` | Text |
 | `attr.italic` | Italic |
 | `attr.font` | Font |
@@ -697,8 +722,6 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `page.numbers` | Message numbers |
 | `page.numbersOff` | Off |
 | `page.numbersOn` | Numbered (autonumber) |
-| `page.preset` | Page preset |
-| `page.presetNone` | None — theme defaults |
 | `page.size` | Size |
 | `page.pageSize` | Page size |
 | `page.fit` | Fit content |
@@ -715,20 +738,19 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `page.lock` | Lock proportions |
 | `page.unlock` | Unlock proportions |
 | `page.seqLayout` | Sequence layout |
+| `page.style` | Style |
 | `page.mindLayout` | Mindmap |
+| `page.stateLayout` | State diagram |
 | `page.colorBy` | Colours |
 | `page.colorByBranch` | by branch |
 | `page.colorByDepth` | by depth |
 | `page.badgeTip` | `{type} — click for the page settings (type, preset, background, size…)` |
 | `presets.default` | default |
-| `presets.auto` | auto |
 | `presets.autoArrow` | `auto → {name}` |
-| `presets.tip` | `Style preset "{name}"` |
-| `presets.tipLocal` | `Style preset "{name}" (this diagram)` |
-| `presets.tipAuto` | Automatic: from the Mermaid class / shape |
+| `presets.tip` | `Style preset "{name}" of this diagram` |
+| `presets.tipAuto` | Automatic: the preset the Mermaid class names |
 | `presets.tipDefault` | The default style |
 | `presets.tipModified` | modified on this item (Save as preset keeps it as a preset) |
-| `presets.thisDiagram` | This diagram |
 | `presets.saveTitle` | Save as preset |
 | `presets.saveLabel` | Name of the new preset (stored in this diagram) |
 | `presets.saveOk` | Save |
@@ -865,12 +887,6 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `table.newAttr` | New attribute |
 | `table.editAttr` | Attribute |
 | `table.badAttr` | `Write an attribute as: type name [PK\|FK\|UK] (comment)` |
-| `attrPreset.none` | Plain |
-| `attrPreset.key` | Key |
-| `attrPreset.foreign` | Foreign key |
-| `attrPreset.important` | Important |
-| `attrPreset.muted` | Muted |
-| `attrPreset.note` | Note |
 | `history.relationship` | Relationship |
 | `history.layer` | Move to layer |
 | `history.newLayer` | New layer |
@@ -886,12 +902,12 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `history.resetAll` | Reset overrides |
 | `history.resetLabel` | Reset label offset |
 | `history.resetCurve` | Reset curve |
+| `history.pageStyle` | Diagram style |
 | `history.frame` | Fixed frame |
 | `history.animation` | Animation |
 | `props.anim.off` | Off |
 | `props.anim.fast` | Fast |
 | `props.anim.slow` | Slow |
-| `history.pagePreset` | Page preset |
 | `history.pageSize` | Page size |
 | `history.pageRatio` | Proportions |
 | `history.direction` | Direction |
@@ -983,7 +999,7 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 
 ::: details Style toolbar and page toolbar (198 keys)
 
-Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `src/ui/messages/toolbar-media.ts`): keys `tb.*` (style toolbar) and `ptb.*` (page toolbar).
+Registered by the editor (`src/ui/messages/toolbar.ts`, `src/ui/messages/toolbar-media.ts`): keys `tb.*` (style toolbar) and `ptb.*` (page toolbar).
 
 | Key | English |
 |---|---|
@@ -1059,6 +1075,8 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 | `tb.saveLink` | Save link (Enter) |
 | `tb.removeLink` | Remove link |
 | `tb.linkLabel` | Link (opens in View mode) |
+| `tb.textLink` | Link the selected words |
+| `tb.textLinkLabel` | Link of the selected words (opens in View mode) |
 | `tb.opacity` | Opacity |
 | `tb.thickness` | Thickness |
 | `tb.corners` | Rounded corners |
@@ -1132,8 +1150,6 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 | `ptb.diagram` | Diagram |
 | `ptb.type` | `Diagram type — {label}` |
 | `ptb.direction` | `Direction — {label}` |
-| `ptb.preset` | `Page preset — {label}` |
-| `ptb.presetNone` | none (theme defaults) |
 | `ptb.background` | Page background — transparent by default |
 | `ptb.border` | Page border — transparent (none) by default |
 | `ptb.sizeCustom` | Page size — custom |
@@ -1150,12 +1166,12 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 | `ptb.blockSpanFull` | Block width — full width |
 | `ptb.mirror` | Participants also at the bottom |
 | `ptb.autonumber` | Number the messages (autonumber) |
+| `ptb.style` | `Style — {label}` |
+| `ptb.styleLabel` | Style |
 | `ptb.on` | on |
 | `ptb.off` | off |
 | `ptb.typeLabel` | Diagram type |
 | `ptb.directionLabel` | Direction |
-| `ptb.presetLabel` | Page preset — from the theme |
-| `ptb.presetNoneLong` | None — theme defaults |
 | `ptb.sizeLabel` | Page size |
 | `ptb.fitContent` | Fit content |
 | `ptb.customSize` | Custom size |
@@ -1188,177 +1204,188 @@ Registered by the editor and the theme editor (`src/ui/messages/toolbar.ts`, `sr
 
 :::
 
-::: details Theme editor (165 keys)
+::: details Theme and style editors (176 keys)
 
-Registered by `<mmdx-theme-editor>` (`src/theme-editor/messages.ts`): keys `te.*`.
+Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor/messages.ts`): keys `te.*`.
 
 | Key | English |
 |---|---|
-| `te.title` | Themes |
-| `te.sub` | Baseline styles for every item type + themes that override them. Save to keep them; export to share. |
+| `te.themeTitle` | Theme |
+| `te.styleTitle` | Style |
 | `te.close` | Close (Esc) |
-| `te.loading` | Loading themes… |
-| `te.list` | Theme library |
-| `te.tag.edited` | edited |
-| `te.tag.notExported` | not exported |
-| `te.tag.used` | `used by {n} diagrams` |
-| `te.new` | `+ New theme` |
-| `te.newTitle` | A theme that starts as the baseline; change only what should differ |
-| `te.duplicate` | Duplicate |
-| `te.duplicateTitle` | Copy the selected theme |
+| `te.more` | More |
+| `te.readOnly` | Read only |
+| `te.unsaved` | Unsaved changes |
+| `te.newFrom` | `New, from {name}` |
+| `te.loading` | Loading… |
+| `te.reset` | Reset |
+| `te.resetTitle` | Back to how it was when opened |
+| `te.saveBtn` | Save |
+| `te.saveTitle` | `Save ({keys}); diagrams use it right away` |
+| `te.undo` | `Undo ({keys})` |
+| `te.redo` | `Redo ({keys})` |
 | `te.import` | Import… |
 | `te.importTitle` | Load a .theme.json file |
+| `te.importStyleTitle` | Load a .style.json file |
 | `te.export` | Export |
-| `te.exportTitle` | Download the selected theme as a .theme.json file (put it into themes/ and themes/index.json) |
-| `te.discard` | Discard changes |
-| `te.discardTitle` | Go back to the last saved version |
+| `te.exportTitle` | Download as a .theme.json file |
+| `te.exportStyleTitle` | Download as a .style.json file |
 | `te.revert` | Revert to file |
 | `te.revertTitle` | Drop the changes made on top of the theme file |
-| `te.delete` | Delete |
-| `te.deleteTitle` | Delete this theme |
 | `te.publish` | Publish |
 | `te.publishTitle` | Publish the saved theme |
 | `te.published` | `Published "{name}"` |
-| `te.more` | More |
-| `te.listActions` | Theme actions |
-| `te.changes` | Changes |
-| `te.revertFailed` | `Could not revert: {msg}` |
-| `te.deleteFailed` | `Could not delete: {msg}` |
-| `te.nameTitle` | Theme name |
-| `te.nameDefault` | My theme |
-| `te.copyName` | `{name} copy` |
+| `te.delete` | Delete |
+| `te.deleteTitle` | Delete this theme |
+| `te.deleteStyleTitle` | Delete this style |
 | `te.unsavedTitle` | Unsaved changes |
 | `te.saveChanges` | `Save the changes to "{name}"?` |
 | `te.save` | Save |
 | `te.dontSave` | Don't save |
 | `te.cancel` | Cancel |
-| `te.discardQ` | `Discard the unsaved changes to "{name}"?` |
 | `te.revertQ` | `Discard the changes made to "{name}" on top of the theme file?` |
+| `te.revertFailed` | `Could not revert: {msg}` |
 | `te.deleteQ` | `Delete "{name}"?` |
-| `te.deleteMsg` | Diagrams that use it fall back to Baseline. |
-| `te.deletePresetQ` | `Delete preset "{name}"?` |
-| `te.presetName` | Preset name (used as a Mermaid class, e.g. "core") |
-| `te.pagePresetName` | Page preset name |
-| `te.presetExists` | A preset with this name exists |
-| `te.exportQ` | `Export "{name}"` |
-| `te.exportMsg` | The theme has unsaved changes. |
-| `te.saveExport` | Save and export |
-| `te.exportDraft` | Export with the changes |
+| `te.deleteMsg` | Diagrams that use it fall back to Default Light. |
+| `te.deleteStyleMsg` | Diagrams that use it fall back to Clean. |
+| `te.deleteFailed` | `Could not delete: {msg}` |
+| `te.nameDefault` | My theme |
+| `te.styleNameDefault` | My style |
+| `te.copyName` | `{name} copy` |
 | `te.invalidTitle` | Not a valid theme file |
+| `te.invalidStyle` | Not a valid style file |
 | `te.invalidJson` | `Not JSON: {msg}` |
 | `te.importErrors` | Nothing was imported. Fix these values in the file: |
+| `te.builtinId` | `A built-in theme is called "{id}": give the file another id.` |
+| `te.styleBuiltinId` | `A built-in style is called "{id}": give the file another id.` |
 | `te.saveErrorsTitle` | The theme cannot be saved |
-| `te.saveErrors` | Fix these values before saving: |
+| `te.saveStyleErrorsTitle` | The style cannot be saved |
 | `te.conflictTitle` | The theme was changed elsewhere |
+| `te.conflictStyleTitle` | The style was changed elsewhere |
 | `te.conflictMsg` | `"{name}" was saved by someone else since it was opened here.` |
 | `te.overwrite` | Overwrite |
 | `te.reload` | Load theirs |
 | `te.saved` | `Saved "{name}"` |
 | `te.saveFailed` | `Could not save: {msg}` |
 | `te.saveCancelled` | Saving was cancelled |
-| `te.readOnly` | Read only |
-| `te.preview` | Preview |
-| `te.previewSize` | Preview size |
-| `te.smaller` | Smaller |
-| `te.bigger` | Bigger |
-| `te.undo` | `Undo ({keys})` |
-| `te.redo` | `Redo ({keys})` |
-| `te.saveBtn` | Save |
-| `te.saveTitle` | `Save the theme ({keys}) — then diagrams use it` |
-| `te.unsaved` | Unsaved changes |
-| `te.themeName` | Theme name |
-| `te.palette` | Colour palette |
-| `te.paletteHintBase` | Styles refer to these colours, so changing one recolours everything that uses it. Click a colour to change it; + adds one. |
-| `te.paletteHintTheme` | Click a colour to override it in this theme (ringed = changed; × goes back to the baseline). |
-| `te.page` | `Appearance, font & page` |
-| `te.changed` | `{n} changed` |
-| `te.colorTitle` | `{name}: {value}` |
-| `te.colorChanged` | `{name}: {value} (baseline {base})` |
-| `te.colorBack` | Back to the baseline colour |
-| `te.colorRemove` | Remove from the palette (styles using it keep its current colour) |
-| `te.addColor` | Add a colour |
+| `te.startFrom` | Start from |
+| `te.name` | Name |
+| `te.advanced` | Advanced |
+| `te.group.light` | Light |
+| `te.group.dark` | Dark |
+| `te.group.builtin` | Built in |
+| `te.group.host` | From this site |
+| `te.group.yours` | Saved |
 | `te.appearance` | Appearance |
 | `te.light` | Light |
 | `te.dark` | Dark |
+| `te.darkVersion` | Dark version |
+| `te.lightVersion` | Light version |
+| `te.counterpartNone` | None (Default Light / Default Dark) |
+| `te.colours` | Colours |
+| `te.accents` | Accents |
+| `te.accentsNote` | pale fills and strong strokes are derived |
+| `te.sw.bg` | Background |
+| `te.sw.bgHint` | The page behind the diagram |
+| `te.sw.surface` | Surface |
+| `te.sw.surfaceHint` | Fill of nodes, tables, participants |
+| `te.sw.text` | Text |
+| `te.sw.textHint` | Labels and titles |
+| `te.sw.lines` | Lines |
+| `te.sw.linesHint` | Connectors and outlines |
+| `te.sw.blue` | Blue |
+| `te.sw.orange` | Orange |
+| `te.sw.green` | Green |
+| `te.sw.purple` | Purple |
+| `te.sw.red` | Red |
+| `te.sw.yellow` | Yellow |
+| `te.paleOf` | `{name}: pale fill @{pale} (derived)` |
+| `te.advancedTheme` | role colours, every named colour |
+| `te.roles` | Role colours |
+| `te.roleUnset` | not set |
+| `te.role.page` | Page colour of page settings |
+| `te.role.canvas` | Background of every diagram (not set: none) |
+| `te.role.grid` | Grid lines |
+| `te.role.border` | Outlines of nodes, notes, tables |
+| `te.role.lifeline` | Sequence lifelines |
+| `te.allColours` | `All {n} named colours` |
+| `te.allColoursNote` | derived from the swatches above; pick one to pin it |
+| `te.colorTitle` | `@{name}: {value}` |
+| `te.pinnedTitle` | `@{name}: {value} (pinned)` |
+| `te.clearPinned` | Clear pinned colours |
+| `te.contrast` | `Text on surface {ratio}:1` |
+| `te.aa` | AA |
+| `te.low` | low |
+| `te.handDrawn` | Hand-drawn |
+| `te.crisp` | Crisp |
+| `te.sketchy` | Sketchy |
+| `te.fillStyle` | Fill style |
+| `te.fill.solid` | Solid |
+| `te.fill.hachure` | Hatched |
+| `te.fill.cross-hatch` | Cross-hatched |
+| `te.fill.dots` | Dotted |
+| `te.fill.zigzag` | Zigzag |
+| `te.fill.none` | None |
+| `te.radius` | Corner radius |
+| `te.square` | Square |
+| `te.round` | Round |
+| `te.weight` | Line weight |
+| `te.hairline` | Hairline |
+| `te.bold` | Bold |
 | `te.font` | Font |
-| `te.pageBg` | Page background |
-| `te.pageBorder` | Page border |
-| `te.grid` | Grid colour |
-| `te.default` | Default |
-| `te.shapeDefault` | `{shape} — default` |
-| `te.addPreset` | `+ Preset` |
-| `te.addPresetTitle` | A named style items can use (Mermaid class A:::name or the Style preset of an item) |
-| `te.deletePreset` | Delete this preset |
-| `te.shapePresets` | `{label} — {n} presets` |
-| `te.lowContrast` | `Low contrast: text on fill is {ratio}:1 (WCAG AA needs 4.5:1)` |
-| `te.allProps` | `All properties — {name}` |
-| `te.inherit` | Inherit |
-| `te.inheritOpt` | inherit |
-| `te.inheritOptV` | `inherit ({v})` |
-| `te.inheritedV` | `inherited ({v})` |
-| `te.yes` | yes |
-| `te.no` | no |
-| `te.none` | None |
-| `te.custom` | custom |
-| `te.paletteTitle` | Palette |
-| `te.chooseColor` | `Choose a colour for {field}` |
-| `te.pageCard` | Page |
-| `te.pageHint` | Page presets for this diagram type, chosen per diagram (Page → preset). Empty values use the theme page. |
-| `te.ppLabel` | Label |
-| `te.ppBackground` | Background |
-| `te.ppGrid` | Grid colour |
-| `te.ppBorder` | Border |
-| `te.ppRouting` | Lines |
-| `te.ppRatio` | Proportions |
-| `te.ppPad` | Padding |
-| `te.ppGap` | Participant gap |
-| `te.ppRowH` | Row height |
-| `te.ppMirror` | Participants at the bottom |
-| `te.ppFree` | free |
+| `te.textSize` | Text size |
+| `te.connectors` | Connectors |
+| `te.curved` | Curved |
+| `te.straight` | Straight |
+| `te.arrow` | Arrow |
+| `te.arrow.open` | Open |
+| `te.arrow.filled` | Filled |
+| `te.arrow.none` | None |
+| `te.advancedStyle` | per diagram type overrides |
+| `te.perType` | Per diagram type |
+| `te.perTypeNote` | a few item settings; the rest follow the controls above |
+| `te.handFont` | Hand-drawn font |
+| `te.sameFont` | Same as the font |
+| `te.clearItems` | Clear item overrides |
+| `te.styleNote` | A style draws with the colours of whatever theme a diagram uses. |
+| `te.if.nodeFill` | Node fill |
+| `te.if.groupFill` | Group fill |
+| `te.if.edgeDash` | Connector line |
+| `te.if.participantFill` | Participant fill |
+| `te.if.noteFill` | Note fill |
+| `te.if.mirror` | Participants at the bottom too |
+| `te.if.entityFill` | Table fill |
+| `te.if.entityMode` | Table layout |
+| `te.if.showTypes` | Show column types |
+| `te.if.stateFill` | State fill |
+| `te.if.transitionDash` | Transition line |
+| `te.if.rootFill` | Root fill |
+| `te.if.branchWidth` | Branch width |
+| `te.dash.solid` | Solid |
+| `te.dash.dashed` | Dashed |
+| `te.dash.dotted` | Dotted |
+| `te.mode.compact` | Compact |
+| `te.mode.table` | Table |
+| `te.rf.paper` | Surface |
+| `te.rf.sky` | Blue tint |
+| `te.rf.mint` | Green tint |
+| `te.rf.lavender` | Purple tint |
+| `te.rf.peach` | Orange tint |
+| `te.rf.butter` | Yellow tint |
+| `te.rf.rose` | Red tint |
+| `te.rf.charcoal` | Text colour |
+| `te.preview` | Preview |
+| `te.previewOf` | `Preview in {name}` |
+| `te.diagramType` | Diagram type |
 | `te.flowchart` | Flowchart |
 | `te.sequence` | Sequence |
 | `te.er` | ER |
-| `te.mindmap` | Mindmap |
 | `te.state` | State |
-| `te.code` | `</> Code` |
-| `te.codeTitle` | Edit the sample diagram in Mermaid |
-| `te.resetSample` | Reset sample |
-| `te.previewHint` | Sample diagram rendered with this theme. Saved themes also apply to open diagrams that use them. |
+| `te.mindmap` | Mindmap |
+| `te.inEachStyle` | Your theme in each style |
+| `te.inEachTheme` | Your style in each theme |
 | `te.previewErr` | `Preview: {msg}` |
-| `te.notDiagram` | not a flowchart, sequence or ER diagram |
-| `te.sampleCode` | Sample diagram (Mermaid) |
-| `te.samplePreview` | Sample diagram |
-| `te.section.flowchart` | Flowchart |
-| `te.section.sequence` | Sequence |
-| `te.section.er` | ER diagram |
-| `te.section.state` | State diagram |
-| `te.item.node` | Node |
-| `te.item.group` | Group (subgraph) |
-| `te.item.edge` | Connector |
-| `te.item.participant` | Participant |
-| `te.item.message` | Message |
-| `te.item.note` | Note |
-| `te.item.block` | Block (loop / alt / opt) |
-| `te.item.box` | Box (participant group) |
-| `te.item.lifeline` | Lifeline |
-| `te.item.activation` | Activation (process) |
-| `te.item.entity` | Table |
-| `te.item.rel` | Relationship |
-| `te.item.root` | Root |
-| `te.item.branch` | Branch |
-| `te.item.section` | Sections (branch colours) |
-| `te.item.state.node` | State |
-| `te.item.start` | Start |
-| `te.item.end` | End |
-| `te.item.choice` | Choice |
-| `te.item.fork` | Fork / join |
-| `te.item.composite` | Composite state |
-| `te.item.compositeColor` | Composite colours |
-| `te.item.transition` | Transition |
-| `te.counterpart` | Linked theme |
-| `te.counterpartNone` | None — the house theme is used |
-| `te.counterpartHint` | `Shown instead of this theme when the UI switches to {other}. Saving links it back.` |
-| `te.counterpartMissing` | Not linked: in the other UI mode diagrams show Default Light / Default Dark. |
+| `te.notDiagram` | not a diagram |
 
 :::
 

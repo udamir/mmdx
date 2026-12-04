@@ -14,11 +14,13 @@ ImageStore (type): { list, get, put, delete?, subscribe? }
 isLocalEdit: (store: ThemeStore, source: ThemeSource | undefined, id: string) => Promise<boolean>
 LoadResult (type): { source, name?, version? }
 localStorageAdapter: (namespace?: string) => StorageAdapter
+localStorageStyleStore: (storage: StorageAdapter, key?: string) => StyleStore
 localStorageThemeStore: (storage: StorageAdapter, base?: ThemeSource | undefined, key?: string) => ThemeStore
 memoryDocumentAdapter: (initial: string, name?: string) => DocumentAdapter & { readonly current: string; setRemote(src: string): void; }
 memoryImageStore: (initial?: readonly ImageInfo[], o?: MemoryImageStoreOptions) => ImageStore
 MemoryImageStoreOptions (type): { url?, pageSize? }
 memoryStorage: (initial?: Record<string, unknown>) => StorageAdapter
+memoryStyleStore: (initial?: readonly StyleFile[]) => StyleStore
 memoryThemeStore: (initial?: readonly ThemeFile[]) => ThemeStore
 preloadedStorage: (read: () => Promise<Record<string, unknown>>, write: (key: string, value: unknown) => Promise<void>, opts?: PreloadedStorageOptions) => Promise<StorageAdapter>
 PreloadedStorageOptions (type): { onError? }
@@ -27,6 +29,9 @@ SaveResult (type): = { version: string } | { conflict: ThemeFile }
 staticHistory: (versions: readonly StaticVersion[]) => HistoryAdapter
 StaticVersion (type): = VersionInfo & { source: string }
 StorageAdapter (type): { get, set, remove }
+StyleSaveResult (type): = { version: string } | { conflict: StyleFile }
+StyleSource (type): { list, get, subscribe? }
+StyleStore (type): { save, delete?, list, get, subscribe? }
 ThemeSource (type): { list, get, subscribe? }
 ThemeStore (type): { save, delete?, publish?, usage?, listWithUsage?, list, get, subscribe? }
 UrlResolver (type): = (url: string, kind: ContentUrlKind) => string | null | undefined
@@ -36,13 +41,15 @@ ALL_KINDS: Partial<Record<DiagramType, ViewKind<SupportedModel>>>
 annotate: (input: AnnotateInput, o?: AnnotateOptions) => Annotated
 ArrowType (type): = 'none' | 'open' | 'filled' | 'arrow' | 'circle' | 'dot' | 'cross' | 'default'
 AttrKey (type): = 'PK' | 'FK' | 'UK'
+BASE_STYLE_ID: "clean"
 BASELINE: "default-light"
 BaseModel (type): { diagnostics }
 BlockKind (type): = 'loop' | 'alt' | 'opt' | 'par' | 'critical' | 'break' | 'rect'
 BracketSpan (type): { start, text, end, open, close }
+BUILTIN_STYLES: readonly StyleFile[]
 BUILTIN_THEMES: readonly ThemeFile[]
 BuiltinType (type): = 'flowchart' | 'sequence' | 'er' | 'mindmap' | 'state'
-CanvasMeta (type): { v?, preset?, layout?, w?, h?, x?, y?, background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
+CanvasMeta (type): { v?, preset?, style?, handDrawn?, w?, h?, x?, y?, background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
 Cardinality (type): = 'zero-one' | 'one' | 'zero-many' | 'one-many'
 CenterBox (type): { x, y, w, h }
 ChangeFacet (type): = 'content' | 'layout' | 'style'
@@ -99,6 +106,8 @@ ErModel (type): { type, direction, dirLine?, entities, rels, groups, classDefs, 
 ErRel (type): { id, from, to, fromCard, toCard, identifying, label, src, start, end, fromAt, toAt, fromCardAt, lineAt, toCardAt, labelAt? }
 FACETS: readonly ChangeFacet[]
 FieldChange (type): { facet, field, before?, after? }
+FILL_STYLES: readonly ["solid", "hachure", "cross-hatch", "dots", "zigzag", "none"]
+FillStyle (type): = (typeof FILL_STYLES)[number]
 FlowchartModel (type): { type, direction, nodes, groups, edges, classDefs, linkStyles, undefinedClasses, idClashes, statements, title?, accTitle?, accDescr?, config?, diagnostics }
 FlowConfig (type): { curve?, htmlLabels?, markdownAutoWrap?, wrappingWidth? }
 FlowEdge (type): { id, uid?, key?, from, to, label, line, start, end, minlen, index, src, stmt?, seg?, md?, data?, blocks? }
@@ -137,13 +146,14 @@ ItemChange (type): { kind, id, beforeId?, label, status, facets, fields }
 itemKey: (r: ItemRef) => `node:${string}` | `group:${string}` | `edge:${string}` | `participant:${string}` | `message:${string}` | `note:${string}` | `block:${string}` | `box:${string}` | `activation:${string}` | `entity:${string}` | `rel:${string}`
 ItemKey (type): = `${ItemKind}:${string}`
 ItemKind (type): = | 'node' | 'group' | 'edge' // flowchart (and state diagrams: states, composites, transitions) | 'participant' | 'message' | 'note' | 'block' | 'box' | 'activation' // sequence (notes: also state diagrams) | 'entity' | 'rel'
-ItemMeta (type): { preset?, layer?, locked?, link?, x?, y?, fromSide?, toSide?, fromAt?, toAt?, labelDx?, labelDy?, points?, dy?, dx?, side?, section?, collapsed?, iconPos?, iconSize?, iconColor?, img?, imgW?, imgH?, imgFit?, icon?, form?, pos?, constraint?, attrs?, fill?, stroke?, strokeWidth?, fillOpacity?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily…
+ItemMeta (type): { preset?, layer?, locked?, link?, x?, y?, fromSide?, toSide?, fromAt?, toAt?, labelDx?, labelDy?, points?, dy?, dx?, side?, section?, collapsed?, iconPos?, iconSize?, iconColor?, img?, imgW?, imgH?, imgFit?, icon?, form?, pos?, constraint?, attrs?, fill?, stroke?, strokeWidth?, fillOpacity?, fillStyle?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?…
 ItemRef (type): { kind, id }
 joinSource: (doc: DiagramDocument) => string
 Kinds (type): = Partial<Record<DiagramType, ViewKind>>
 layerDefs: (meta: DiagramMeta) => LayerDef[]
 LayerMeta (type): { name?, hidden? }
 LinkPolicy (type): { protocols, target? }
+LookSettings (type): { font?, handDrawn?, fillStyle?, handFont? }
 Merged (type): { model, meta, status }
 mergeDiagrams: (diff: DiagramDiff, a: SupportedModel, b: SupportedModel, ma: DiagramMeta, mb: DiagramMeta) => Merged | null
 mergeLegacySidecar: (code: string, sidecarJson: string) => { doc: DiagramDocument; diagnostics: Diagnostic[]; }
@@ -162,6 +172,8 @@ NodeShape (type): = ShapeId
 normalizeMeta: (m: unknown) => DiagramMeta
 outline: (model: DiagramModel) => OutlineItem[]
 PageSettings (type): { background?, border?, grid?, pad?, routing?, ratio?, gap?, rowH?, mirror?, blockSpan?, margin?, blockTags?, mindLayout?, composites? }
+PALETTE_ROLES: readonly ["page", "canvas", "grid", "border", "lifeline"]
+PaletteRole (type): = (typeof PALETTE_ROLES)[number]
 parse: (code: string) => DiagramModel
 parseItemKey: (k: string) => ItemRef | null
 Participant (type): { id, label, kind, box, lines, defLine?, shape?, created?, createdBy?, destroyedBy?, links?, properties? }
@@ -176,14 +188,14 @@ renderDiffToSvg: (before: string, after: string, o?: DiffRenderOptions & DiffSvg
 renderDiffToSvgWith: (kinds: Partial<Record<DiagramType, ViewKind<SupportedModel>>>, before: string, after: string, o?: DiffRenderOptions & DiffSvgOptions & { ctx?: CoreContext; }) => Promise<string>
 renderDiffWith: (kinds: Partial<Record<DiagramType, ViewKind<SupportedModel>>>, before: string, after: string, ctx: CoreContext, o?: DiffRenderOptions) => DiffRendered
 renderDocument: (doc: DiagramDocument, model: DiagramModel, ctx: CoreContext, opts?: PipelineOptions) => Omit<Rendered, "doc" | "model" | "tooLarge">
-Rendered (type): { doc, model, theme, themeId, rctx, result, diagnostics, tooLarge }
+Rendered (type): { doc, model, theme, themeId, styleId, rctx, result, diagnostics, tooLarge }
 RenderResult (type): { defs, body, bounds, contentBounds, page, pageSettings, geom, presetsUsed, diagnostics?, a11y?, missing? }
 renderSource: (src: string, ctx: CoreContext, opts?: PipelineOptions) => Rendered
 renderToSvg: (src: string, opts?: { theme?: string; ctx?: CoreContext; layers?: "visible" | "all"; ssr?: boolean; iconPacks?: readonly IconPack[]; }) => Promise<string>
 ReportOptions (type): { format, before?, after?, links?, name? }
 resolveColor: { (v: string, palette?: Readonly<Record<string, string>> | null | undefined, basePalette?: Readonly<Record<string, string>> | null | undefined): string; (v: unknown, palette?: Readonly<Record<string, string>> | null | undefined, basePalette?: Readonly<Record<string, string>> | null | undefined): unknown; }
 resolveContentUrl: (raw: unknown, kind: ContentUrlKind, resolve: UrlResolver | undefined) => unknown
-ResolvedTheme (type): { id, name, appearance, palette, basePalette, font, canvas, flowchart, sequence, er, mindmap, state }
+ResolvedTheme (type): { id, name, appearance, palette, basePalette, style, font, look, canvas, flowchart, sequence, er, mindmap, state }
 Routing (type): = 'curved' | 'orthogonal' | 'straight'
 safeImageUrl: (raw: unknown, policy?: ImagePolicy, resolve?: UrlResolver | undefined) => SafeImageUrl | null
 SafeImageUrl (type): = string & { readonly [SAFE_IMAGE_URL]: true }
@@ -218,17 +230,20 @@ StateModel (type): { type, header, headerLine, direction, dirLine?, nodes, group
 StateNode (type): { id, kind, label, descriptions, texts, parent, region, classes, style, lines, defLine, order, link?, tooltip? }
 StateNote (type): { id, target, side, text, line, endLine, multi, scope, region }
 StateText (type): { text, form, line, start, end }
-StyleProps (type): { fill?, stroke?, strokeWidth?, fillOpacity?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily?, align?, valign?, wrap?, padX?, padY?, minW?, minH?, maxW?, w?, h?, titleSize?, titleColor?, titleAlign?, titleWeight?, pad?, padTop?, color?, width?, arrow?, startArrow?, endArrow?, labelColor?, labelSize?, curve?, routing?, labelAt?, replyDas…
+StyleFile (type): { id, name?, extends?, schemaVersion?, description?, look?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+StyleInfo (type): { id, name, extends }
+StyleProps (type): { fill?, stroke?, strokeWidth?, fillOpacity?, fillStyle?, strokeOpacity?, radius?, stack?, dash?, shape?, text?, fontSize?, fontWeight?, fontFamily?, align?, valign?, wrap?, padX?, padY?, minW?, minH?, maxW?, w?, h?, titleSize?, titleColor?, titleAlign?, titleWeight?, pad?, padTop?, color?, width?, arrow?, startArrow?, endArrow?, labelColor?, labelSize?, curve?, routing?, labelA…
 summarize: (model: DiagramModel) => Summary
 SupportedModel (type): = FlowchartModel | SequenceModel | ErModel | MindmapModel | StateModel
 TextMeasurer (type): { width, kind }
-ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, font?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, description?, source? }
 ThemeInfo (type): { id, name, appearance, extends, version? }
 ThemeRegistry: typeof ThemeRegistry
 unifiedDiff: (before: string, after: string, o?: UnifiedDiffOptions) => string
 UnifiedDiffOptions (type): { name?, context?, part?, ignore? }
 UnsupportedModel (type): { type, keyword?, diagnostics }
 UrlResolver (type): = (url: string, kind: ContentUrlKind) => string | null | undefined
+validateStyle: (input: unknown) => { style: StyleFile | null; diagnostics: Diagnostic[]; }
 validateTheme: (input: unknown) => { theme: ThemeFile | null; diagnostics: Diagnostic[]; }
 VersionInfo (type): { id, message?, author?, date?, url? }
 withLayoutOf: (before: string, after: string) => string
@@ -252,7 +267,7 @@ DiffFeature (type): = 'history' | 'code' | 'changes' | 'views' | 'filters' | 'pe
 DiffFilter (type): = 'added' | 'removed' | ChangeFacet
 DiffMode (type): = 'compare' | 'history'
 diffModules: (scene: DiffScene, o: { actions: ReadSignal<readonly DiffAction[]>; }) => ViewModule<ViewCore<ViewActions, Readonly<Record<string, boolean>>, ViewEvents>>[]
-DiffOptions (type): { before?, after?, beforeSource?, afterSource?, history?, base?, head?, mode?, view?, filters?, dim?, panels?, features?, theme?, themeDark?, ui?, compact?, wheel?, name?, label?, loader?, storage?, ctx?, iconPacks?, themeSource?, actions? }
+DiffOptions (type): { before?, after?, beforeSource?, afterSource?, history?, base?, head?, mode?, view?, filters?, dim?, panels?, features?, theme?, themeDark?, ui?, compact?, wheel?, name?, label?, loader?, storage?, ctx?, iconPacks?, themeSource?, styleSource?, actions? }
 DiffPair (type): { base, head, viewing }
 DiffPanel (type): = 'history' | 'code' | 'changes'
 diffReport: (diff: DiagramDiff, o: ReportOptions) => string
@@ -274,6 +289,7 @@ ItemChange (type): { kind, id, beforeId?, label, status, facets, fields }
 MmdxDiffElement: typeof MmdxDiffElement
 ModuleScope (type): { core, id, active, slot, mount, listen, area, canvas, on, provide, provideDefault, effect, computed, shortcut, gesture, painter, contribute, contributeAll, claim, register, onDispose, load }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 renderDiffToSvg: (before: string, after: string, o?: DiffRenderOptions & DiffSvgOptions & { ctx?: CoreContext; }) => Promise<string>
 SceneSource (type): { id, attach, detach, invalidate, bounds, destroy? }
@@ -298,7 +314,7 @@ EditorEventMap (type): { mmdx-load, mmdx-save, mmdx-saved, mmdx-conflict, mmdx-c
 EditorFeatures (type): { codePanel, metadataTab, properties, layers, pen, copyStyle, styleToolbar, pageToolbar, autoLayout, plainMermaid, open, themePicker, schemeToggle, export, exportFormats, help, fullscreen, history }
 EditorModule (type): = ViewModule<EditorModuleApi>
 EditorModuleApi (type): = Pick< EditorCore, // typing of the scope's events and actions | '$actions' | '$events' // kernel: context, state, services, events and actions | 'product' | 'host' | 'ctx' | 'i18n' | 'storage' | 'mode' | 'stage' | 'tool' | 'panels' | 'display' | 'scheme' | 'compact' | 'features' | 'toast' | 'emit' | 'on' | 'fire' | 'run' | 'has' | 'setPanel' | 'setTool' | 'setMode' // the…
-EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, ui?, theme?, themeDark?, compact?, wheel?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }
+EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, styleSource?, ui?, theme?, themeDark?, compact?, wheel?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }
 Gesture (type): { move, end?, cancel?, click?, threshold? }
 GestureSource (type): { id, priority, down }
 HistorySession (type): { setPair, viewVersion, setView, setFilters, select, next, prev, pair, getDiff, exportAs, close }
@@ -311,6 +327,7 @@ MmdxEditorElement: typeof MmdxEditorElement
 ModuleScope (type): { core, id, active, slot, mount, listen, area, canvas, on, provide, provideDefault, effect, computed, shortcut, gesture, painter, contribute, contributeAll, claim, register, onDispose, load }
 OverlayPainter (type): { id, order, paint, exclusive? }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 SaveOutcome (type): = 'saved' | 'cancelled' | 'conflict' | 'failed' | 'no-adapter'
 SceneSource (type): { id, attach, detach, invalidate, bounds, destroy? }
@@ -327,7 +344,7 @@ rehypeMmdx: (opts?: MmdxMarkdownOptions) => (tree: HastNode) => void | Promise<v
 scriptSafe: (s: string) => string
 ## react
 createReactWrappers: (React: ReactLike) => MmdxReactComponents
-MmdxReactComponents (type): { MmdxViewer, MmdxEditor, MmdxThemeEditor, MmdxStudio, MmdxDiff }
+MmdxReactComponents (type): { MmdxViewer, MmdxEditor, MmdxThemeEditor, MmdxStyleEditor, MmdxStudio, MmdxDiff }
 ## studio
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
 configure: (c: Config) => void
@@ -338,8 +355,36 @@ IconifyJSON (type): { prefix, icons, aliases?, left?, top?, width?, height?, inf
 IconPack (type): { name, icons?, loader? }
 MmdxStudioElement: typeof MmdxStudioElement
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 StudioOptions (type): { examples?, themes?, persist?, initial?, storage?, images?, wheel? }
+## style-editor
+BUILTIN_STYLES: readonly StyleFile[]
+Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
+configure: (c: Config) => void
+defineStyleEditor: (name?: string) => void
+fetchThemeSource: (manifestUrl: string, init?: RequestInit) => ThemeSource
+localStorageAdapter: (namespace?: string) => StorageAdapter
+localStorageStyleStore: (storage: StorageAdapter, key?: string) => StyleStore
+memoryStorage: (initial?: Record<string, unknown>) => StorageAdapter
+memoryStyleStore: (initial?: readonly StyleFile[]) => StyleStore
+MmdxStyleEditorElement: typeof MmdxStyleEditorElement
+preloadedStorage: (read: () => Promise<Record<string, unknown>>, write: (key: string, value: unknown) => Promise<void>, opts?: PreloadedStorageOptions) => Promise<StorageAdapter>
+PreloadedStorageOptions (type): { onError? }
+registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
+registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
+StorageAdapter (type): { get, set, remove }
+StyleEditor: typeof StyleEditor
+StyleEditorEventMap (type): { mmdx-style-save, mmdx-style-saved, mmdx-style-dirty, mmdx-style-select, mmdx-style-close }
+StyleEditorOptions (type): { store?, source?, style?, themeSource?, previewTheme?, canEdit?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
+StyleFile (type): { id, name?, extends?, schemaVersion?, description?, look?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+StyleInfo (type): { id, name, extends }
+StyleSaveResult (type): = { version: string } | { conflict: StyleFile }
+StyleSource (type): { list, get, subscribe? }
+StyleStore (type): { save, delete?, list, get, subscribe? }
+ThemeSamples (type): = Partial<Record<DiagramType, string>>
+ThemeSource (type): { list, get, subscribe? }
 ## theme-editor
 BUILTIN_THEMES: readonly ThemeFile[]
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
@@ -356,13 +401,17 @@ MmdxThemeEditorElement: typeof MmdxThemeEditorElement
 preloadedStorage: (read: () => Promise<Record<string, unknown>>, write: (key: string, value: unknown) => Promise<void>, opts?: PreloadedStorageOptions) => Promise<StorageAdapter>
 PreloadedStorageOptions (type): { onError? }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 SaveResult (type): = { version: string } | { conflict: ThemeFile }
 StorageAdapter (type): { get, set, remove }
+StyleSaveResult (type): = { version: string } | { conflict: StyleFile }
+StyleSource (type): { list, get, subscribe? }
+StyleStore (type): { save, delete?, list, get, subscribe? }
 ThemeEditor: typeof ThemeEditor
 ThemeEditorEventMap (type): { mmdx-theme-save, mmdx-theme-saved, mmdx-theme-dirty, mmdx-theme-select, mmdx-theme-close }
-ThemeEditorOptions (type): { store?, source?, theme?, canEdit?, canPublish?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
-ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, font?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+ThemeEditorOptions (type): { store?, source?, theme?, styleSource?, previewStyle?, canPublish?, canEdit?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
+ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, description?, source? }
 ThemeInfo (type): { id, name, appearance, extends, version? }
 ThemeSamples (type): = Partial<Record<DiagramType, string>>
 ThemeSource (type): { list, get, subscribe? }
@@ -380,6 +429,7 @@ IconPack (type): { name, icons?, loader? }
 MmdxViewerElement: typeof MmdxViewerElement
 ModuleScope (type): { core, id, active, slot, mount, listen, area, canvas, on, provide, provideDefault, effect, computed, shortcut, gesture, painter, contribute, contributeAll, claim, register, onDispose, load }
 registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 SceneSource (type): { id, attach, detach, invalidate, bounds, destroy? }
 setWorkerUrl: (url: string | URL, opts?: { type?: WorkerType; }) => void
@@ -389,7 +439,7 @@ ViewCore: typeof ViewCore
 VIEWER_MODULES: readonly ViewModule<ViewCore<ViewActions, Readonly<Record<string, boolean>>, ViewEvents>>[]
 ViewerControl (type): = 'zoom' | 'layers' | 'pen' | 'fullscreen' | 'export' | 'code' | 'history' | 'theme'
 ViewerEventMap (type): { mmdx-render, mmdx-error, mmdx-link, mmdx-fullscreen, mmdx-fullscreen-request, mmdx-ui, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
-ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
+ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, styleSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
 ## worker-inline
 useInlineWorker: () => boolean

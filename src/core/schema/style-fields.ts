@@ -1,6 +1,7 @@
 // Style properties: how each one is edited (Properties panel, theme editor) and which item type has which
 // (prototype style-fields.js). The page fields the prototype added to FIELD_DEFS at run time (`background`,
 // `border`, `gap`, `rowH`, `mirror`, `blockSpan`) are declared here statically.
+import { FILL_STYLES } from '../style.js';
 import { DIAGRAM_TYPES } from '../kinds/info.js';
 import { PARTICIPANT_SHAPES, pickerShapes } from '../shapes/catalog.js';
 import type { BuiltinType, DiagramType, ItemKind } from '../types.js';
@@ -63,91 +64,88 @@ export const FIELD_DEFS: Readonly<Record<string, FieldDef>> = {
   gap: { label: 'Participant gap', type: 'number' }, rowH: { label: 'Row height', type: 'number' },
   mirror: { label: 'Participants at the bottom', type: 'toggle' }, blockSpan: { label: 'Block width', type: 'select', options: ['full', 'touched'] },
   mindLayout: { label: 'Layout', type: 'select', options: [['both', 'both sides'], ['right', 'to the right'], ['down', 'top down']] },
+  fillStyle: { label: 'Fill style', type: 'select', options: [...FILL_STYLES] },
+  // the diagram's look over its style's (design 006)
+  handDrawn: { label: 'Hand-drawn', type: 'range', min: 0, max: 100, step: 5 },
+  // settings the page presets of earlier versions carried (design 006: page presets are gone)
+  blockTags: { label: 'Block kind tags', type: 'toggle' },
+  composites: { label: 'Composite colours', type: 'select', options: [['single', 'one style'], ['palette', 'a colour each']] },
 };
 
 /** The page fields of the Properties panel (all diagram types / sequence only). */
 
 export const STYLE_FIELDS: Readonly<Record<ItemKind, readonly string[]>> = {
-  node: ['fill', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'align', 'valign', 'wrap', 'radius', 'stack', 'shape', 'dash'],
-  group: ['fill', 'stroke', 'strokeWidth', 'radius', 'stack', 'titleSize', 'titleColor', 'titleWeight', 'titleAlign', 'pad', 'padTop'],
+  node: ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'align', 'valign', 'wrap', 'radius', 'stack', 'shape', 'dash'],
+  group: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'radius', 'stack', 'titleSize', 'titleColor', 'titleWeight', 'titleAlign', 'pad', 'padTop'],
   edge: ['color', 'width', 'dash', 'arrow', 'labelColor', 'labelSize', 'curve'],
-  participant: ['fill', 'stroke', 'text', 'strokeWidth', 'fontSize', 'wrap', 'radius', 'stack', 'pshape'],
+  participant: ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'fontSize', 'wrap', 'radius', 'stack', 'pshape'],
   message: ['color', 'width', 'dash', 'arrow', 'labelSize', 'labelColor', 'labelOnLine'],
-  block: ['fill', 'stroke', 'strokeWidth', 'labelSize', 'labelColor', 'showTag', 'radius'],
-  note: ['fill', 'stroke', 'strokeWidth', 'dash', 'text', 'fontSize'],
-  entity: ['fill', 'stroke', 'text', 'strokeWidth', 'radius', 'stack', 'titleSize', 'attrSize', 'attrColor', 'mode', 'showTypes', 'showComments', 'pkUnderline', 'maxW'],
+  block: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'labelSize', 'labelColor', 'showTag', 'radius'],
+  note: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'dash', 'text', 'fontSize'],
+  entity: ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'radius', 'stack', 'titleSize', 'attrSize', 'attrColor', 'mode', 'showTypes', 'showComments', 'pkUnderline', 'maxW'],
   rel: ['color', 'width', 'dash', 'labelSize', 'labelColor', 'curve', 'routing', 'labelAt'],
   activation: ['fill', 'stroke', 'strokeWidth', 'dash', 'barW'],
-  box: ['fill', 'stroke', 'strokeWidth', 'dash', 'text', 'labelSize'],
+  box: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'dash', 'text', 'labelSize'],
 };
 
 /** State diagram states: no stack or wrap toggle (labels wrap at 200, as Mermaid's). */
-const STATE_NODE_FIELDS: readonly string[] = ['fill', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'radius', 'shape', 'dash'];
+const STATE_NODE_FIELDS: readonly string[] = ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'radius', 'shape', 'dash'];
 
 /** Mindmap nodes: no stack, wrap or alignment (labels wrap at Mermaid's maxNodeWidth). */
-const MIND_NODE_FIELDS: readonly string[] = ['fill', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'radius', 'shape'];
+const MIND_NODE_FIELDS: readonly string[] = ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'radius', 'shape'];
 
 export interface ThemeSectionItem {
   key: string;
   label: string;
   fields: readonly string[];
-  presets?: string;
   /** The preview sample when it is not the item key's (ui/item-preview: `mm-node`…). */
   preview?: string;
 }
 
-/** A section of the theme editor: its title, item types, and its page presets' own fields. */
+/** A section of the theme editor's Style part (design 006): its title and item types, one tile each. */
 export interface ThemeSection {
   title: string;
   items: readonly ThemeSectionItem[];
-  /** Page presets have a routing (not sequence: messages are straight). */
-  routing: boolean;
-  /** The type's own page layout fields in a page preset (sequence: gap, rowH, mirror). */
-  pageFields?: readonly string[];
 }
 
 const SECTION_UI: Readonly<Record<BuiltinType, ThemeSection>> = {
-  flowchart: { title: 'Flowchart', routing: true, items: [
-    { key: 'node', label: 'Node', fields: STYLE_FIELDS.node, presets: 'nodePresets' },
-    { key: 'group', label: 'Group (subgraph)', fields: STYLE_FIELDS.group, presets: 'groupPresets' },
-    { key: 'edge', label: 'Connector', fields: STYLE_FIELDS.edge, presets: 'edgePresets' },
+  flowchart: { title: 'Flowchart', items: [
+    { key: 'node', label: 'Node', fields: STYLE_FIELDS.node },
+    { key: 'group', label: 'Group (subgraph)', fields: STYLE_FIELDS.group },
+    { key: 'edge', label: 'Connector', fields: STYLE_FIELDS.edge },
   ] },
-  sequence: { title: 'Sequence', routing: false, pageFields: ['gap', 'rowH', 'mirror'], items: [
-    { key: 'participant', label: 'Participant', fields: STYLE_FIELDS.participant, presets: 'participantPresets' },
-    { key: 'message', label: 'Message', fields: STYLE_FIELDS.message, presets: 'messagePresets' },
-    { key: 'note', label: 'Note', fields: STYLE_FIELDS.note, presets: 'notePresets' },
-    { key: 'block', label: 'Block (loop / alt / opt)', fields: STYLE_FIELDS.block, presets: 'blockPresets' },
-    { key: 'box', label: 'Box (participant group)', fields: STYLE_FIELDS.box, presets: 'boxPresets' },
+  sequence: { title: 'Sequence', items: [
+    { key: 'participant', label: 'Participant', fields: STYLE_FIELDS.participant },
+    { key: 'message', label: 'Message', fields: STYLE_FIELDS.message },
+    { key: 'note', label: 'Note', fields: STYLE_FIELDS.note },
+    { key: 'block', label: 'Block (loop / alt / opt)', fields: STYLE_FIELDS.block },
+    { key: 'box', label: 'Box (participant group)', fields: STYLE_FIELDS.box },
     { key: 'lifeline', label: 'Lifeline', fields: ['color', 'width', 'dash'] },
-    { key: 'activation', label: 'Activation (process)', fields: STYLE_FIELDS.activation, presets: 'activationPresets' },
+    { key: 'activation', label: 'Activation (process)', fields: STYLE_FIELDS.activation },
   ] },
-  er: { title: 'ER diagram', routing: true, items: [
-    { key: 'entity', label: 'Table', fields: STYLE_FIELDS.entity, presets: 'entityPresets' },
-    { key: 'rel', label: 'Relationship', fields: STYLE_FIELDS.rel, presets: 'relPresets' },
+  er: { title: 'ER diagram', items: [
+    { key: 'entity', label: 'Table', fields: STYLE_FIELDS.entity },
+    { key: 'rel', label: 'Relationship', fields: STYLE_FIELDS.rel },
   ] },
-  mindmap: { title: 'Mindmap', routing: false, pageFields: ['mindLayout'], items: [
+  mindmap: { title: 'Mindmap', items: [
     { key: 'root', label: 'Root', fields: MIND_NODE_FIELDS, preview: 'mm-root' },
-    { key: 'node', label: 'Node', fields: MIND_NODE_FIELDS, presets: 'nodePresets', preview: 'mm-node' },
+    { key: 'node', label: 'Node', fields: MIND_NODE_FIELDS, preview: 'mm-node' },
     { key: 'branch', label: 'Branch', fields: ['width'], preview: 'mm-branch' },
-    // the section colours as presets of an empty base: one tile per section
-    { key: 'section', label: 'Sections (branch colours)', fields: ['fill', 'text', 'color'], presets: 'sections', preview: 'mm-section' },
   ] },
-  state: { title: 'State diagram', routing: true, items: [
-    { key: 'node', label: 'State', fields: STATE_NODE_FIELDS, presets: 'nodePresets', preview: 'st-state' },
+  state: { title: 'State diagram', items: [
+    { key: 'node', label: 'State', fields: STATE_NODE_FIELDS, preview: 'st-state' },
     { key: 'start', label: 'Start', fields: ['fill', 'w'], preview: 'st-start' },
     { key: 'end', label: 'End', fields: ['fill', 'stroke', 'strokeWidth', 'w'], preview: 'st-end' },
     { key: 'choice', label: 'Choice', fields: ['fill', 'stroke', 'strokeWidth', 'w'], preview: 'st-choice' },
     { key: 'fork', label: 'Fork / join', fields: ['fill', 'w', 'h'], preview: 'st-fork' },
-    { key: 'composite', label: 'Composite state', fields: STYLE_FIELDS.group, presets: 'compositePresets', preview: 'st-composite' },
-    // the "Coloured composites" page preset's colours as presets of an empty base: one tile per colour
-    { key: 'compositeColor', label: 'Composite colours', fields: ['fill', 'stroke'], presets: 'compositeColors', preview: 'st-composite-color' },
-    { key: 'note', label: 'Note', fields: [...STYLE_FIELDS.note, 'color'], presets: 'notePresets', preview: 'st-note' },
-    { key: 'transition', label: 'Transition', fields: STYLE_FIELDS.edge, presets: 'transitionPresets', preview: 'st-transition' },
+    { key: 'composite', label: 'Composite state', fields: STYLE_FIELDS.group, preview: 'st-composite' },
+    { key: 'note', label: 'Note', fields: [...STYLE_FIELDS.note, 'color'], preview: 'st-note' },
+    { key: 'transition', label: 'Transition', fields: STYLE_FIELDS.edge, preview: 'st-transition' },
   ] },
 };
 
 /**
- * What the theme editor shows, per diagram type (in UI order): base style of each item type (+ its named presets).
+ * What the theme editor's Style part shows, per diagram type (in UI order): the style of each item type.
  * The built-in types', then the kind plugins' (`registerThemeSection`; live: a registered section is added).
  */
 export const THEME_SECTIONS: readonly (ThemeSection & { type: DiagramType })[] = DIAGRAM_TYPES.filter((t) => Object.hasOwn(SECTION_UI, t)).map((type) => ({ type, ...SECTION_UI[type as BuiltinType] }));
@@ -161,8 +159,7 @@ export function registerThemeSection(type: DiagramType, section: ThemeSection): 
 }
 
 /** The theme editor section of a diagram type (an empty one for a type that declares none). */
-export const themeSection = (type: DiagramType): ThemeSection => THEME_SECTIONS.find((s) => s.type === type) ?? { title: type, items: [], routing: true };
+export const themeSection = (type: DiagramType): ThemeSection => THEME_SECTIONS.find((s) => s.type === type) ?? { title: type, items: [] };
 
 /** The stored key of a field (`pshape` → `shape`). */
 export const fieldKey = (name: string): string => FIELD_DEFS[name]?.key ?? name;
-export const optionValue = (o: FieldOption): string => (typeof o === 'string' ? o : o[0]);

@@ -25,7 +25,6 @@ function pageToolbar(a: PageArgs): HTMLElement {
   const state = {
     type: a.type as string,
     direction: a.type === 'sequence' ? null : 'LR',
-    preset: 'plain',
     sizeMode: 'fit' as 'fit' | 'custom',
     ratio: '16:9',
     routing: 'curved',
@@ -44,7 +43,7 @@ function pageToolbar(a: PageArgs): HTMLElement {
     const border = resolve(state.page['border']);
     page.style.cssText += `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:${resolve(state.page['background']) ?? 'transparent'};` +
       `border:${border && border !== 'transparent' ? `2px solid ${border}` : '1px dashed var(--mmdx-border)'};`;
-    page.textContent = `${state.type}${state.direction ? ` · ${state.direction}` : ''} · preset ${state.preset}`;
+    page.textContent = `${state.type}${state.direction ? ` · ${state.direction}` : ''}`;
     log.textContent = JSON.stringify(state);
   };
   const changed = (): void => {
@@ -59,8 +58,6 @@ function pageToolbar(a: PageArgs): HTMLElement {
     diagramType: () => state.type,
     direction: () => state.direction,
     directions: () => [['TB', 'Top to bottom'], ['LR', 'Left to right'], ['BT', 'Bottom to top'], ['RL', 'Right to left']],
-    presets: () => [['plain', 'Plain'], ['paper', 'Paper'], ['blueprint', 'Grid']],
-    preset: () => state.preset,
     sizeMode: () => state.sizeMode,
     ratio: () => state.ratio,
     ratioLabel: () => state.ratio,
@@ -85,10 +82,6 @@ function pageToolbar(a: PageArgs): HTMLElement {
     },
     setDirection: (d) => {
       state.direction = d;
-      changed();
-    },
-    setPreset: (id) => {
-      state.preset = id;
       changed();
     },
     setSizeMode: (m) => {
@@ -128,7 +121,7 @@ const meta: Meta<PageArgs> = {
       description: {
         component:
           'The page bar, opened from the diagram-type badge above the page: one icon per page property — diagram type, ' +
-          'direction, theme page preset, background, border (including transparent), size and ratio, line routing, and ' +
+          'direction, background, border (including transparent), size and ratio, line routing, and ' +
           'for sequence diagrams the column gap, row height, block span, mirrored participants and autonumber. ' +
           'Here it drives a stand-in page through a mock `PageToolbarApi`.',
       },

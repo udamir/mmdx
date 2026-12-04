@@ -1,7 +1,7 @@
 {
   "name": "@mmdx/studio",
-  "version": "0.4.0",
-  "description": "Styled Mermaid viewer, editor, theme editor and diagram diff as framework-agnostic web components",
+  "version": "0.5.0",
+  "description": "Styled Mermaid viewer, editor, theme and style editors and diagram diff as framework-agnostic web components",
   "license": "MIT",
   "author": "Damir Yusipov",
   "homepage": "https://udamir.github.io/mmdx/",
@@ -32,11 +32,13 @@
     "./dist/viewer.js",
     "./dist/editor.js",
     "./dist/theme-editor.js",
+    "./dist/style-editor.js",
     "./dist/studio.js",
     "./dist/diff.js",
     "./src/viewer.ts",
     "./src/editor.ts",
     "./src/theme-editor.ts",
+    "./src/style-editor.ts",
     "./src/studio.ts",
     "./src/diff.ts"
   ],
@@ -60,6 +62,10 @@
     "./theme-editor": {
       "types": "./dist/types/theme-editor.d.ts",
       "default": "./dist/theme-editor.js"
+    },
+    "./style-editor": {
+      "types": "./dist/types/style-editor.d.ts",
+      "default": "./dist/style-editor.js"
     },
     "./studio": {
       "types": "./dist/types/studio.d.ts",
@@ -85,7 +91,8 @@
       "types": "./dist/types/worker-inline.d.ts",
       "default": "./dist/worker-inline.js"
     },
-    "./themes/*": "./themes/*"
+    "./themes/*": "./themes/*",
+    "./styles/*": "./styles/*"
   },
   "bin": {
     "mmdx-icons": "tools/mmdx-icons.mjs"
@@ -93,6 +100,7 @@
   "files": [
     "dist",
     "themes",
+    "styles",
     "tools/mmdx-icons.mjs",
     "tools/icons/convert.mjs",
     "tools/icons/naming",
@@ -136,6 +144,7 @@
     "@storybook/addon-docs": "^10.6.5",
     "@storybook/web-components-vite": "^10.6.5",
     "@types/node": "^24.19.2",
+    "dagre-d3-es": "7.0.14",
     "diff": "^9.0.0",
     "emojibase-data": "^18.0.0",
     "esbuild": "^0.28.2",

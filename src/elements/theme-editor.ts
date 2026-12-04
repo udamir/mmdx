@@ -1,43 +1,27 @@
-// <mmdx-theme-editor> (§8.3, UC3; prototype theme-editor.js): the theme library editor.
-//
-//   Baseline — every style of every item type, grouped by diagram type, plus the colour palette.
-//   Themes   — override only what differs from what they extend (palette colours included); the rest is inherited.
-//
-// Edits change a draft (tiles and the sample preview follow); Save validates it, writes it through the ThemeStore and
-// registers it in the shared ThemeRegistry so open viewers and editors pick it up. Export downloads a .theme.json.
-// Behind the element is the ThemeEditor class (theme-editor/editor.ts), which can also be mounted into any element.
-import type { ThemeSource, ThemeStore, StorageAdapter } from '../ports.js';
+// <mmdx-theme-editor> (§8.3, UC3; design 006): edits a theme's colours — four base colours, six accents, the role
+// colours and every named colour under Advanced — with the preview of the theme in every style on the right half.
+// Saving validates the draft, writes it through the ThemeStore and registers it in the shared ThemeRegistry so open
+// viewers and editors pick it up. Behind the element is the ThemeEditor class (theme-editor/editor.ts), which can also
+// be mounted into any element.
+import type { StorageAdapter, StyleSource, ThemeSource, ThemeStore } from '../ports.js';
 import { BASELINE } from '../core/theme/registry.js';
-import { TYPES } from '../theme-editor/constants.js';
+import { parseSamples } from '../theme-editor/constants.js';
 import { ThemeEditor } from '../theme-editor/editor.js';
 import type { ThemeEditorOptions, ThemeSamples } from '../theme-editor/types.js';
-import { isObj } from '../theme-editor/util.js';
 import { attr, MmdxElement, warnOnce, type AttrSpec, type Patch } from './base.js';
 
 export { ThemeEditor } from '../theme-editor/editor.js';
 export { contrastRatio } from '../core/theme/contrast.js';
 export type { ThemeEditorEventMap, ThemeEditorOptions, ThemeSamples } from '../theme-editor/types.js';
 
-// ---- custom element ------------------------------------------------------------------------------------------------
-
 const flag = attr.bool;
 
-/** Attributes and the option each one sets (`samples`: JSON per diagram type; not JSON is ignored). */
+/** Attributes and the option each one sets. */
 const ATTRS: Readonly<Record<string, AttrSpec<ThemeEditorOptions>>> = {
-  theme: ['theme', attr.nonEmpty], 'can-edit': ['canEdit', flag], 'can-publish': ['canPublish', flag], 'can-delete': ['canDelete', flag],
+  theme: ['theme', attr.nonEmpty], 'preview-style': ['previewStyle', attr.nonEmpty], 'can-edit': ['canEdit', flag], 'can-publish': ['canPublish', flag], 'can-delete': ['canDelete', flag],
   presentation: ['presentation', attr.oneOf(['dialog', 'inline'])],
   ui: ['ui', attr.ui],
-  samples: ['samples', (v) => {
-    try {
-      const s = JSON.parse(v ?? '') as unknown;
-      if (!isObj(s)) return undefined;
-      const out: ThemeSamples = {};
-      for (const k of TYPES) if (typeof s[k] === 'string') out[k] = s[k] as string;
-      return out;
-    } catch {
-      return undefined;
-    }
-  }],
+  samples: ['samples', parseSamples],
 };
 
 export class MmdxThemeEditorElement extends MmdxElement<ThemeEditorOptions, ThemeEditor> {
@@ -67,6 +51,13 @@ export class MmdxThemeEditorElement extends MmdxElement<ThemeEditorOptions, Them
   set source(v: ThemeSource | undefined) {
     this.setOpt({ source: v });
   }
+  /** Styles the preview shows the theme in, besides the built-in ones and those registered in the shared registry. */
+  get styleSource(): StyleSource | undefined {
+    return this.live?.options.styleSource ?? this.props.styleSource;
+  }
+  set styleSource(v: StyleSource | undefined) {
+    this.setOpt({ styleSource: v });
+  }
   get storage(): StorageAdapter | undefined {
     return this.props.storage;
   }
@@ -79,13 +70,14 @@ export class MmdxThemeEditorElement extends MmdxElement<ThemeEditorOptions, Them
   set samples(v: ThemeSamples | undefined) {
     this.setOpt({ samples: v });
   }
+  /** The theme opened (picked in Start from). */
   get theme(): string {
-    return this.live?.themeId ?? this.getAttribute('theme') ?? BASELINE;
+    return this.live?.startedFrom ?? this.getAttribute('theme') ?? BASELINE;
   }
   set theme(v: string) {
     this.setAttribute('theme', v);
   }
-  /** True while the open theme has unsaved changes. */
+  /** True while the theme has unsaved changes. */
   get dirty(): boolean {
     return this.live?.dirty ?? false;
   }

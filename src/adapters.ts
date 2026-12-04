@@ -3,7 +3,7 @@ export {
   localStorageAdapter, memoryStorage, preloadedStorage, type PreloadedStorageOptions,
 } from './adapters/storage.js';
 export {
-  fetchThemeSource, isLocalEdit, localStorageThemeStore, memoryThemeStore,
+  fetchThemeSource, isLocalEdit, localStorageStyleStore, localStorageThemeStore, memoryStyleStore, memoryThemeStore,
 } from './adapters/themes.js';
 export {
   httpDocumentAdapter, memoryDocumentAdapter,
@@ -18,4 +18,4 @@ export {
   relativeUrlResolver,
 } from './adapters/urls.js';
 // the interfaces they implement (src/ports.ts)
-export type { ContentUrlKind, DocumentAdapter, DocumentSaveResult, HistoryAdapter, ImageInfo, ImagePage, ImageStore, LoadResult, SaveResult, StorageAdapter, ThemeSource, ThemeStore, UrlResolver, VersionInfo } from './ports.js';
+export type { ContentUrlKind, DocumentAdapter, DocumentSaveResult, HistoryAdapter, ImageInfo, ImagePage, ImageStore, LoadResult, SaveResult, StorageAdapter, StyleSaveResult, StyleSource, StyleStore, ThemeSource, ThemeStore, UrlResolver, VersionInfo } from './ports.js';

@@ -28,11 +28,10 @@ export interface CanvasMeta extends PageSettings {
   v?: number;
   /** Page preset name (`<type>.pagePresets`). */
   preset?: string;
-  /**
-   * Auto layout of flowcharts with subgraphs: `legacy` keeps the layout from before the compound engine (T07) for one
-   * minor release; absent or `compound`: subgraphs are laid out as nested containers.
-   */
-  layout?: 'legacy' | 'compound';
+  /** The diagram's style (a registered style id; none: the base style, Clean). */
+  style?: string;
+  /** How hand-drawn the lines are, 0–100, over the style's (`look.handDrawn`). */
+  handDrawn?: number;
   w?: number;
   h?: number;
   x?: number;
@@ -47,7 +46,7 @@ export interface AttrHighlight {
   underline?: boolean;
   fontFamily?: string;
   fontSize?: number;
-  /** A built-in attribute look (`ATTR_PRESETS`); the keys above override it. */
+  /** A built-in attribute look of earlier versions: ignored (design 006), the Issues panel lists it. */
   preset?: string;
 }
 

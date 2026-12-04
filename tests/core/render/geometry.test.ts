@@ -131,10 +131,10 @@ describe('geometry on feature fixtures', () => {
         `%%@ rel CUSTOMER--ORDER {"points":[[300,50],[400,80]]}`,
     );
   });
-  it('page presets and ratio', () => {
-    check(`${FLOW}\n%%@ canvas {"preset":"slide"}`);
+  it('page settings and ratio', () => {
+    check(`${FLOW}\n%%@ canvas {"background":"@page","ratio":"16:9","pad":40}`);
     check(`${ER}\n%%@ canvas {"ratio":"4:3"}`);
-    check(`${SEQ}\n%%@ canvas {"preset":"mirrored"}`);
+    check(`${SEQ}\n%%@ canvas {"background":"@page","mirror":true}`);
   });
   it('unsupported and empty diagrams', () => {
     check('pie\n "a": 1');

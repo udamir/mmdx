@@ -160,6 +160,44 @@ describe('rich labels in the inline editor (§3.4)', () => {
   });
 });
 
+describe('links in label text', () => {
+  const ta = (core: EditorCore): HTMLTextAreaElement => core.dom.wrap.querySelector<HTMLTextAreaElement>('textarea.inline-edit')!;
+  const press = (t: HTMLTextAreaElement, key: string): void => void t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  it('links the selected words as an <a> (a plain label stays plain), changes and removes the link; the text stays open while the link field has the focus', async () => {
+    const { core } = await mount('flowchart LR\n  A["Hello world"] --> B\n');
+    expect(core.run('inlineEdit', { kind: 'node', id: 'A' })).toBe(true);
+    const t = ta(core);
+    const te = core.textEdit!;
+    t.setSelectionRange(6, 11);
+    expect(te.linkAt()).toBeNull();
+    // the link field takes the focus: the text stays open, its selection kept
+    te.hold(true);
+    t.blur();
+    expect(core.textEdit).toBe(te);
+    te.link('https://example.com/docs');
+    expect(t.value).toBe("Hello <a href='https://example.com/docs'>world</a>");
+    expect(te.linkAt()).toBe('https://example.com/docs');
+    te.hold(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(core.shadow.activeElement).toBe(t);
+    expect(t.value.slice(t.selectionStart, t.selectionEnd)).toBe('world');
+    press(t, 'Enter');
+    expect(core.code).toContain(`A["Hello <a href='https://example.com/docs'>world</a>"]`);
+    await valid(core.code);
+    expect(core.dom.body.querySelector('.el[data-id="A"] a[href="https://example.com/docs"] tspan')?.textContent).toBe('world');
+    // a caret inside the link changes it; null takes it off
+    expect(core.run('inlineEdit', { kind: 'node', id: 'A' })).toBe(true);
+    ta(core).setSelectionRange(45, 45);
+    core.textEdit!.link('https://example.com/new');
+    expect(ta(core).value).toBe("Hello <a href='https://example.com/new'>world</a>");
+    core.textEdit!.link(null);
+    expect(ta(core).value).toBe('Hello world');
+    press(ta(core), 'Enter');
+    expect(core.code).toContain('A["Hello world"]');
+  });
+});
+
 describe('icons, links and the view', () => {
   it('"Convert to icon node" in Properties: the label\'s icon becomes the node\'s', async () => {
     const { core } = await mount('flowchart LR\n  C -- Three --> F["fa:fa-car Car"]\n');

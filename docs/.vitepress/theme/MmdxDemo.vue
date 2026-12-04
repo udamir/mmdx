@@ -7,14 +7,15 @@
 //   <MmdxDemo example="simple-flow" />      a viewer of a shipped example (examples/<id>.mmdx); `history` adds its versions
 //   <MmdxDemo kind="editor" example="…" />  an editor on an in-memory document
 //   <MmdxDemo kind="diff" sample="flow-few" />  a diff of a sample pair (apps/studio-site/diff-samples), or `example` + `history`
-//   <MmdxDemo kind="theme-editor" />        the theme editor on an in-memory store of the built-in themes
+//   <MmdxDemo kind="theme-editor" />        the theme editor on an in-memory store
+//   <MmdxDemo kind="style-editor" />        the style editor on an in-memory store
 import { onMounted, ref, useAttrs } from 'vue';
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    kind?: 'viewer' | 'editor' | 'diff' | 'theme-editor';
+    kind?: 'viewer' | 'editor' | 'diff' | 'theme-editor' | 'style-editor';
     /** URI-encoded Mermaid source (from a ```mermaid block). */
     code?: string;
     /** A shipped example's id. */
@@ -49,7 +50,7 @@ function registerShippedThemes(): Promise<void> {
   })());
 }
 
-const DEFAULT_HEIGHT: Record<string, string> = { editor: '560px', diff: '600px', 'theme-editor': '640px' };
+const DEFAULT_HEIGHT: Record<string, string> = { editor: '560px', diff: '600px', 'theme-editor': '700px', 'style-editor': '700px' };
 
 async function load<T>(files: Record<string, () => Promise<T>>, name: string): Promise<T> {
   const key = Object.keys(files).find((k) => k.endsWith(`/${name}`));
@@ -99,9 +100,15 @@ async function create(): Promise<HTMLElement> {
       return el;
     }
     case 'theme-editor': {
-      const { memoryThemeStore, BUILTIN_THEMES } = await import('../../../src/theme-editor.js');
+      const { memoryThemeStore } = await import('../../../src/theme-editor.js');
       const el = document.createElement('mmdx-theme-editor') as HTMLElement & Record<string, unknown>;
-      el['store'] = memoryThemeStore(BUILTIN_THEMES);
+      el['store'] = memoryThemeStore();
+      return el;
+    }
+    case 'style-editor': {
+      const { memoryStyleStore } = await import('../../../src/style-editor.js');
+      const el = document.createElement('mmdx-style-editor') as HTMLElement & Record<string, unknown>;
+      el['store'] = memoryStyleStore();
       return el;
     }
     default: {

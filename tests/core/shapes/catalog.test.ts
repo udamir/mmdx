@@ -3,7 +3,7 @@
 // Mermaid's are the ones stock Mermaid accepts (its own parser decides), each shape has a golden, connector ends lie on
 // each shape's outline, and previews and lists come from the one table.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { byShapeId, menuShapes, pickerShapes, resolveShape, shapeDef, SHAPES, shapesIn } from '../../../src/core/shapes/catalog.js';
+import { menuShapes, pickerShapes, resolveShape, shapeDef, SHAPES, shapesIn } from '../../../src/core/shapes/catalog.js';
 import { EXTENDED } from '../../../src/core/shapes/extended.js';
 import { registerExtendedShapes } from '../../../src/core/extras.js';
 import { collectMisses } from '../../../src/core/shapes/misses.js';
@@ -76,13 +76,6 @@ describe('names', () => {
       registerExtendedShapes();
     }
     expect(shapeDef('lightning-bolt').id).toBe('bolt');
-  });
-
-  it('a theme names shapes by id or any catalogue name; the id key wins', () => {
-    const st = byShapeId({ cyl: { fill: 'a' }, 'lean-r': { fill: 'b' }, parallelogram: { fill: 'c' }, odd2: { fill: 'd' } })!;
-    expect(st['cylinder']).toEqual({ fill: 'a' });
-    expect(st['parallelogram']).toEqual({ fill: 'c' });
-    expect(st['odd2']).toEqual({ fill: 'd' });
   });
 
   it('one table for every list: pickers by category, the Shapes menu, ids unique', () => {

@@ -185,7 +185,7 @@ describe('compound layout of flowchart subgraphs', () => {
     expect(onBorder(to.b, s2)).toBe(true);
   });
 
-  it('draws files whose nodes all have positions as before', () => {
+  it('keeps every stored position of files whose nodes all have one', () => {
     const placed = FLOWCHARTS.filter((ex) => {
       const { doc } = splitSource(ex.src);
       const model = parse(doc.code) as FlowchartModel;
@@ -193,8 +193,12 @@ describe('compound layout of flowchart subgraphs', () => {
     });
     expect(placed.length).toBeGreaterThanOrEqual(3);
     for (const ex of placed) {
-      const legacy = renderMeta(ex.src, (m) => ({ ...m, canvas: { ...m.canvas, layout: 'legacy' } })).svg;
-      expect(renderMeta(ex.src).svg, ex.name).toBe(legacy);
+      const { doc } = splitSource(ex.src);
+      const { geom } = renderMeta(ex.src);
+      for (const [id, b] of geom.nodes) {
+        const m = doc.meta.nodes![id]!;
+        expect([b.x, b.y], `${ex.name} ${id}`).toEqual([m.x, m.y]);
+      }
     }
   });
 
@@ -223,7 +227,8 @@ describe('compound layout of flowchart subgraphs', () => {
     const h = rect(geom.groups.get('h')!);
     expect(h.y).toBeGreaterThanOrEqual(g.y + g.h + 60 - 0.01);
     expect(holds(h, rect(N('x'))) && holds(h, rect(N('y')))).toBe(true);
-    expect(N('y').y).toBeGreaterThan(N('x').y);
+    // a subgraph without a direction and without links from outside runs across its parent (Mermaid): left to right
+    expect(N('y').x).toBeGreaterThan(N('x').x);
   });
 
   it('keeps a group where it was after "Reset positions in this group" (x / y without a size)', () => {
@@ -237,7 +242,8 @@ describe('compound layout of flowchart subgraphs', () => {
     const { geom } = renderMeta(src);
     const g = rect(geom.groups.get('g')!);
     expect([g.x, g.y]).toEqual([300, 200]);
-    expect(geom.nodes.get('b')!.x).toBeGreaterThan(geom.nodes.get('a')!.x);
+    // across the LR flowchart (Mermaid's rule for a subgraph on its own without a direction): top to bottom
+    expect(geom.nodes.get('b')!.y).toBeGreaterThan(geom.nodes.get('a')!.y);
     expect((geom.nodes.get('a') as BoxGeom & { auto?: boolean }).auto).toBe(true);
   });
 
@@ -256,5 +262,48 @@ describe('compound layout of flowchart subgraphs', () => {
     const { model, geom } = renderMeta(src);
     checkNoCrossing('around', model, geom);
     checkNoOverlap('around', model, geom);
+  });
+});
+
+// The places stock Mermaid (12.2, dagre) gives these diagrams, read in a browser: the nodes' order across and down the
+// flow. mmdx draws its own sizes, so only the arrangement is compared.
+describe('a diagram without positions is arranged as Mermaid arranges it', () => {
+  it('subgraphs on their own run across the flow, in Mermaid\'s order; a linked one ranks its nodes among the others', () => {
+    const { geom } = renderMeta(`flowchart TB
+    c1-->a2
+    subgraph one
+    a1-->a2
+    end
+    subgraph two
+    b1-->b2
+    end
+    subgraph three
+    c1-->c2
+    end`);
+    const N = (id: string): BoxGeom => geom.nodes.get(id)!;
+    // Mermaid: three | two | one, left to right; two (on its own) left to right, one and three top to bottom
+    expect(N('c1').x).toBeLessThan(N('b1').x);
+    expect(N('b2').x).toBeLessThan(N('a1').x);
+    expect(N('b1').x).toBeLessThan(N('b2').x);
+    expect(Math.abs(N('b1').y - N('b2').y)).toBeLessThan(1);
+    expect(N('a2').y).toBeGreaterThan(N('a1').y);
+    expect(N('c2').y).toBeGreaterThan(N('c1').y);
+  });
+
+  it('a cycle and a fan-in keep Mermaid\'s ranks and order', () => {
+    const { geom } = renderMeta(`flowchart TB
+    start --> a --> b --> c --> a
+    b --> d
+    c --> e
+    d --> e --> stop`);
+    const N = (id: string): BoxGeom => geom.nodes.get(id)!;
+    // Mermaid: start above a, b down and to the left, then c and d side by side (c left, under a), e and stop below
+    expect(N('start').y).toBeLessThan(N('a').y);
+    expect(N('a').y).toBeLessThan(N('b').y);
+    expect(N('b').x).toBeLessThan(N('a').x);
+    expect(Math.abs(N('c').y - N('d').y)).toBeLessThan(1);
+    expect(N('c').x).toBeLessThan(N('d').x);
+    expect(N('e').y).toBeGreaterThan(N('c').y);
+    expect(N('stop').y).toBeGreaterThan(N('e').y);
   });
 });

@@ -160,7 +160,7 @@ See [Server-side rendering](/guide/ssr) and [Reviewing changes in CI](/guide/ci)
 
 ## The complete app
 
-`<mmdx-studio>` is the whole app — editor, examples, file open and theme editor — in one element, as on the [demo](/studio/){target="_self"}:
+`<mmdx-studio>` is the whole app — editor, examples, file open, the theme and style editors — in one element, as on the [demo](/studio/){target="_self"}:
 
 ```html
 <script type="module">

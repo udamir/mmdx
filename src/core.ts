@@ -24,8 +24,10 @@ export type { DiagramMeta, CanvasMeta, ItemMeta, LayerMeta, PageSettings } from 
 export { ThemeRegistry, BASELINE } from './core/theme/registry.js';
 export { BUILTIN_THEMES, createDefaultRegistry } from './core/theme/builtin.js';
 export { validateTheme, migrateTheme } from './core/theme/validate.js';
+export { BASE_STYLE_ID, BUILTIN_STYLES, FILL_STYLES, validateStyle } from './core/theme/style.js';
 export { resolveColor, relativeColor, createColorResolver } from './core/theme/colors.js';
-export type { ThemeFile, ThemeInfo, ResolvedTheme } from './core/theme/types.js';
+export type { ThemeFile, ThemeInfo, ResolvedTheme, StyleFile, StyleInfo, LookSettings, FillStyle, PaletteRole } from './core/theme/types.js';
+export { PALETTE_ROLES } from './core/theme/types.js';
 export { createContext, type CoreContext } from './core/context.js';
 export { renderSource, renderDocument, renderToSvg, standaloneSvg, ALL_KINDS, type Rendered, type PipelineOptions, type Kinds } from './core/pipeline.js';
 export type { RenderResult, GeometryIndex } from './core/render/types.js';

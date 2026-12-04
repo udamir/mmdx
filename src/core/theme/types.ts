@@ -1,14 +1,34 @@
-// Theme file model (A.8 row 69, §8.3). Themes are JSON; `extends` chains are merged by ThemeRegistry.
+// Theme and style file model (A.8 row 69, §8.3; design 006). A theme is colours only: a palette, with the role
+// colours of PALETTE_ROLES. A style is how the standard elements of every diagram type look: its `look` (font,
+// hand-drawn %, fill style), the canvas and one section per diagram type. Both are JSON; `extends` chains are merged by
+// ThemeRegistry, which composes a theme with a style into the ResolvedTheme the renderers read.
 import type { PageSettings } from '../meta/types.js';
-import type { StyleProps } from '../style.js';
+import type { FillStyle, StyleProps } from '../style.js';
 
-export const THEME_SCHEMA_VERSION = 1;
-
-export type Presets = Record<string, StyleProps>;
-export type PagePresets = Record<string, PageSettings & { label?: string }>;
+export const THEME_SCHEMA_VERSION = 2;
+export const STYLE_SCHEMA_VERSION = 1;
 
 /**
- * The item slots of each built-in theme section (A11a): a slot holds an item kind's defaults (`<slot>`) and its theme presets (`<slot>Presets`). The kinds' theme declarations (OpsKind.theme.slots) can name only these (kind/ops-types.ts ThemeSlot), and each section type below takes its slot keys from here (SlotSection), so a declaration and its section cannot drift apart; tests/core/theme/sections.test.ts checks the theme files against the declarations.
+ * Palette names the styles draw with that a theme sets for its own page (design 006): `page` the page presets'
+ * background, `canvas` the default background of every diagram (absent: none), `grid` the page grid, `border` the
+ * outlines of nodes, participants, notes and tables, `lifeline` the sequence lifelines.
+ */
+export const PALETTE_ROLES = ['page', 'canvas', 'grid', 'border', 'lifeline'] as const;
+export type PaletteRole = (typeof PALETTE_ROLES)[number];
+
+/** Stock Mermaid's colours, which the Mermaid style draws with (Default Light holds them, so every theme has them). */
+const MERMAID_COLOURS = ['mermaid-fill', 'mermaid-border', 'mermaid-text', 'mermaid-line', 'mermaid-cluster', 'mermaid-cluster-border', 'mermaid-note', 'mermaid-lifeline', 'mermaid-activation'] as const;
+
+/**
+ * Palette names the styles draw with (the roles and the Mermaid colours): they follow the page, not a hue, so a colour a
+ * user picks is never stored as one of them, and the colour pickers do not offer them.
+ */
+export const STYLE_COLOUR_NAMES: ReadonlySet<string> = new Set<string>([...PALETTE_ROLES, ...MERMAID_COLOURS]);
+
+export type Presets = Record<string, StyleProps>;
+
+/**
+ * The item slots of each built-in theme section (A11a): a slot holds an item kind's defaults (`<slot>`); presets are the diagram's (design 006). The kinds' theme declarations (OpsKind.theme.slots) can name only these (kind/ops-types.ts ThemeSlot), and each section type below takes its slot keys from here (SlotSection), so a declaration and its section cannot drift apart; tests/core/theme/sections.test.ts checks the theme files against the declarations.
  */
 export interface ThemeSlots {
   flowchart: 'node' | 'group' | 'edge';
@@ -18,13 +38,10 @@ export interface ThemeSlots {
   state: 'node' | 'composite' | 'transition' | 'note';
 }
 
-/** A section's slot keys: each slot's defaults and theme presets. */
-export type SlotSection<S extends keyof ThemeSlots> = { [K in ThemeSlots[S]]?: StyleProps } & { [K in ThemeSlots[S] as `${K}Presets`]?: Presets };
+/** A section's slot keys: each slot's defaults (design 006: styles hold no presets, a diagram does). */
+export type SlotSection<S extends keyof ThemeSlots> = { [K in ThemeSlots[S]]?: StyleProps };
 
-export interface FlowchartTheme extends SlotSection<'flowchart'> {
-  nodeShapes?: Record<string, StyleProps>;
-  pagePresets?: PagePresets;
-}
+export type FlowchartTheme = SlotSection<'flowchart'>;
 
 export interface SequenceLayout {
   gap?: number;
@@ -41,22 +58,17 @@ export interface SequenceLayout {
 }
 
 export interface SequenceTheme extends SlotSection<'sequence'> {
-  participantShapes?: Record<string, StyleProps>;
   lifeline?: StyleProps;
   layout?: SequenceLayout;
-  pagePresets?: PagePresets;
 }
 
-export interface ErTheme extends SlotSection<'er'> {
-  pagePresets?: PagePresets;
-}
+export type ErTheme = SlotSection<'er'>;
 
 export interface MindmapTheme extends SlotSection<'mindmap'> {
   /** The root node (its shape when the code gives none: `rounded`). */
   root?: StyleProps;
   /** Every other node (the `node` slot); a node without delimiters is its label over an underline in the section's colour. */
   node?: StyleProps;
-  nodeShapes?: Record<string, StyleProps>;
   /** The lines from a parent to its children: `width` of a first-level branch (deeper ones taper: 11 / 8 / 5 / 3). */
   branch?: StyleProps;
   /**
@@ -64,14 +76,11 @@ export interface MindmapTheme extends SlotSection<'mindmap'> {
    * Each child of the root starts a section (Mermaid's `i % 11`), or each depth (`colorBy: depth`).
    */
   sections?: Record<string, StyleProps>;
-  pagePresets?: PagePresets;
 }
 
 export interface StateTheme extends SlotSection<'state'> {
   /** A state (the `node` slot): a rounded box, its title centred (with description rows: title, divider, rows). */
   node?: StyleProps;
-  /** Per-shape defaults of states given an mmdx-only shape (metadata `shape`). */
-  nodeShapes?: Record<string, StyleProps>;
   /** The start pseudo-state: a filled dot (`fill`, `w`). */
   start?: StyleProps;
   /** The end pseudo-state: a dot in a ring (`fill` the dot, `stroke` the ring, `w`). */
@@ -91,9 +100,9 @@ export interface StateTheme extends SlotSection<'state'> {
   note?: StyleProps;
   /** A transition (the `transition` slot): an arrow with a label (`color`, `width`, `arrow`, `labelSize`…). */
   transition?: StyleProps;
-  pagePresets?: PagePresets;
 }
 
+/** A theme file: identity and colours only. */
 export interface ThemeFile {
   id: string;
   name?: string;
@@ -103,13 +112,57 @@ export interface ThemeFile {
   counterpart?: string;
   schemaVersion?: number;
   palette?: Record<string, string>;
+  description?: string;
+  /** Where a generated theme comes from (its scheme and licence). */
+  source?: string;
+}
+
+export type { FillStyle };
+
+/** The style's drawing settings for every diagram type. */
+export interface LookSettings {
+  /** The font stack of every text, unless an item sets its own. */
   font?: string;
+  /** How hand-drawn the lines are: 0 (crisp) to 100. */
+  handDrawn?: number;
+  /** The default fill of every item that has one. */
+  fillStyle?: FillStyle;
+  /** The font used while `handDrawn` is above 0 (optional). */
+  handFont?: string;
+}
+
+/** The sections a style holds for the diagram types (a kind plugin's type adds its own). */
+export interface StyleSections {
   canvas?: PageSettings;
   flowchart?: FlowchartTheme;
   sequence?: SequenceTheme;
   er?: ErTheme;
   mindmap?: MindmapTheme;
   state?: StateTheme;
+}
+
+/** A style file: how the standard elements of every diagram type look. Colours are palette names only. */
+export interface StyleFile extends StyleSections {
+  id: string;
+  name?: string;
+  extends?: string;
+  schemaVersion?: number;
+  description?: string;
+  look?: LookSettings;
+}
+
+export interface StyleInfo {
+  id: string;
+  name: string;
+  extends: string | null;
+}
+
+/** A style merged with a theme, before colour references are resolved (what `ThemeRegistry.composed` returns). */
+export interface ComposedTheme extends ThemeFile, StyleSections {
+  /** The style it was composed with. */
+  style: string;
+  font?: string;
+  look?: LookSettings;
 }
 
 export interface ThemeInfo {
@@ -130,11 +183,15 @@ export interface ResolvedTheme {
   appearance: 'light' | 'dark';
   palette: Record<string, string>;
   basePalette: Record<string, string>;
+  /** The style the theme was composed with. */
+  style: string;
   font: string;
+  /** The style's drawing settings (font aside). */
+  look: { handDrawn: number; fillStyle: FillStyle; handFont?: string };
   canvas: PageSettings & { pad: number };
-  flowchart: Required<Omit<FlowchartTheme, 'nodeShapes'>> & Pick<FlowchartTheme, 'nodeShapes'>;
-  sequence: Required<Omit<SequenceTheme, 'participantShapes'>> & Pick<SequenceTheme, 'participantShapes'>;
+  flowchart: Required<FlowchartTheme>;
+  sequence: Required<SequenceTheme>;
   er: Required<ErTheme>;
-  mindmap: Required<Omit<MindmapTheme, 'nodeShapes'>> & Pick<MindmapTheme, 'nodeShapes'>;
-  state: Required<Omit<StateTheme, 'nodeShapes'>> & Pick<StateTheme, 'nodeShapes'>;
+  mindmap: Required<MindmapTheme>;
+  state: Required<StateTheme>;
 }

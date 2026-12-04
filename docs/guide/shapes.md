@@ -41,10 +41,7 @@ Changing a node's shape — in the shape picker, in Properties, or by dropping a
 | with `A@{ … }` (on the node or on its own) | `shape` changes in that `@{ … }` | `shape` changes in that `@{ … }` |
 | only in edges (`A --> B`) | a definition at its first mention: `A{"A"} --> B` | a statement `A@{ shape: … }` |
 
-The change is one undo step and keeps the selection. Two cases stay in the layout metadata (`%%@ node A {"shape":…}`):
-
-- shapes Mermaid's flowchart does not have (the participant figures such as `actor`, the mindmap's default node), marked "mmdx only" below;
-- a node whose preset draws another shape: the preset outranks the code, so the node's own shape goes in its metadata too.
+The change is one undo step and keeps the selection. Shapes Mermaid's flowchart does not have (the participant figures such as `actor`, the mindmap's default node), marked "mmdx only" below, stay in the layout metadata (`%%@ node A {"shape":…}`). A preset never sets a shape, so a node's shape is its own, its code's or the style's default.
 
 Relabelling, reconnecting or deleting changes only the tokens it must: node data, edge lengths (`--->`), dotted and thick links, chains (`A --> B --> C`), `&` groups and `:::` classes stay as written. A statement is split only where an edit breaks it apart — reconnecting one edge of `A & B --> C` writes that edge on its own and keeps `A --> C` as it was.
 
@@ -56,17 +53,19 @@ mmdx 0.1–0.3 kept flowchart shapes that Mermaid has no bracket for in the meta
 
 Connectors end on a shape's outline, not on its box: on the slopes of a diamond or a hexagon, on a circle, on the wave of a document. Ports and magnets in the editor follow the outline as well, and the diff's highlight frames trace it.
 
-## Theme defaults per shape
+## Styles and shapes
 
-A theme can give each shape its own default style in `flowchart.nodeShapes`, keyed by the shape's id or by any of its names:
+Nothing is per shape: a [style](/guide/themes#styles) has one default look per item type, and every node shape is drawn with the node's look (a diamond and a cylinder take the same fill as a rectangle, unless the item, its class or its preset changes it). A Mermaid shape picks no preset either: a cylinder (`[(…)]`) or a diamond (`{…}`) is not given `db` or `decision`. To colour all decisions alike, give them a preset of the diagram:
 
-```json
-{ "flowchart": { "nodeShapes": { "diamond": { "fill": "@cream" }, "lin-cyl": { "fill": "@pale-blue" } } } }
+```mmdx
+%%@ style.node decision {"fill":"@cream"}
 ```
+
+and `B{Valid?}:::decision` in the code. A diagram of an earlier version whose preset drew a shape (such as `db`, a cylinder) is listed in the editor's Problems list; its fix gives the items that shape in the Mermaid code.
 
 ## The catalogue
 
-Shapes are grouped as in the editor: Basic, Process, Technical and Annotation for flowcharts; the figures and media frames belong to the other diagram types (and to icon and image nodes). The id is how metadata, presets and theme keys name a shape: the existing mmdx name for the 17 shapes mmdx drew before (`cylinder`, `parallelogram`), else Mermaid's short name.
+Shapes are grouped as in the editor: Basic, Process, Technical and Annotation for flowcharts; the figures and media frames belong to the other diagram types (and to icon and image nodes). The id is how the code, metadata and styles name a shape: the existing mmdx name for the 17 shapes mmdx drew before (`cylinder`, `parallelogram`), else Mermaid's short name.
 
 ### Basic
 

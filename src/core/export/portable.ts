@@ -58,8 +58,24 @@ export function mmdxOnlyContent(meta: DiagramMeta, model: DiagramModel): MmdxOnl
  * metadata, `model` = parse(code), `theme` the active resolved theme and `color` its colour resolver
  * (`createColorResolver(theme, diagramPaletteOf(meta.styles))`).
  */
+/**
+ * The code with Mermaid's hand-drawn look in its frontmatter (`config.look: handDrawn`) when the diagram is drawn by
+ * hand (its `handDrawn`, else its style's): Mermaid has one level, so the percentage is lost; a fill style has no
+ * Mermaid equivalent and stays solid. A look the frontmatter already names is kept.
+ */
+function withMermaidLook(code: string, handDrawn: number): string {
+  if (handDrawn <= 0) return code;
+  const fm = /^---\n([\s\S]*?)\n---\n/.exec(code);
+  if (!fm) return `---\nconfig:\n  look: handDrawn\n---\n${code}`;
+  const body = fm[1]!;
+  if (/^\s*look:/m.test(body)) return code;
+  const next = /^config:\s*$/m.test(body) ? body.replace(/^config:\s*$/m, 'config:\n  look: handDrawn') : `${body}\nconfig:\n  look: handDrawn`;
+  return `---\n${next}\n---\n${code.slice(fm[0].length)}`;
+}
+
 export function toPortableMermaid(code: string, meta: DiagramMeta, model: DiagramModel, theme: ResolvedTheme, color: ColorResolver): string {
-  const base = stripMetaLines(code);
+  const hand = typeof meta.canvas.handDrawn === 'number' ? meta.canvas.handDrawn : theme.look.handDrawn;
+  const base = withMermaidLook(stripMetaLines(code), hand);
   // the type's extras kind gives the style lines (core registers every type's; the editor and the diff load the type's first)
   const styles = extrasKind(model.type)?.portableStyles;
   if (!model.type || !styles) return base;

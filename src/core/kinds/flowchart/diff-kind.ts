@@ -7,6 +7,7 @@ import type { DiffKind } from '../../kind/diff-types.js';
 
 export const DIFF: DiffKind<FlowchartModel, FlowGeometry> = {
   type: 'flowchart',
+  placesByXY: true,
   diffLines(m, { kind, id }) {
     const out = new Set<number>();
     const add = (n: number | null | undefined): void => {

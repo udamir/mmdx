@@ -1,28 +1,38 @@
-// Small layered (Sugiyama-style) auto-layout used when metadata has no positions (prototype `layout.js`).
-// nodes: [{id, w, h, path: [groupIds outer→inner]}], edges: [{from, to, minlen}]
-// Returns Map id → {x, y} (centres).
+// Auto layout used when metadata has no positions: Mermaid's (dagre, layout/dagre.ts), so a diagram without stored
+// positions is arranged as stock Mermaid arranges it. nodes: [{id, w, h}], edges: [{from, to, minlen, label}].
+// Returns Map id → {x, y} (centres), the top-left of the drawing at (60, 60).
 //
-// Same algorithm and output as the prototype for normal input, hardened against pathological input (§12):
+// Past Mermaid's own limit (500 edges) the small layered (Sugiyama-style) engine of the prototype (`layout.js`) lays
+// the graph out instead: there is no Mermaid layout to match, dagre's network simplex and crossing reduction grow
+// faster than linearly (a 1 000-node graph takes seconds), and a pathological input (§12) must not freeze the page.
+// That engine is hardened:
 // - both depth-first passes (cycle breaking, longest-path ranking) are iterative, so a 10 000-node chain does not
 //   overflow the stack;
 // - `minlen` is clamped to MAX_MINLEN and the total number of virtual nodes to MAX_VIRTUAL (an edge that would go
 //   over the budget is not split: it still constrains ranks, it just is not kept straight by the ordering pass);
 // - no `Math.min(...arr)` / `Math.max(...arr)` spreads;
 // - ties are broken by insertion order (stable sort, Map iteration order), so the result is deterministic.
-import type { Point } from '../types.js';
+import type { Point, Rect } from '../types.js';
+import { dagreLayout } from './dagre.js';
 
 export interface LayoutNode {
   id: string;
   w: number;
   h: number;
-  /** Enclosing group ids, outermost first. */
+  /** Enclosing group ids, outermost first (the own engine keeps a group's members together). */
   path?: readonly string[];
+  /** The cluster holding it (`LayeredRoutes.clusters`). */
+  cluster?: string | null | undefined;
+  /** Its place in dagre's input order, with the clusters' (tie breaks; default: input order, after the clusters). */
+  seq?: number | undefined;
 }
 
 export interface LayoutEdge {
   from: string | null;
   to: string | null;
   minlen?: number;
+  /** The label's box: the edge leaves room for it (Mermaid's edge labels). */
+  label?: { w: number; h: number } | undefined;
 }
 
 export interface LayeredOptions {
@@ -40,8 +50,22 @@ export interface LayeredOptions {
  */
 export interface LayeredRoutes {
   routes?: Map<number, Point[]>;
+  /**
+   * Clusters (the compound layout's containers laid out in their parent's graph, as Mermaid lays out a subgraph linked
+   * from outside): the nodes name theirs in `LayoutNode.cluster`, and each cluster's rect (top-left) comes back in
+   * `rects`. The own engine keeps a cluster's members together and gives it their box plus `CLUSTER_PAD`.
+   */
+  clusters?: readonly { id: string; parent?: string | null | undefined; seq?: number | undefined }[];
+  rects?: Map<string, Rect>;
 }
 
+/** The own engine's room around a cluster's members (dagre's own: the border nodes' separation). */
+const CLUSTER_PAD = 30;
+
+/** Past this many edges the own layered engine lays a graph out instead of dagre: Mermaid draws no flowchart with more (its `maxEdges`), so there is no Mermaid layout to match, and dagre would take seconds. */
+const DAGRE_MAX_EDGES = 500;
+/** The same for nodes plus edges. */
+const DAGRE_MAX = 1500;
 /** Longest edge, in ranks (Mermaid's `---->` adds one rank per extra dash; nobody needs 50). */
 const MAX_MINLEN = 50;
 /** Virtual nodes over all edges; past this, long edges are no longer split. */
@@ -56,7 +80,85 @@ interface DEdge {
 const EMPTY: readonly string[] = [];
 
 export function layered(nodes: readonly LayoutNode[], edges: readonly LayoutEdge[], opts: LayeredOptions = {}, extra?: LayeredRoutes): Map<string, Point> {
-  const { dir = 'TB', rankSep = 70, nodeSep = 40, groupGap = 50 } = opts;
+  if (!dagreFits(nodes.length, edges)) return withClusterBoxes(nodes, ownLayered(clusterPaths(nodes, extra?.clusters), edges, opts, extra), extra);
+  const { dir = 'TB', rankSep = 50, nodeSep = 50 } = opts;
+  const dn = nodes.map((n) => ({ id: n.id, w: n.w, h: n.h, parent: n.cluster, seq: n.seq }));
+  const r = dagreLayout(dn, extra?.clusters ?? [], edges.filter((e): e is LayoutEdge & { from: string; to: string } => e.from !== null && e.to !== null).map(clampEdge), { dir, rankSep, nodeSep });
+  let minX = Infinity, minY = Infinity;
+  for (const n of nodes) {
+    const p = r.nodes.get(n.id);
+    if (!p) continue;
+    minX = Math.min(minX, p.x - n.w / 2);
+    minY = Math.min(minY, p.y - n.h / 2);
+  }
+  for (const b of r.clusters.values()) {
+    minX = Math.min(minX, b.x);
+    minY = Math.min(minY, b.y);
+  }
+  const dx = 60 - minX, dy = 60 - minY;
+  const res = new Map<string, Point>();
+  for (const [id, p] of r.nodes) res.set(id, { x: p.x + dx, y: p.y + dy });
+  if (extra?.rects) for (const [id, b] of r.clusters) extra.rects.set(id, { ...b, x: b.x + dx, y: b.y + dy });
+  if (extra?.routes) {
+    // the points of a long edge at the ranks it passes (dagre's dummies sit at every half rank: its ranks are doubled to
+    // make room for labels), as the own engine's virtual nodes; an edge to the next rank has none
+    let k = 0;
+    edges.forEach((e, i) => {
+      if (e.from === null || e.to === null) return;
+      const pts = r.points.get(k++);
+      if (!pts || pts.length < 3) return;
+      const at = pts.length % 2 ? pts.filter((_, j) => j % 2 === 1) : pts;
+      extra.routes!.set(i, at.map((p) => ({ x: p.x + dx, y: p.y + dy })));
+    });
+  }
+  return res;
+}
+
+/** For the own engine: each node's `path` from its clusters (outermost first). */
+function clusterPaths(nodes: readonly LayoutNode[], clusters: LayeredRoutes['clusters']): readonly LayoutNode[] {
+  if (!clusters?.length) return nodes;
+  const parent = new Map(clusters.map((c) => [c.id, c.parent ?? null]));
+  return nodes.map((n) => {
+    const path: string[] = [];
+    for (let c = n.cluster ?? null; c !== null && parent.has(c) && !path.includes(c); c = parent.get(c) ?? null) path.unshift(c);
+    return path.length ? { ...n, path } : n;
+  });
+}
+
+/** For the own engine: each cluster's rect, its members' box plus CLUSTER_PAD (nested clusters inside). */
+function withClusterBoxes(nodes: readonly LayoutNode[], pos: Map<string, Point>, extra: LayeredRoutes | undefined): Map<string, Point> {
+  if (!extra?.clusters?.length || !extra.rects) return pos;
+  const box = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
+  for (const n of clusterPaths(nodes, extra.clusters)) {
+    const p = pos.get(n.id);
+    if (!p) continue;
+    (n.path ?? EMPTY).forEach((c, i, path) => {
+      const pad = CLUSTER_PAD * (path.length - i);
+      const b = box.get(c) ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      box.set(c, { x0: Math.min(b.x0, p.x - n.w / 2 - pad), y0: Math.min(b.y0, p.y - n.h / 2 - pad), x1: Math.max(b.x1, p.x + n.w / 2 + pad), y1: Math.max(b.y1, p.y + n.h / 2 + pad) });
+    });
+  }
+  for (const [c, b] of box) extra.rects.set(c, { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 });
+  return pos;
+}
+
+/** An edge's `minlen` cut to MAX_MINLEN (as both engines read it). */
+function clampEdge<E extends { minlen?: number | undefined }>(e: E): E {
+  const ml = Number.isFinite(e.minlen) ? Math.trunc(e.minlen ?? 1) : 1;
+  return { ...e, minlen: Math.max(1, Math.min(MAX_MINLEN, ml || 1)) };
+}
+
+/** True when dagre lays the graph out: at most DAGRE_MAX_EDGES edges and DAGRE_MAX nodes and edges, and the dummy nodes of its long edges (two per rank: dagre doubles the ranks) within MAX_VIRTUAL. */
+function dagreFits(nodes: number, edges: readonly { minlen?: number | undefined }[]): boolean {
+  if (edges.length > DAGRE_MAX_EDGES || nodes + edges.length > DAGRE_MAX) return false;
+  let dummies = 0;
+  for (const e of edges) dummies += 2 * clampEdge(e).minlen!;
+  return dummies <= MAX_VIRTUAL;
+}
+
+/** The prototype's layered engine, for graphs past what dagre takes (`dagreFits`). */
+function ownLayered(nodes: readonly LayoutNode[], edges: readonly LayoutEdge[], opts: LayeredOptions, extra?: LayeredRoutes): Map<string, Point> {
+  const { dir = 'TB', rankSep = 50, nodeSep = 50, groupGap = 50 } = opts;
   const horizontal = dir === 'LR' || dir === 'RL';
   const ids = nodes.map((n) => n.id);
   const byId = new Map(nodes.map((n) => [n.id, n]));

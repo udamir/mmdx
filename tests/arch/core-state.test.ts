@@ -31,7 +31,6 @@ const ALLOWED: Record<string, string> = {
   'kinds/state/ops.ts patterns': 'cache: compiled patterns by source',
   'pipeline-core.ts layoutCaches': 'cache: the layout cache per context (WeakMap)',
   'pipeline-core.ts resolvers': 'cache: the colour resolver per context (WeakMap)',
-  'kinds/flowchart/style.ts shapeStylesOf': 'cache: the shape styles of a resolved theme (WeakMap on the theme)',
   'shapes/misses.ts collecting': "a render's collection of what it drew without (A18: read from RenderResult.missing)",
   'text/measure.ts segmenter': 'registry: the platform grapheme segmenter, once made',
 };

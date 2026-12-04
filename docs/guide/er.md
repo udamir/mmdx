@@ -73,7 +73,7 @@ Mermaid's statement rules are kept, and some of them are easy to trip over:
 
 An attribute line is `type name`, then optional keys and a comment: `string email UK "login"`, `int orderId PK, FK`. The keys are `PK`, `FK` and `UK`, separated by commas; the comment is in double quotes. A type ending in `?` is optional (`string? phone`, Mermaid 11.16+), shown as written. Types and names take any non-ASCII character, and a type may hold brackets, dots and commas (`decimal(10,2)`, `varchar(255)`).
 
-A table is drawn as a card with its name and its attributes, either compact (the attributes as text) or as a table with columns (`mode: table`); types, comments and key underlines are theme settings ([Theme file → er](/api/theme-file#er)). Metadata `attrs` highlights single attributes (bold, italic, underline, a colour or one of the attribute looks).
+A table is drawn as a card with its name and its attributes, either compact (the attributes as text) or as a table with columns (`mode: table`); types, comments and key underlines are settings of the style ([Style file → er](/api/theme-file#er)) and of each table. Metadata `attrs` highlights single attributes: bold, italic, underline, a colour, a font and a size of their own. The attribute looks of earlier versions (`key`, `foreign`, `important`, `muted`, `note`) are gone; a file that still names them is listed in the editor's Problems list, with the fix **Write them as bold, italic and colour**.
 
 ## Relationships
 
@@ -86,7 +86,7 @@ A relationship is `A <left><line><right> B : label`. Mermaid's 21 cardinality sp
 | Zero or more | `}o` | `o{` | `zero or more`, `zero or many`, `0+`, `many(0)`, `many` |
 | One or more | `}\|` | `\|{` | `one or more`, `one or many`, `1+`, `many(1)` |
 
-The line is `--` or `to` for an identifying relationship (solid), `..`, `.-`, `-.` or `optionally to` for a non-identifying one (dashed with the theme's `rel.dash`). Mermaid also reads `u` before a line (`u--o{`); it has no marker of its own, and mmdx draws it as exactly one (`er.md-parent`).
+The line is `--` or `to` for an identifying relationship (solid), `..`, `.-`, `-.` or `optionally to` for a non-identifying one (dashed with the style's `rel.dash`). Mermaid also reads `u` before a line (`u--o{`); it has no marker of its own, and mmdx draws it as exactly one (`er.md-parent`).
 
 A relationship from a table to itself is a loop beside the table — on its right, or below it when the diagram runs left to right — with both cardinality markers, its label and its line; the layout leaves room for it.
 
@@ -98,19 +98,19 @@ ER diagrams have no icons or images: an icon token in an alias (`CUSTOMER["fa:fa
 
 ## Classes, styles and presets
 
-`classDef` and `style` are applied as in Mermaid: `fill`, `stroke`, `stroke-width`, `stroke-dasharray` and `color` (which colours the title and the attributes; font sizes stay the card's). A table is styled, later wins, by the theme, the diagram's base style, its preset, `classDef default`, its classes, its `style` line and its own metadata. A class that names a preset — of the theme's `er.entityPresets` or the diagram's own (`%%@ style.entity <name>`) — draws the table with that preset; a preset chosen in the editor goes into the metadata (`preset`), as do the toolbar's looks. A class used but defined nowhere, neither as a `classDef` nor as a preset, is listed in the editor's Problems.
+`classDef` and `style` are applied as in Mermaid: `fill`, `stroke`, `stroke-width`, `stroke-dasharray` and `color` (which colours the title and the attributes; font sizes stay the card's). A table is styled, later wins, by the style's `er.entity`, the diagram's base style, its preset, `classDef default`, its classes, its `style` line and its own metadata. A class that names a preset of the diagram (`%%@ style.entity <name>`) draws the table with that preset; a preset chosen in the editor goes into the metadata (`preset`), as do the toolbar's looks. A class used but defined nowhere, neither as a `classDef` nor as a preset, is listed in the editor's Problems.
 
 ## Subgraphs
 
 `subgraph id [Title words]` … `end` (Mermaid 11.17+) draws a frame with a title around the tables it holds; the title is optional (the id is shown without one). As in Mermaid, a subgraph holds the tables its statements name — a table declared in it, and both ends of a relationship written in it — and a table named by several belongs to the first subgraph that closes, so an inner subgraph claims its tables before the one around it. A relationship to a subgraph's id ends on its frame; write it after the subgraph's `end`, since before it Mermaid links it to a table of that id (`er.subgraph-later`).
 
-Frames take the flowchart's subgraph style (`flowchart.group`) and its group presets, `box` by default; `classDef`, `class`, `:::` and `style` apply to subgraphs too, and a class naming a group preset gives the frame that preset.
+Frames take the style's flowchart subgraph look (`flowchart.group`); `classDef`, `class`, `:::` and `style` apply to subgraphs too, and a class naming a group preset of the diagram (`%%@ style.group <name>`) gives the frame that preset.
 
-`direction LR` inside a subgraph lays out its contents that way, unless a relationship from outside reaches a table inside it (Mermaid's rule); without one, a subgraph follows the direction around it.
+`direction LR` inside a subgraph lays out its contents that way, unless a relationship from outside reaches a table inside it (Mermaid's rule); without one, a subgraph on its own runs across the direction around it (left to right in a `TB` diagram, top to bottom otherwise), as in Mermaid.
 
 ## Layout
 
-A diagram without subgraphs is laid out in layers, in its `direction` (`TB` without one). With subgraphs, mmdx uses the compound layout: each subgraph is laid out as a container of its own and moves as one box, so frames never overlap each other or other tables, and relationships between auto-placed tables go around the frames and tables that hold neither of their ends.
+A diagram without stored positions is arranged as stock Mermaid arranges it: its layout engine, in the diagram's `direction` (`TB` without one), with Mermaid's ER spacing and room for the relationships' labels. With subgraphs, mmdx uses the compound layout: a subgraph a relationship from outside reaches into is laid out with its parent, its tables ranked among the others; one on its own is laid out as a container of its own and moves as one box. Frames never overlap each other or other tables, and relationships between auto-placed tables go around the frames and tables that hold neither of their ends.
 
 As in a flowchart, a table moved by hand keeps its place (metadata `x` / `y`), a subgraph resized by hand keeps its frame, and relationships take bend points, ports and routing from their metadata (`%%@ rel CUSTOMER--ORDER {…}`); subgraphs are `%%@ group <id>` lines. The editor's **Auto layout** and **Reset positions in this group** work as for flowcharts ([Auto layout](/components/editor#auto-layout)).
 
@@ -118,7 +118,7 @@ As in a flowchart, a table moved by hand keeps its place (metadata `x` / `y`), a
 
 A new ER diagram starts from `erDiagram` (the ER diagram card of the editor's "Start a diagram" chooser, the studio's New menu, `starterSource('er')`). The editor writes every change to the Mermaid code, splicing only what changes:
 
-- **Shapes menu** (`S`, Table): a table `ENTITY_1 { string id PK }`, with the chosen table preset, at the drop point; dropped on a subgraph, it is written before the subgraph's `end`.
+- **Shapes menu** (`S`, Table): a table `ENTITY_1 { string id PK }`, with one of the diagram's table presets when you pick one, at the drop point; dropped on a subgraph, it is written before the subgraph's `end`.
 - **Attributes**: double-click a table's attributes to edit them on the canvas, or edit them in Properties, one line each (`type name PK (comment)`); see [the editor page](/components/editor#er-diagrams).
 - **Connecting**: drag from a table's or a subgraph's connection handles to another one for `A ||--o{ B : ""`, at the end of the code. Reconnecting an end rewrites only that id; a table that lived only in that relationship stays, declared on its own line.
 - **Relationships**: Properties set the cardinality of each side, **Identifying** and the label. Each change rewrites its own token and keeps the form written there: words stay words (`zero or more`, `optionally to`), symbols stay symbols (`o{`, `..`); a missing label is added.

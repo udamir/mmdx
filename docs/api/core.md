@@ -183,13 +183,14 @@ interface PageSettings {
   margin?: number;
   blockTags?: boolean;         // sequence: false hides the blocks' kind tags
   mindLayout?: 'both' | 'right' | 'down'; // mindmaps: both sides of the root (default), to the right, top down
-  composites?: 'single' | 'palette';      // state diagrams: composites in the theme's one style (default), or a colour each
+  composites?: 'single' | 'palette';      // state diagrams: composites in the style's one look (default), or a colour each
 }
 
 interface CanvasMeta extends PageSettings {
   v?: number;                  // format version
-  preset?: string;             // page preset name (`<type>.pagePresets`)
-  layout?: 'legacy' | 'compound'; // flowcharts with subgraphs: `legacy` keeps the earlier auto layout (one minor release)
+  style?: string;              // the diagram's style id (none: the base style, Clean)
+  handDrawn?: number;          // 0–100, over the style's look.handDrawn
+  preset?: string;             // a page preset of earlier versions: ignored, the editor's Problems list offers its settings
   w?: number;
   h?: number;
   x?: number;
@@ -217,7 +218,7 @@ interface ItemMeta extends StyleProps {
   // mindmap nodes
   dx?: number;
   side?: 'l' | 'r';            // a first-level branch's side of the root
-  section?: number;            // 0–11: a branch colour of the theme for the node and its subtree
+  section?: number;            // 0–11: a branch colour of the style for the node and its subtree
   collapsed?: boolean;         // folded, with a +N badge
   img?: string;                // a picture above the label (URL; '' = not chosen yet); also a state's, above its title
   imgW?: number;               // its box (one of them alone keeps the picture's aspect)
@@ -231,7 +232,7 @@ interface ItemMeta extends StyleProps {
   form?: 'square' | 'circle' | 'rounded'; // the icon's frame
   pos?: 't' | 'b';             // the caption above or below (default)
   constraint?: 'on' | 'off';   // the picture keeps its aspect ratio
-  // entities: per-attribute highlights (color, bold, italic, underline, fontFamily, fontSize, preset)
+  // entities: per-attribute highlights (color, bold, italic, underline, fontFamily, fontSize; a `preset` of earlier versions is ignored)
   attrs?: Record<string, AttrHighlight>;
   [extra: string]: unknown;
 }
@@ -243,7 +244,7 @@ interface LayerMeta {
 }
 ```
 
-`StyleProps` (fill, stroke, text, font, shape, arrows, routing…) is listed on the [theme file](/api/theme-file#style-properties) page, with `ArrowType`, `Routing` and `Side`.
+`StyleProps` (fill, fill style, stroke, text, font, shape, arrows, routing…) is listed on the [theme and style file](/api/theme-file#style-properties) page, with `ArrowType`, `Routing` and `Side`.
 
 ## Rendering
 
@@ -287,7 +288,7 @@ Diagrams of unsupported types render as an empty page; use [`renderSource()`](#r
 function renderSource(src: string, ctx: CoreContext, opts?: PipelineOptions): Rendered
 ```
 
-The full pipeline from source text: split → parse → pick the theme → render. Never throws on bad input. Returns a [`Rendered`](#rendered) with the document, the model, the scene and every diagnostic; pass it to [`standaloneSvg()`](#standalonesvg) for the SVG string.
+The full pipeline from source text: split → parse → pick the theme and the diagram's style (`canvas.style`) → render. Never throws on bad input. Returns a [`Rendered`](#rendered) with the document, the model, the scene and every diagnostic; pass it to [`standaloneSvg()`](#standalonesvg) for the SVG string.
 
 ```ts
 const ctx = createContext();
@@ -332,9 +333,10 @@ interface Rendered {
   model: DiagramModel;
   theme: ResolvedTheme;
   themeId: string;          // the theme actually used
+  styleId: string;          // the style actually used: the diagram's canvas.style, else Clean
   rctx: RenderContext;      // measurer, id prefix, link policy, colour resolver
   result: RenderResult;
-  diagnostics: Diagnostic[]; // parser, metadata and theme diagnostics together
+  diagnostics: Diagnostic[]; // parser, metadata, theme and style diagnostics together (theme.missing, style.missing)
   tooLarge: boolean;        // the source exceeded the limits: nothing was rendered
 }
 ```
@@ -348,7 +350,7 @@ interface RenderResult {
   bounds: Rect;             // page bounds, after page size / ratio / minimum size
   contentBounds: Rect;      // content bounds before the page rules
   page: { background: string; grid: string | undefined; border: string | null };
-  pageSettings: CanvasMeta; // effective page settings (theme < page preset < diagram)
+  pageSettings: CanvasMeta; // effective page settings: the diagram's own (the style's canvas is under them)
   geom: GeometryIndex;      // geometry per item (boxes, ports, edge paths) for hit testing and overlays
   presetsUsed: Partial<Record<ItemKind, Map<string, number>>>; // preset name → item count, `(none)` for no preset
   diagnostics?: Diagnostic[]; // what the render reported (image.blocked, icon.unknown, image.size-unknown…)
@@ -439,27 +441,34 @@ Deterministic number formatting used in the SVG: one decimal, no `-0`, no expone
 
 ## Themes
 
-Theme files and their keys are described on the [theme file](/api/theme-file) page; see also [Themes](/guide/themes).
+Theme and style files and their keys are described on the [theme file](/api/theme-file) page; see also [Themes](/guide/themes). A theme is colours only; a style is how the items of every diagram type look. The registry composes the two into the `ResolvedTheme` the renderers read.
 
 ### `ThemeRegistry`
 
 ```ts
 class ThemeRegistry {
-  constructor(files?: Iterable<unknown>);
+  constructor(files?: Iterable<unknown>, styles?: Iterable<unknown>);
   register(file: unknown): Diagnostic[];
   unregister(id: string): boolean;
   has(id: string | null | undefined): boolean;
   raw(id: string | null | undefined): ThemeFile | null;
   list(): ThemeInfo[];
   merged(id: string | null | undefined): ThemeFile | null;
-  get(id: string | null | undefined): ResolvedTheme;
+  registerStyle(file: unknown): Diagnostic[];
+  unregisterStyle(id: string): boolean;
+  hasStyle(id: string | null | undefined): boolean;
+  rawStyle(id: string | null | undefined): StyleFile | null;
+  styles(): StyleInfo[];
+  style(id: string | null | undefined): StyleFile;
+  composed(theme: string | null | undefined, style?: string | null): ComposedTheme;
+  get(theme: string | null | undefined, style?: string | null): ResolvedTheme;
   mergeDraft(file: ThemeFile): ThemeFile;
-  resolveDraft(file: ThemeFile): ResolvedTheme;
+  resolveDraft(theme: ThemeFile | null, style?: StyleFile | string | null): ResolvedTheme;
   onChange(cb: () => void): () => void;
 }
 ```
 
-Holds theme files for one context: no module state, no storage, no network. Loading themes belongs to a `ThemeSource`, browser edits to a `ThemeStore` (see [adapters](/api/adapters)); they hand files to `register`.
+Holds theme and style files for one context: no module state, no storage, no network. Loading themes belongs to a `ThemeSource`, browser edits to a `ThemeStore`, styles to a `StyleSource` or `StyleStore` (see [adapters](/api/adapters)); they hand files to `register` and `registerStyle`. The built-in styles (`BUILTIN_STYLES`) are registered by default.
 
 | Member | Meaning |
 |---|---|
@@ -469,9 +478,18 @@ Holds theme files for one context: no module state, no storage, no network. Load
 | `raw(id)` | The theme as registered (validated), a copy, or null |
 | `list()` | `ThemeInfo` of every registered theme, the base theme first: `{ id, name, appearance, extends, version? }`; `appearance` is inherited through `extends` |
 | `merged(id)` | The theme merged with what it extends, before colour references are resolved. Unknown ids fall back to the base theme. A chain that loops or runs deeper than 5 levels is cut and rooted on the base theme |
-| `get(id)` | The `ResolvedTheme`, ready for rendering: inherited, every colour reference resolved, every section present. Unknown ids → the base theme. Cached until the registry changes |
-| `mergeDraft(file)`, `resolveDraft(file)` | The same for a theme being edited and not registered (the theme editor's previews) |
-| `onChange(cb)` | Called after every `register` / `unregister`; returns the unsubscribe function |
+| `registerStyle(file)` | Validates a style file ([`validateStyle`](#validatestyle)) and adds it, replacing one with the same id. Returns the validation diagnostics |
+| `unregisterStyle(id)` | Removes a style; true when it was registered. The base style `clean` is never removed |
+| `hasStyle(id)`, `rawStyle(id)` | Whether the style id is registered; the style as registered, a copy, or null |
+| `styles()` | `StyleInfo` of every registered style, the base style first: `{ id, name, extends }` |
+| `style(id)` | The style merged with what it extends, rooted on `clean`. Unknown ids fall back to `clean` |
+| `composed(theme, style)` | The theme composed with the style, before colour references are resolved: the style's sections, font and look, the theme's identity and palette |
+| `get(theme, style?)` | The `ResolvedTheme`, ready for rendering: the theme composed with the style (Clean when omitted), every colour reference resolved, every section present. Unknown ids → the base theme and the base style. Cached per theme and style pair until the registry changes |
+| `mergeDraft(file)` | The same as `merged` for a theme being edited and not registered |
+| `resolveDraft(theme, style?)` | A theme and / or a style being edited, composed and resolved (the theme and style editors' previews); `null` or a missing one uses the registered one |
+| `onChange(cb)` | Called after every `register` / `unregister` / `registerStyle` / `unregisterStyle`; returns the unsubscribe function |
+
+`ResolvedTheme` holds the theme's `id`, `name`, `appearance` and palettes, the `style` id it was composed with, the `font`, the `look` (`{ handDrawn, fillStyle, handFont? }`), the `canvas` and one section per diagram type.
 
 ### `BASELINE`
 
@@ -503,7 +521,34 @@ A new registry with `BUILTIN_THEMES` registered; what `createContext()` uses.
 function validateTheme(input: unknown): { theme: ThemeFile | null; diagnostics: Diagnostic[] }
 ```
 
-Validates and cleans a theme file. `theme` is null when the input cannot be a theme at all (not an object: `theme.not-object`; no usable `id`: `theme.missing-id`); otherwise it is a deep copy without the values that failed (each reported as a `theme.bad-value` warning), migrated to the current schema version. Every style value goes through the same validators as `%%@` metadata, fonts must be family names and palette entries colour literals; unknown keys are kept.
+Validates and cleans a theme file. `theme` is null when the input cannot be a theme at all (not an object: `theme.not-object`; no usable `id`: `theme.missing-id`); otherwise it is a deep copy without the values that failed (each reported as a `theme.bad-value` warning), migrated to the current schema version. Palette entries must be colour literals; any key other than the identity keys, `palette`, `description` and `source` is reported (`theme.not-colour`) and dropped, since a theme holds only colours.
+
+### `validateStyle()`
+
+```ts
+function validateStyle(input: unknown): { style: StyleFile | null; diagnostics: Diagnostic[] }
+```
+
+Validates and cleans a style file. `style` is null when the input cannot be a style at all (`style.not-object`, `style.missing-id`); otherwise it is a deep copy without the values that failed (`style.bad-value`). Every style value goes through the same validators as `%%@` metadata and fonts must be family names; `…Presets` keys are dropped (`style.no-presets`), unknown top-level keys too (`style.unknown-key`), and a literal colour is kept with an info diagnostic (`style.literal-colour`). See [Style validation](/api/theme-file#style-validation).
+
+### `BASE_STYLE_ID`, `BUILTIN_STYLES`, `FILL_STYLES`
+
+```ts
+const BASE_STYLE_ID = 'clean';
+const BUILTIN_STYLES: readonly StyleFile[];   // Clean, Sketch, Mermaid
+const FILL_STYLES: readonly FillStyle[];      // 'solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none'
+```
+
+The base style (every other style extends it, and a diagram without `canvas.style` uses it), the styles the core bundles and the fill styles. The types `StyleFile`, `StyleInfo`, `LookSettings` (`{ font?, handDrawn?, fillStyle?, handFont? }`) and `FillStyle` are exported too.
+
+### `PALETTE_ROLES`
+
+```ts
+const PALETTE_ROLES: readonly ['page', 'canvas', 'grid', 'border', 'lifeline'];
+type PaletteRole = (typeof PALETTE_ROLES)[number];
+```
+
+The palette names the styles draw with that every theme sets for its own page; see [Role colours](/api/theme-file#role-colours).
 
 ### `migrateTheme()`
 
@@ -511,7 +556,7 @@ Validates and cleans a theme file. `theme` is null when the input cannot be a th
 function migrateTheme(file: ThemeFile): ThemeFile
 ```
 
-Upgrades a theme file of an older `schemaVersion` to the current one. The current schema version is 1 and a file without the field is version 1, so this returns the file unchanged for now. `validateTheme` calls it.
+Upgrades a theme file of an older `schemaVersion` to the current one. The current schema version is 2; a file without the field is version 1. The step from 1 to 2 converts nothing (the validation has already dropped a version-1 file's sections), so the file is returned unchanged with its palette. `validateTheme` calls it.
 
 ### `resolveColor()`
 

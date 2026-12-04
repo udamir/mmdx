@@ -7,6 +7,7 @@ import type { DiffKind } from '../../kind/diff-types.js';
 
 export const DIFF: DiffKind<StateModel, StateGeometry> = {
   type: 'state',
+  placesByXY: true,
   diffLines(m, { kind, id }) {
     const out = new Set<number>();
     const span = (from: number, to: number | undefined): void => {

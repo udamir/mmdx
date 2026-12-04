@@ -7,6 +7,8 @@
     "catppuccin-latte.theme.json",
     "catppuccin-mocha.theme.json",
     "rose-pine-dawn.theme.json",
-    "dracula.theme.json"
+    "dracula.theme.json",
+    "mermaid-default.theme.json",
+    "mermaid-dark.theme.json"
   ]
 }

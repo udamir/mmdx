@@ -1,14 +1,15 @@
 // The Properties panel with nothing selected (A.7 row 61, A.5 row 52; prototype app `canvasInspector`,
-// `pageSizeFields`): the diagram type, direction or numbering, page preset, routing, background and border, the page
+// `pageSizeFields`): the diagram type, direction or numbering, its style and how hand-drawn it is, routing, background and border, the page
 // size (fit / custom, proportions, width × height with a ratio lock), the sequence layout and the editor's snap grid.
 import type { DiagramMeta } from '../../../../core/meta/types.js';
 import type { Direction, DiagramType } from '../../../../core/model.js';
 import { cloneMeta } from '../../../../core/ops/meta-util.js';
-import { pagePresets, ratioOf } from '../../../../core/render/page.js';
+import { ratioOf } from '../../../../core/render/page.js';
+import { BASE_STYLE_ID } from '../../../../core/theme/style.js';
 import { h, icon } from '../../../../ui/kit/h.js';
 import { I_lock, I_unlock } from '../../../../ui/kit/icons.js';
 import { applyMeta, diagramTypeChoices, FLOW_DIRS, setAutonumberOn, setFlowDirection, switchDiagramType } from '../../../ops/doc.js';
-import { choosePagePreset, pageEff, RATIOS, setPageRatio, setPageSizeMode, setPageValue } from '../../../ops/page.js';
+import { pageEff, RATIOS, setPageRatio, setPageSizeMode, setPageValue } from '../../../ops/page.js';
 import { field } from '../fields.js';
 import { editKind } from '../../../kinds/registry.js';
 import { canvasTarget } from './shared.js';
@@ -128,18 +129,19 @@ export function canvasInspector(p: PanelCtx, host: HTMLElement): void {
   const numbered = kind?.numbered?.(M);
   if (numbered !== undefined) selRow(t('page.numbers'), [['off', t('page.numbersOff')], ['on', t('page.numbersOn')]], numbered ? 'on' : 'off', (v) => setAutonumberOn(core, v === 'on'));
   for (const o of kind?.pageOptions?.(M, core) ?? []) selRow(o.label, o.options, o.value, o.set);
-  const presets = Object.entries(pagePresets(T, M.type)).map(([id, pp]) => [id, pp.label || id] as const);
-  if (presets.length) selRow(t('page.preset'), [['', t('page.presetNone')], ...presets], typeof core.meta.canvas.preset === 'string' ? core.meta.canvas.preset : '', (v) => choosePagePreset(core, v));
-  const presetName = core.meta.canvas.preset;
-  const pp = (typeof presetName === 'string' ? pagePresets(T, M.type)[presetName] : undefined) ?? {};
-  if (!kind?.straight) field(core.i18n, host, 'routing', canvasTarget(p, { routing: pp.routing ?? 'curved' })); // messages are always straight
-  const pageBase = { ...T.canvas, ...pp };
+  // the diagram's style (design 006: how its items look; the theme is the viewer's) and its hand-drawn %
+  const styles = core.ctx.themes.styles();
+  if (styles.length > 1)
+    selRow(t('page.style'), styles.map((s) => [s.id, s.name] as const), core.result.styleId, (v) => void applyMeta(core, t('history.pageStyle'), { meta: setPageValue(core, 'style', v, BASE_STYLE_ID) }));
+  field(core.i18n, host, 'handDrawn', canvasTarget(p, { handDrawn: T.look.handDrawn }));
+  if (!kind?.straight) field(core.i18n, host, 'routing', canvasTarget(p, { routing: 'curved' })); // messages are always straight
+  const pageBase = { ...T.canvas };
   for (const f of ['background', 'border']) field(core.i18n, host, f, canvasTarget(p, pageBase));
   pageSizeFields(p, host);
   if (kind?.layout) {
     sect(host, t(kind.layout.title));
     const L = T.sequence.layout;
-    const base = { ...L, blockSpan: L.blockSpan || 'full', ...pp };
+    const base = { ...L, blockSpan: L.blockSpan || 'full', blockTags: true, composites: 'single' };
     for (const f of kind.layout.fields) field(core.i18n, host, f, canvasTarget(p, base));
   }
   sect(host, t('props.editor'));

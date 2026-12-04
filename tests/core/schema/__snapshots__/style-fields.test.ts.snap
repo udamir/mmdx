@@ -46,6 +46,10 @@ exports[`style fields > field definitions 1`] = `
     ],
     "type": "select",
   },
+  "blockTags": {
+    "label": "Block kind tags",
+    "type": "toggle",
+  },
   "border": {
     "label": "Border",
     "type": "color",
@@ -53,6 +57,20 @@ exports[`style fields > field definitions 1`] = `
   "color": {
     "label": "Colour",
     "type": "color",
+  },
+  "composites": {
+    "label": "Composite colours",
+    "options": [
+      [
+        "single",
+        "one style",
+      ],
+      [
+        "palette",
+        "a colour each",
+      ],
+    ],
+    "type": "select",
   },
   "curve": {
     "label": "Curvature",
@@ -94,6 +112,18 @@ exports[`style fields > field definitions 1`] = `
   "fill": {
     "label": "Fill",
     "type": "color",
+  },
+  "fillStyle": {
+    "label": "Fill style",
+    "options": [
+      "solid",
+      "hachure",
+      "cross-hatch",
+      "dots",
+      "zigzag",
+      "none",
+    ],
+    "type": "select",
   },
   "fontSize": {
     "label": "Font size",
@@ -148,6 +178,13 @@ exports[`style fields > field definitions 1`] = `
   "h": {
     "label": "Height",
     "type": "number",
+  },
+  "handDrawn": {
+    "label": "Hand-drawn",
+    "max": 100,
+    "min": 0,
+    "step": 5,
+    "type": "range",
   },
   "labelAt": {
     "label": "Label position",
@@ -620,6 +657,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "block": [
     "fill",
+    "fillStyle",
     "stroke",
     "strokeWidth",
     "labelSize",
@@ -629,6 +667,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "box": [
     "fill",
+    "fillStyle",
     "stroke",
     "strokeWidth",
     "dash",
@@ -646,6 +685,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "entity": [
     "fill",
+    "fillStyle",
     "stroke",
     "text",
     "strokeWidth",
@@ -662,6 +702,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "group": [
     "fill",
+    "fillStyle",
     "stroke",
     "strokeWidth",
     "radius",
@@ -684,6 +725,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "node": [
     "fill",
+    "fillStyle",
     "stroke",
     "text",
     "strokeWidth",
@@ -699,6 +741,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "note": [
     "fill",
+    "fillStyle",
     "stroke",
     "strokeWidth",
     "dash",
@@ -707,6 +750,7 @@ exports[`style fields > fields of each item kind 1`] = `
   ],
   "participant": [
     "fill",
+    "fillStyle",
     "stroke",
     "text",
     "strokeWidth",
@@ -736,6 +780,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "text",
           "strokeWidth",
@@ -751,11 +796,11 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "node",
         "label": "Node",
-        "presets": "nodePresets",
       },
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "strokeWidth",
           "radius",
@@ -769,7 +814,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "group",
         "label": "Group (subgraph)",
-        "presets": "groupPresets",
       },
       {
         "fields": [
@@ -783,10 +827,8 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "edge",
         "label": "Connector",
-        "presets": "edgePresets",
       },
     ],
-    "routing": true,
     "title": "Flowchart",
     "type": "flowchart",
   },
@@ -795,6 +837,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "text",
           "strokeWidth",
@@ -806,7 +849,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "participant",
         "label": "Participant",
-        "presets": "participantPresets",
       },
       {
         "fields": [
@@ -820,11 +862,11 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "message",
         "label": "Message",
-        "presets": "messagePresets",
       },
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "strokeWidth",
           "dash",
@@ -833,11 +875,11 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "note",
         "label": "Note",
-        "presets": "notePresets",
       },
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "strokeWidth",
           "labelSize",
@@ -847,11 +889,11 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "block",
         "label": "Block (loop / alt / opt)",
-        "presets": "blockPresets",
       },
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "strokeWidth",
           "dash",
@@ -860,7 +902,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "box",
         "label": "Box (participant group)",
-        "presets": "boxPresets",
       },
       {
         "fields": [
@@ -881,15 +922,8 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "activation",
         "label": "Activation (process)",
-        "presets": "activationPresets",
       },
     ],
-    "pageFields": [
-      "gap",
-      "rowH",
-      "mirror",
-    ],
-    "routing": false,
     "title": "Sequence",
     "type": "sequence",
   },
@@ -898,6 +932,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "text",
           "strokeWidth",
@@ -914,7 +949,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "entity",
         "label": "Table",
-        "presets": "entityPresets",
       },
       {
         "fields": [
@@ -929,10 +963,8 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "rel",
         "label": "Relationship",
-        "presets": "relPresets",
       },
     ],
-    "routing": true,
     "title": "ER diagram",
     "type": "er",
   },
@@ -941,6 +973,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "text",
           "strokeWidth",
@@ -956,6 +989,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "text",
           "strokeWidth",
@@ -966,7 +1000,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "node",
         "label": "Node",
-        "presets": "nodePresets",
         "preview": "mm-node",
       },
       {
@@ -977,22 +1010,7 @@ exports[`style fields > theme editor sections 1`] = `
         "label": "Branch",
         "preview": "mm-branch",
       },
-      {
-        "fields": [
-          "fill",
-          "text",
-          "color",
-        ],
-        "key": "section",
-        "label": "Sections (branch colours)",
-        "presets": "sections",
-        "preview": "mm-section",
-      },
     ],
-    "pageFields": [
-      "mindLayout",
-    ],
-    "routing": false,
     "title": "Mindmap",
     "type": "mindmap",
   },
@@ -1001,6 +1019,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "text",
           "strokeWidth",
@@ -1012,7 +1031,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "node",
         "label": "State",
-        "presets": "nodePresets",
         "preview": "st-state",
       },
       {
@@ -1059,6 +1077,7 @@ exports[`style fields > theme editor sections 1`] = `
       {
         "fields": [
           "fill",
+          "fillStyle",
           "stroke",
           "strokeWidth",
           "radius",
@@ -1072,22 +1091,12 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "composite",
         "label": "Composite state",
-        "presets": "compositePresets",
         "preview": "st-composite",
       },
       {
         "fields": [
           "fill",
-          "stroke",
-        ],
-        "key": "compositeColor",
-        "label": "Composite colours",
-        "presets": "compositeColors",
-        "preview": "st-composite-color",
-      },
-      {
-        "fields": [
-          "fill",
+          "fillStyle",
           "stroke",
           "strokeWidth",
           "dash",
@@ -1097,7 +1106,6 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "note",
         "label": "Note",
-        "presets": "notePresets",
         "preview": "st-note",
       },
       {
@@ -1112,11 +1120,9 @@ exports[`style fields > theme editor sections 1`] = `
         ],
         "key": "transition",
         "label": "Transition",
-        "presets": "transitionPresets",
         "preview": "st-transition",
       },
     ],
-    "routing": true,
     "title": "State diagram",
     "type": "state",
   },

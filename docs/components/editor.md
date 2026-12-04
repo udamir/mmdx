@@ -95,6 +95,7 @@ Each attribute sets the `EditorOptions` option of the same name in camelCase (`r
 | `wheel` | — | `'always' \| 'zoom' \| 'ctrl' \| 'never'` | `always` | The mouse wheel on the canvas: `always` pans (⌘ / Ctrl + wheel or a pinch zooms); `zoom` zooms at the pointer (Shift + wheel and a sideways scroll pan); `ctrl` and `never` as in the viewer |
 | — | `modules` | `readonly EditorModule[]` | `DEFAULT_MODULES` | The editor's feature modules (advanced: add or replace modules; a host's module is typed with `EditorModule`, whose scope's `core` is an `EditorModuleApi`) |
 | — | `themeSource` | `ThemeSource` | `configure({ themeSource })` | Where themes the page has not loaded come from |
+| — | `styleSource` | `StyleSource` | — | Styles of the host (`{ list, get, subscribe? }`): every style of the source is registered when it is set, so diagrams that name one (`%%@ canvas {"style": …}`) draw with it. See [Styles](/guide/themes#styles) |
 | — | — | `toolbar: 'floating' \| 'none'` | `floating` | `DiagramEditor` option, read when the editor is created; `none` turns off the floating style toolbar |
 | — | — | `ctx: Partial<CoreContext>` | the shared context | `DiagramEditor` option, read when the editor is created |
 | — | — | `iconPacks: IconPack[]` | — | `DiagramEditor` option: icon packs of this editor over the shared ones (see [Icons](/guide/icons#registering-packs)); read when the editor is created |
@@ -174,7 +175,7 @@ editor.features = 'code-panel properties layers';  // only these
 |---|---|---|
 | `codePanel` | `true` | The Code panel (left), with the Mermaid code and its problems; in View mode the read-only Code view |
 | `metadataTab` | `true` | The Metadata tab of the Code panel (the `%%@` lines) |
-| `properties` | `true` | The Properties panel (right): fill, border, text, font, shape, arrows, line shape, presets… |
+| `properties` | `true` | The Properties panel (right): fill, fill style, border, text, font, shape, arrows, line shape, presets…; with nothing selected, the page settings |
 | `layers` | `true` | The Layers panel (right; View settings in View mode) |
 | `pen` | `true` | The presenting pen |
 | `copyStyle` | `true` | Copy and paste a style (⌘⌥C / ⌘⌥V) |
@@ -201,9 +202,17 @@ editor.features = 'code-panel properties layers';  // only these
 
 `panels` sets which of Edit mode's side panels are open (`{ code, properties, layers }`); the user's choice is remembered in `storage` (the open panels under `editor.panels`, their sizes under `editor.stack.left` and `editor.stack.right`).
 
+## Styles and presets
+
+- **The diagram's style**: the page toolbar has a **Style** choice (Clean, Sketch, Mermaid and the styles the host registers or gives through `styleSource`), and Properties → Page has **Style** and a **Hand-drawn** slider; they write `%%@ canvas {"style": …, "handDrawn": …}`. The theme menu changes only the colours. See [Styles](/guide/themes#styles).
+- **Page settings**: the page toolbar and Properties set the background, grid, proportions, routing, padding and, per type, the sequence spacing, **Block kind tags** (`blockTags`) and the state diagram's **Composite colours** (`composites`) directly; there are no page presets.
+- **Fill style**: items with a fill (nodes, groups, participants, notes, blocks, boxes, tables, states, composites, mindmap nodes) have a **Fill style** field in Properties: solid, hachure, cross-hatch, dots, zigzag or none.
+- **Presets**: the preset picker lists Default, the diagram's presets (`%%@ style.<kind> <name>`) and **Save as preset**, every tile drawn in the selected item's own shape. Save as preset keeps the item's look but not its shape, and **Reset style** keeps the item's shape.
+- **Files of earlier versions**: the Problems list explains what changed and fixes it — "Preset “core” is not defined in this diagram" with **Add the preset “core” as it was** (the preset of earlier versions, written into the diagram; one that drew a shape, like `db`, gives its items that shape in the Mermaid code) or **Remove the preset name**, also for a Mermaid class naming such a preset; "Page preset “x” is ignored" with **Write its settings into the page**; "Preset “x” sets a shape" with **Give its items the shape**; and the ER attribute looks of earlier versions with **Write them as bold, italic and colour**.
+
 ## Auto layout
 
-Items without a stored position are placed by the automatic layout. In a flowchart, each subgraph is laid out as a container of its own: its contents in the subgraph's own `direction` (as Mermaid honours it — not when a link from outside reaches a node inside), then the subgraph moves as one box in its parent, so subgraphs never overlap and connectors do not cross a subgraph that holds neither of their ends (they go around it). A connector to a subgraph ends on its frame.
+Items without a stored position are placed by the automatic layout, which arranges a diagram as stock Mermaid does: the same layout engine (dagre, as Mermaid ships it), Mermaid's spacing between ranks and between nodes, and room for edge labels, so a plain Mermaid file opens with its nodes where Mermaid puts them (mmdx's own shapes and sizes aside). A diagram with more than 500 links, which Mermaid does not draw, is laid out by a faster layered layout. In a flowchart, a subgraph that a link from outside reaches into is laid out together with its parent, its nodes ranked among the nodes around it, inside its frame. A subgraph on its own is laid out as a container of its own, in its `direction`, or without one across its parent's (left to right in a top-to-bottom flowchart, top to bottom otherwise), as Mermaid does; it then moves as one box in its parent. Subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends (they go around it). A connector to a subgraph ends on its frame.
 
 Moving an item by hand pins the auto-placed ones where they are and stores their positions, and from then on the diagram keeps them. When some items have stored positions and others do not, the rules apply per subgraph:
 
@@ -213,7 +222,9 @@ Moving an item by hand pins the auto-placed ones where they are and stores their
 
 **Auto layout** (the `autoLayout` action) forgets every position of the diagram. **Reset positions in this group** — in a subgraph's ⋮ menu on the floating toolbar, its right-click menu and its Properties — forgets the positions inside one subgraph only (its nodes, nested subgraphs and the bend points of the connectors inside), and the layout arranges its contents again; the subgraph keeps its place (its top-left is stored, as `x` / `y` without a size), and everything outside it stays as it is. It is greyed out when nothing inside the subgraph has a stored position. Both are one undo step.
 
-Files laid out before the compound layout can keep the earlier layout for one more minor release: `%%@ canvas {"layout":"legacy"}` (see [the .mmdx format](/guide/mmdx-format#line-kinds)).
+## Smart guides
+
+While a node, table, state or subgraph is moved or resized, dashed lines show where its edges or centre line up with the items around it, markers show equal gaps to its neighbours in a row or column, and inside a subgraph sized by hand, equal margins to the frame (left and right, top and bottom, or the same inset from a corner). Within 6 screen pixels the item snaps there; on that axis the guide takes the place of the snap grid. Only items in view count, and an alignment line runs to the nearest match on each side. A multi-selection and an Alt-drag copy align as one block; the resize handle snaps the right and bottom edges. Hold Alt while dragging for no guides and no grid. Flowcharts, ER and state diagrams have guides; sequence diagrams and mindmaps keep their own dragging.
 
 ## Insert dock
 
@@ -221,7 +232,7 @@ The tools below Pointer add things to the diagram. Each diagram type offers what
 
 | Button | Key | Does | Flowchart | Sequence | ER | Mindmap | State diagram |
 |---|---|---|---|---|---|---|---|
-| Shapes | `S` | The [shape palette](#shapes) | Every Mermaid shape, by section | Participants, notes, blocks | Table presets | The 7 mindmap shapes, as a child of the selected node | State, start, end, choice, fork, join, composite state, note |
+| Shapes | `S` | The [shape palette](#shapes) | Every Mermaid shape, by section | Participants, notes, blocks | A table, with the diagram's table presets | The 7 mindmap shapes, as a child of the selected node | State, start, end, choice, fork, join, composite state, note |
 | Image | `G` | Drag it onto the canvas (or click it: the middle) for an [image](#images) with the placeholder | An image node | — | — | A node with a picture (metadata `img`) | A state with a picture (metadata `img`) |
 
 Everything else is made where you work, without a dock tool: a text block is a shape of the Shapes menu (the "T"), an icon is set on the selected items from the floating toolbar or Properties ([icons](#icons)), a container wraps the selection with ⌘G, and a connector is drawn from a node's connection handles. The tooltips and the `?` popup show the keys. The pickers load the first time one opens.
@@ -230,7 +241,7 @@ Everything else is made where you work, without a dock tool: a text block is a s
 
 The palette lists the flowchart's shapes as Mermaid Chart lays them out — Basic, Process and Technical, six to a row, each shape once — as previews drawn by the shape catalogue, with a tooltip naming the shape and its Mermaid name, or "mmdx only". The shapes Mermaid Chart lacks (`datastore`, `folder`, `bucket`, `console`, `browser`, `person`, the mindmap's `cloud` and `bang`, `note`, `choice`) end the Technical section. Every section is open at once, without a scrollbar; there is no search field and no recently used row.
 
-Click a shape to add it in the middle of the canvas, or drag it where it goes (into a subgraph to put it there). With nodes selected, **Alt-click** gives them that shape instead of adding a node. A new shape takes the default style; give it a preset afterwards from the floating toolbar or Properties. The floating toolbar's shape picker shows the same list, with the stacked style (single, stacked, double) below it; **Reset style** (⋮) clears it with the item's other style values. See [Shapes](/guide/shapes) for how shapes are written to the code.
+Click a shape to add it in the middle of the canvas, or drag it where it goes (into a subgraph to put it there). With nodes selected, **Alt-click** gives them that shape instead of adding a node. A new shape takes the style's default look; give it one of the diagram's presets afterwards from the floating toolbar or Properties. The floating toolbar's shape picker shows the same list, with the stacked style (single, stacked, double) below it; **Reset style** (⋮) clears it with the item's other style values. See [Shapes](/guide/shapes) for how shapes are written to the code.
 
 ### Icons
 
@@ -276,7 +287,7 @@ Pictures kept in metadata (a mindmap node's or a state's `img`) and catalogue sh
 
 ### Markdown labels
 
-Flowchart and mindmap labels are rich text: a Mermaid markdown string (`` A["`**Bold** text`"] ``) is drawn with its emphasis, underline (`<u>…</u>`) and strikethrough (`<s>…</s>`), and edited with its marks as typed. The floating toolbar's **B** opens the text format menu — bold, italic, underline, strikethrough (`⌘B`, `⌘I`, `⌘U`, `⇧⌘X` in the text box) — which formats the selected words, or takes the format off them again; with no words selected, or the label not being edited, it formats the whole text (a label made bold by its style reads as bold, and Bold then turns the style off). While some words are selected, the font, size, alignment, link and text colour are off, as Mermaid styles those only for a whole label. A plain label is written as a markdown string once it has formatting; an edit without formatting keeps it plain. Labels of the other diagram types keep Bold as a switch of the item's style. See [Flowchart content → Markdown labels](/guide/flowchart#markdown-labels).
+Flowchart and mindmap labels are rich text: a Mermaid markdown string (`` A["`**Bold** text`"] ``) is drawn with its emphasis, underline (`<u>…</u>`) and strikethrough (`<s>…</s>`), and edited with its marks as typed. The floating toolbar's **B** opens the text format menu — bold, italic, underline, strikethrough (`⌘B`, `⌘I`, `⌘U`, `⇧⌘X` in the text box) — which formats the selected words, or takes the format off them again; with no words selected, or the label not being edited, it formats the whole text (a label made bold by its style reads as bold, and Bold then turns the style off). While some words are selected, the font, size, alignment and text colour are off, as Mermaid styles those only for a whole label, and **Link** links those words: its address field writes `<a href='…'>words</a>` around them (the text stays open while the field has the focus), changes the link the caret or the words are in, or takes it off with **Remove link**; with no words selected it links the whole text. Outside the text box, **Link** is the item's own link, as before. A plain label is written as a markdown string once it has formatting; an edit without formatting keeps it plain. Labels of the other diagram types keep Bold as a switch of the item's style. See [Flowchart content → Markdown labels](/guide/flowchart#markdown-labels).
 
 ### Animated connectors
 
@@ -313,7 +324,7 @@ Tables, relationships and subgraphs are edited like flowchart nodes, edges and s
 
 | Gesture | Code |
 |---|---|
-| Shapes menu (`S`): Table, with a table preset | `ENTITY_1 { string id PK }` at the end of the code, or before the `end` of the subgraph under the drop point |
+| Shapes menu (`S`): Table, with one of the diagram's table presets | `ENTITY_1 { string id PK }` at the end of the code, or before the `end` of the subgraph under the drop point |
 | Double-click a table's attributes | The attributes as rows on the canvas: double-click or `Enter` edits a row (`type name PK (comment)`), typing into the empty last row adds one, clearing a row deletes it, dragging rows or `⌥↑` / `⌥↓` reorders them |
 | Properties of a table: Attributes | The same lines, one per attribute, each with a style popup for its look (metadata highlights) |
 | Connection handles of a table or subgraph | `A \|\|--o{ B : ""` at the end of the code |
@@ -353,7 +364,7 @@ A mindmap is edited like an outline: the structure is the indentation of the Mer
 - **Shapes**: the Shapes menu lists Mermaid's seven mindmap shapes and adds a node of that shape as a child of the selected node (else of the node nearest the drop, else the root; an empty map gets its root). The toolbar's shape picker writes the delimiters of those seven; any other shape of the catalogue is kept in the layout metadata and drawn by mmdx only.
 - **Images**: the Image tool adds a node with a picture, and **Change image** gives a node a picture or an icon, as a flowchart image node — in its metadata (Mermaid's mindmap has no image syntax). Nodes have no Icon button; `::icon()` lines and label tokens already written are still drawn.
 - **Copies**: duplicated and pasted branches get new written ids where theirs are taken (`api` becomes `api_2`), and duplicates keep their originals' looks. Pasting indented text, a Markdown list (`-`, `*`, `+`, `1.`) or a Mermaid mindmap onto a selected node adds it as a subtree of that node: one node per line of text or list item, a pasted mindmap's nodes as they are written.
-- **Page**: in the page's Properties, **Colours** colours by branch (Mermaid's default) or by depth, written as `config.mindmap.colorBy: depth` into the frontmatter and removed again for by branch; **Mindmap → Layout** puts the branches on both sides of the root, to the right of it, or top down (`mindLayout`, also set by the page presets).
+- **Page**: in the page's Properties, **Colours** colours by branch (Mermaid's default) or by depth, written as `config.mindmap.colorBy: depth` into the frontmatter and removed again for by branch; **Mindmap → Layout** puts the branches on both sides of the root, to the right of it, or top down (`mindLayout`).
 
 The order slider of the floating toolbar moves a node among its siblings ("first", "last"). Grouping is refused ("A mindmap has branches, not groups").
 
@@ -395,7 +406,7 @@ Without an adapter, `save()` still fires `mmdx-save`; handle it, save yourself, 
 With a `history`, the History button of the tool dock (⇧H) opens the version panel next to the Code panel — the versions you give it, plus the working copy when it differs from the newest one (it follows the document). Opening it changes nothing else: the current version is selected and the diagram stays editable.
 
 - **History tab**: pick an older version and the editor shows it as it was, drawn exactly like the document (page, canvas, theme) but read-only: Shapes, Properties and Undo / Redo leave the dock, Code and Layers stay (read-only), items can be selected and the bar over them has **Copy** (⌘C; paste into the document later), and Export exports that version (its id in the file name). Picking the current version again brings editing back.
-- **Compare tab**: pick a version and it is compared with the current one (Before, Merged, After, Side by side, filters, change list, code diff in the Code panel's place), on the editor's own canvas and page; the timeline's dots and Swap (X) change the pair. Switching tabs alone shows nothing new, and the panels stay as they were.
+- **Compare tab**: pick a version and it is compared with the current one (Before, Merged, After, Side by side, filters, change list, code diff in the Code panel's place), on the editor's own canvas and page; on the timeline the next dot clicked is compared with the one clicked before it (the newer one as After), A or B can be dragged to another version (onto each other they swap), and Swap (X) changes the sides. Switching tabs alone shows nothing new, and the panels stay as they were.
 - Every switch — document, version, comparison — animates from where things are on screen.
 - **Back** (the pill at the top, or Esc) returns to the current version and keeps the panel; closing the panel only hides it while a version or comparison shows (the History button brings it back), and leaves History otherwise.
 - **Restore this version** (Edit mode, in an older version's ⋯ menu) opens it in the editor as an undoable change, after the cancelable `mmdx-history-restore`.
@@ -441,7 +452,7 @@ Shortcuts work while the focus is inside the editor; `?` lists those that apply 
 | `Enter` | Edit the selected item's text |
 | `⇧F10`, context menu key | Open the context menu |
 | Shift-click, Shift-drag | Add to the selection |
-| Alt-drag | Drag a copy; Alt while dragging: no snapping |
+| Alt-drag | Drag a copy; Alt while dragging: no snapping or [guides](#smart-guides) |
 | `Esc` | Back one level: cancel a drag, stop a tool, clear the selection, leave a group or History |
 
 In a mindmap, `Tab`, `Enter`, the arrows, `F2`, `Space`, `⇧Del`, `⌘V` and `⌘D` act on the tree instead, and `⌥` + arrows move nodes: see [Mindmaps](#mindmaps). In a state diagram the general keys apply; `S` opens the menu of states, `⌘G` / `⇧⌘G` make and unwrap composites, and `Del` on a composite with states asks first: see [State diagrams](#state-diagrams). While an ER table is edited in place: `↑` / `↓` (with `⇧` to extend) select attributes, `⌥↑` / `⌥↓` move them, `Enter` edits one (the empty row adds one), `⌘A` selects all, `Del` deletes, `Esc` clears the selection, then leaves the table. While History compares: `1`–`4` views, `J` / `K` next and previous change, `X` swaps Before and After.

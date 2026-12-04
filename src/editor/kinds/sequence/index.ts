@@ -275,7 +275,7 @@ export const EDIT: EditKind<SequenceModel, SequenceGeometry> = {
   },
   numbered: (M) => M.autonumber,
   straight: true,
-  layout: { title: 'page.seqLayout', fields: ['gap', 'rowH', 'mirror', 'blockSpan'] },
+  layout: { title: 'page.seqLayout', fields: ['gap', 'rowH', 'mirror', 'blockSpan', 'blockTags'] },
   orderTitle: 'tb.orderSeq',
 };
 

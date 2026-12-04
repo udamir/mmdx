@@ -7,6 +7,7 @@
 //                      theme the same shift is applied to that theme's "lime" ("=210" instead of a hue shift
 //                      when the palette colour is a grey: the hue is then kept as is).
 // Anything else ("none", "transparent", rgba(...)) passes through unchanged.
+import { STYLE_COLOUR_NAMES } from './types.js';
 import { COLOR_KEYS } from '../meta/keys.js';
 import { COLOR_REL, HEX_COLOR, isColorLiteral } from '../validate.js';
 import type { ResolvedTheme } from './types.js';
@@ -91,6 +92,8 @@ export function relativeColor(hex: string, palette?: Palette | null): string {
   if (!rgb) return hex;
   let best: { name: string; c: string; d: number } | null = null;
   for (const [name, c] of Object.entries(palette ?? {})) {
+    // the names styles draw with (roles, the Mermaid colours) are not hues to shift
+    if (STYLE_COLOUR_NAMES.has(name)) continue;
     const p = hexToRgb(c);
     if (!p) continue;
     const d = (p[0] - rgb[0]) ** 2 + (p[1] - rgb[1]) ** 2 + (p[2] - rgb[2]) ** 2;

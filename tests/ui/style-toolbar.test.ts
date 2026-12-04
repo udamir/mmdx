@@ -215,6 +215,43 @@ describe('style toolbar', () => {
     expect(boxes().map((b) => [b.checked, b.disabled])).toEqual([[true, true], [false, false]]);
   });
 
+  it('while words of a label are selected, Link links them (the text held open while its field has the focus); else it is the item\'s link', () => {
+    let at = '';
+    const textLink = vi.fn((h: string | null) => void (at = h ?? ''));
+    const textHold = vi.fn();
+    const { tb, set } = mount('node', { textEditing: () => true, textPartial: () => true, textLinkAt: () => at, textLink, textHold });
+    const btn = (): HTMLButtonElement => tb.el.querySelector<HTMLButtonElement>('[data-c="link"]')!;
+    // a whole-label control is off for the selected words; Link is not
+    expect(tb.el.querySelector<HTMLButtonElement>('[data-c="textColor"]')!.disabled).toBe(true);
+    expect(btn().disabled).toBe(false);
+    expect(btn().title).toBe('Link the selected words');
+    // pressing it keeps the text's focus and selection
+    const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    btn().dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    btn().click();
+    expect(textHold).toHaveBeenLastCalledWith(true);
+    const inp = tb.el.querySelector<HTMLInputElement>('.mtb-pop input')!;
+    inp.value = 'https://example.com';
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(textLink).toHaveBeenCalledWith('https://example.com');
+    expect(set).not.toHaveBeenCalled();
+    // closing the popover gives the text its focus back
+    expect(textHold).toHaveBeenLastCalledWith(false);
+    expect(btn().classList.contains('active')).toBe(true);
+    // Remove takes it off
+    btn().click();
+    (tb.el.querySelector('.mtb-pop .danger') as HTMLButtonElement).click();
+    expect(textLink).toHaveBeenLastCalledWith(null);
+    // not editing: the item's link (metadata), as before
+    const item = mount('node', { textLinkAt: () => null });
+    (item.tb.el.querySelector('[data-c="link"]') as HTMLButtonElement).click();
+    const field = item.tb.el.querySelector<HTMLInputElement>('.mtb-pop input')!;
+    field.value = 'https://item.example';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(item.set).toHaveBeenCalledWith('link', 'https://item.example');
+  });
+
   it('several items of one kind get that kind\'s controls, applied to all of them', () => {
     const one = [{ kind: 'node', count: 3, selected: true }];
     const node = mount('node', { multiCount: () => 3, selectionTypes: () => one, ungroup: vi.fn(), group: vi.fn(), arrange: vi.fn(), order: () => null });
@@ -292,8 +329,6 @@ describe('page toolbar', () => {
       diagramType: () => 'sequence',
       direction: () => null,
       directions: () => [],
-      presets: () => [['compact', 'Compact']],
-      preset: () => undefined,
       sizeMode: () => 'fit',
       ratio: () => null,
       ratioLabel: () => '',
@@ -304,13 +339,13 @@ describe('page toolbar', () => {
       routing: () => 'curved',
       seq: () => ({ gap: 100, rowH: 40, blockSpan: 'full', mirror: false, autonumber: false }),
       setSeq, set,
-      setType: vi.fn(), setDirection: vi.fn(), setPreset: vi.fn(), setSizeMode: vi.fn(), setRatio: vi.fn(), setRouting: vi.fn(),
+      setType: vi.fn(), setDirection: vi.fn(), setSizeMode: vi.fn(), setRatio: vi.fn(), setRouting: vi.fn(),
       palette: () => [{ name: 'paper', value: '#ffffff' }],
       rect: () => ({ x: 0, y: 100, w: 400, h: 300 }),
     };
     const pt = createPageToolbar(host, api);
     pt.refresh();
-    expect(controls(pt.el)).toEqual(['type', 'preset', 'background', 'border', 'size', 'ratio', 'gap', 'rowH', 'blockSpan', 'mirror', 'autonumber']);
+    expect(controls(pt.el)).toEqual(['type', 'background', 'border', 'size', 'ratio', 'gap', 'rowH', 'blockSpan', 'mirror', 'autonumber']);
     (pt.el.querySelector('[data-c="mirror"]') as HTMLButtonElement).click();
     expect(setSeq).toHaveBeenCalledWith('mirror', true);
     (pt.el.querySelector('[data-c="background"]') as HTMLButtonElement).click();
@@ -325,9 +360,9 @@ describe('page toolbar', () => {
     document.body.append(host);
     let local = [{ name: 'c1', value: '#123456' }, { name: 'c2', value: '#654321' }];
     const api = {
-      visible: () => true, types: () => [], diagramType: () => 'flowchart', direction: () => null, directions: () => [], presets: () => [], preset: () => undefined,
+      visible: () => true, types: () => [], diagramType: () => 'flowchart', direction: () => null, directions: () => [],
       sizeMode: () => 'fit' as const, ratio: () => null, ratioLabel: () => '', ratios: () => [], get: () => null, getRaw: () => '@c1', hasRouting: () => false, routing: () => 'curved',
-      seq: () => null, setSeq: vi.fn(), set: vi.fn(), setType: vi.fn(), setDirection: vi.fn(), setPreset: vi.fn(), setSizeMode: vi.fn(), setRatio: vi.fn(), setRouting: vi.fn(),
+      seq: () => null, setSeq: vi.fn(), set: vi.fn(), setType: vi.fn(), setDirection: vi.fn(), setSizeMode: vi.fn(), setRatio: vi.fn(), setRouting: vi.fn(),
       palette: () => [], rect: () => ({ x: 0, y: 100, w: 400, h: 300 }),
       localPalette: () => local, addLocalColor: () => 'c3', removeLocalColor: (n: string) => void (local = local.filter((c) => c.name !== n)),
     } satisfies PageToolbarApi;

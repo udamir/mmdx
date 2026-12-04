@@ -12,7 +12,7 @@ import { STYLE_KEYS, valueType } from '../meta/keys.js';
 import { hash } from '../layout/cache.js';
 import type { LayeredOptions, LayoutEdge, LayoutNode } from '../layout/layered.js';
 import type { HiddenSets, Port, RenderContext, RenderOptions, TextOpts } from './types.js';
-import { shapeDef, shapeIdOf } from '../shapes/registry.js';
+import { shapeDef } from '../shapes/registry.js';
 
 // ---- style ----------------------------------------------------------------------------------------------------
 
@@ -67,10 +67,13 @@ export function baseStyle(meta: { styles: Record<string, Record<string, unknown>
   return b && typeof b === 'object' ? b : undefined;
 }
 
-/** Theme presets of a kind, overridden by the diagram's own `style.<kind>` presets. */
-export function presets(theme: Record<string, StyleProps> | undefined, own: Record<string, unknown> | undefined): Record<string, StyleProps> {
-  const out: Record<string, StyleProps> = { ...theme };
-  for (const [k, v] of Object.entries(own ?? {})) if (v && typeof v === 'object') out[k] = v as StyleProps;
+/**
+ * The presets of a kind: the diagram's own `style.<kind>` entries (design 006: themes and styles hold none), without the
+ * diagram-wide base style (`_base`, a layer of every item, not a preset).
+ */
+export function presets(own: Record<string, unknown> | undefined): Record<string, StyleProps> {
+  const out: Record<string, StyleProps> = {};
+  for (const [k, v] of Object.entries(own ?? {})) if (k !== '_base' && v && typeof v === 'object') out[k] = v as StyleProps;
   return out;
 }
 
@@ -115,8 +118,7 @@ export function itemGroup(
   });
 }
 
-/** Links render blue and underlined (prototype `LINK_COLOR`). */
-export const LINK_COLOR = '#2b5bd7';
+export { LINK_COLOR } from '../scene/serialize.js';
 
 /**
  * The item's link — through the host's resolver (`ctx.resolveUrl`) — if the link policy accepts it, else null (rejected
@@ -337,7 +339,10 @@ export function assignPorts(
     e.items.push(it);
   };
   for (const L of links) {
-    const auto = pickSides(L.a, L.b, L.prefer !== undefined ? L.prefer : prefer);
+    const pref = L.prefer !== undefined ? L.prefer : prefer;
+    // a connection to itself leaves and comes back on one side, beside the flow (the right; below in a horizontal one),
+    // its two ends spread apart like any two ends on a side
+    const auto: [Side, Side] = L.aKey === L.bKey ? (pref === 'h' ? ['b', 'b'] : ['r', 'r']) : pickSides(L.a, L.b, pref);
     const sa = L.fromSide || auto[0], sb = L.toSide || auto[1];
     sides.set(L.id, { sa, sb });
     add(L.aKey, sa, L.a, { id: L.id, other: L.b, which: 'a', fixed: L.fromAt });
@@ -533,7 +538,8 @@ function edgePathPlain(p1: Port, p2: Port, routing: string, curve: number): Omit
     return { d: roundedPolyline(pts), at: (t) => polylinePoint(pts, t) };
   }
   const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-  const k = clamp(dist * 0.42, 24, 220) * curve;
+  // both ends on one side (a loop): deep enough to read as one
+  const k = clamp(dist * 0.42, p1.n.x === p2.n.x && p1.n.y === p2.n.y ? 40 : 24, 220) * curve;
   const c1 = { x: p1.x + p1.n.x * k, y: p1.y + p1.n.y * k };
   const c2 = { x: p2.x + p2.n.x * k, y: p2.y + p2.n.y * k };
   return {
@@ -637,12 +643,3 @@ export function cachedLayout(
   return pos;
 }
 
-/** The node shape a flowchart preset draws (its own shape, else the shape it was saved for). */
-export const presetShape = (p: StyleProps | undefined): string => {
-  const n = p?.shape || p?.for || 'rect';
-  // a Mermaid name (`cyl`) is the shape's id (`cylinder`)
-  return shapeIdOf(n) ?? n;
-};
-
-/** The participant shape a sequence preset draws. */
-export const participantPresetShape = (p: StyleProps | undefined): string => p?.shape || p?.for || 'box';

@@ -48,13 +48,14 @@ function setSize(x: StyleCtx, sp: KindSpec, v: number): void {
   else x.api.set(key, v);
 }
 
-/** Controls that style a whole label only: off while part of its text is selected. */
+/** Controls that style a whole label only: off while part of its text is selected (Link links the selected words where the text can have links). */
 const WHOLE_LABEL: ReadonlySet<ToolbarControl> = new Set(['font', 'size', 'align', 'link', 'textColor']);
 
 /** The bar button of control `c` (an empty span when the host does not offer it). */
 export function control(c: ToolbarControl, sp: KindSpec, x: StyleCtx): HTMLElement {
   const el = CONTROLS[c](controlKit(sp, x));
-  if (WHOLE_LABEL.has(c) && x.api.textPartial?.()) {
+  const textLink = c === 'link' && (x.api.textLinkAt?.() ?? null) !== null;
+  if (WHOLE_LABEL.has(c) && !textLink && x.api.textPartial?.()) {
     const tip = x.t('tb.wholeOnly');
     for (const b of [el, ...el.querySelectorAll<HTMLElement>('button, input')]) {
       if (b instanceof HTMLButtonElement || b instanceof HTMLInputElement) b.disabled = true;
@@ -214,8 +215,10 @@ const CONTROLS: Readonly<Record<ToolbarControl, (k: ControlKit) => HTMLElement>>
   },
   link: (k) => {
     if (!k.api.linkable?.()) return absent();
-    const b = k.button('link', svgIcon('link'), k.t('tb.link'));
-    if (k.e('link')) b.classList.add('active');
+    // while the text is edited: the link of its selected words
+    const inText = k.api.textLinkAt?.() ?? null;
+    const b = k.button('link', svgIcon('link'), k.t(inText !== null ? 'tb.textLink' : 'tb.link'));
+    if (inText !== null ? inText : k.e('link')) b.classList.add('active');
     return b;
   },
   textColor: (k) => {

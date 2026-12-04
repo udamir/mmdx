@@ -1,6 +1,6 @@
 # Styling
 
-The components render in shadow DOM and need no global CSS. Restyle their chrome — toolbars, panels, menus, the zoom bar — with CSS custom properties on the element and with `::part()`. The diagrams themselves are styled by [themes](/guide/themes), not by CSS.
+The components render in shadow DOM and need no global CSS. Restyle their chrome — toolbars, panels, menus, the zoom bar — with CSS custom properties on the element and with `::part()`. The diagrams themselves are styled by [themes and styles](/guide/themes), not by CSS.
 
 ```css
 mmdx-editor {
@@ -112,7 +112,7 @@ Parts expose elements inside the shadow root to `::part()`:
 | `canvas` | The diagram canvas (the SVG of the viewer and the editor, the stage of the diff) |
 | `toolbar` | Toolbars: the tool dock, the editor's floating style toolbar, the studio's top bar |
 | `zoom-bar` | The zoom bar, bottom right |
-| `panel` | Side panels and panel stacks (code, properties, layers, the diff's panels), the theme editor's dialog |
+| `panel` | Side panels and panel stacks (code, properties, layers, the diff's panels), the theme and style editors' dialog |
 | `code` | The code view inside a panel |
 | `diff-bar` | The diff's bottom bar: views, filters, Dim, the change list toggle |
 | `change-list` | The diff's list of changes |

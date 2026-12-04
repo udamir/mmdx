@@ -8,13 +8,13 @@ import type { TextOpts } from '../render/types.js';
 import type { SceneNode, TextRun } from '../scene/types.js';
 import { missMedia } from '../shapes/misses.js';
 import type { TextMeasurer } from '../text/measure.js';
-import type { IconResolver, runsBlockWidth, runsText, wrapRuns } from '../text/rich.js';
+import type { IconResolver, LinkResolver, runsBlockWidth, runsText, wrapRuns } from '../text/rich.js';
 import type { drawImage } from './image.js';
 import type { checkImageUrl } from './policy.js';
 
 /** What the kit draws with (kit-impl.ts `MEDIA_KIT` is checked against it): the rich-text drawing written out, since render/rich-text.ts is a layer above. */
 export interface MediaKit {
-  labelRuns(label: string, o: { markdown?: boolean; icons?: IconResolver; iconSize?: number }): TextRun[] | null;
+  labelRuns(label: string, o: { markdown?: boolean; icons?: IconResolver; iconSize?: number; links?: LinkResolver }): TextRun[] | null;
   richLines(lines: readonly (readonly TextRun[])[]): boolean;
   richText(lines: readonly (readonly TextRun[])[], x: number, y: number, o: TextOpts & { measure: TextMeasurer }): SceneNode[];
   wrapRuns: typeof wrapRuns;

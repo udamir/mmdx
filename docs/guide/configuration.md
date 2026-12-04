@@ -5,7 +5,7 @@ App-level settings go through `configure()`, which sets the defaults every compo
 ## configure()
 
 ```ts
-import { configure } from '@mmdx/studio/viewer'; // also exported by the editor, theme editor, diff and studio entries
+import { configure } from '@mmdx/studio/viewer'; // also exported by the editor, theme editor, style editor, diff and studio entries
 import { fetchThemeSource } from '@mmdx/studio/adapters';
 import { DEFAULT_IMAGE_POLICY } from '@mmdx/studio/core';
 
@@ -54,6 +54,19 @@ const diagnostics = registerThemes([...BUILTIN_THEMES, dracula, roseDawn]);
 
 A file with the id of a registered theme replaces it.
 
+## registerStyles()
+
+`registerStyles(files)` registers [style files](/guide/themes#styles) into the same shared registry; a diagram names a style with `%%@ canvas {"style": "<id>"}`. Every element entry exports it, and it returns the validation diagnostics. The built-in styles Clean, Sketch and Mermaid are always there:
+
+```ts
+import { registerStyles } from '@mmdx/studio/editor';
+import house from './house.style.json';
+
+registerStyles([house]);
+```
+
+A file with the id of a registered style replaces it. A component's `styleSource` property registers the styles of a host's store the same way.
+
 ## registerBuiltinThemes()
 
 `registerBuiltinThemes()` registers Default Dark next to Default Light (it loads as a chunk of the library) and resolves once both are in the shared registry. Components that list themes call it themselves on start; call it when you need the pair registered before anything is shown. After `registerThemes(BUILTIN_THEMES)` nothing loads.
@@ -99,7 +112,7 @@ Placeholders in braces (`{nodes}`) are filled in by the component. The English c
 | `src/editor/messages-media.ts` | The editor's insert parts that load on demand: the shape palette's sections, the pickers' toasts, the Icon and Image sections of Properties |
 | `src/ui/messages/toolbar.ts`, `toolbar-media.ts` | The style toolbar and page toolbar; the toolbar's icon, image and shape palette controls (registered when they load) |
 | `src/diff/messages.ts`, `src/ui/messages/blocks-diff.ts` | `<mmdx-diff>` and History |
-| `src/theme-editor/messages.ts` | `<mmdx-theme-editor>` |
+| `src/theme-editor/messages.ts` | `<mmdx-theme-editor>` and `<mmdx-style-editor>` |
 | `src/ui/messages/blocks.ts`, `blocks-panels.ts` | Shared UI pieces |
 | `src/ui/messages/blocks-media.ts` | The editor's insert dock: shape palette, icon picker, image tool, emoji picker (registered when they load) |
 
@@ -112,7 +125,7 @@ The English strings of a component are registered when the component is first us
 | Property | Elements | Overrides |
 |---|---|---|
 | `themeSource` | viewer, editor, diff | Where this component loads unknown themes from |
-| `storage` | viewer, editor, diff, theme editor, studio | Where UI preferences are kept (default `localStorage` under `mmdx.` keys, memory where it is unavailable) |
+| `storage` | viewer, editor, diff, theme and style editors, studio | Where UI preferences are kept (default `localStorage` under `mmdx.` keys, memory where it is unavailable) |
 | `theme`, `theme-dark`, `ui` (attributes) | viewer, editor, diff | The theme and the chrome scheme |
 | `ctx` | diff (property); the `ctx` option of `DiagramViewer`, `DiagramEditor` and `DiagramDiff` | A partial `CoreContext`: `themes` (a registry of its own), `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons` (an icon registry of its own), `locale` |
 | `iconPacks` | the `iconPacks` option of `DiagramViewer`, `DiagramEditor` and `DiagramDiff` | Icon packs of this component, over the shared ones of `configure({ iconPacks })` |

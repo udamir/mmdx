@@ -62,9 +62,6 @@ button.small { padding: 2px 10px; font-size: 12px; }
 .attr-style-pop { width: 248px; padding: 10px; }
 .asp-label { font-size: 11px; color: var(--muted); margin: 8px 0 4px; }
 .asp-label:first-child { margin-top: 0; }
-.asp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.asp-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 2px 9px; font-size: 12px; }
-.asp-chip.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-2); }
 .asp-row { display: flex; gap: 4px; align-items: center; }
 .asp-row select { flex: 1; min-width: 0; font-size: 12px; }
 .asp-row input[type=number] { width: 52px; font-size: 12px; }
@@ -95,7 +92,6 @@ button.small { padding: 2px 10px; font-size: 12px; }
 .pp-grid[style*="--pp-cols: 3"] .pp-pic { height: 44px; }
 .pp-name { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-item.on .pp-name { color: var(--accent); font-weight: 600; }
-.pp-sep { grid-column: 1 / -1; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 6px; }
 .pp-del { position: absolute; top: -6px; right: -6px; width: 17px; height: 17px; border-radius: 50%; background: var(--float); box-shadow: 0 1px 3px rgba(0,0,0,.3);
   display: none; place-items: center; font-size: 12px; line-height: 1; color: var(--ink-2); cursor: pointer; }
 .pp-item:hover .pp-del, .pp-del:focus-visible { display: grid; }

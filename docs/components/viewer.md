@@ -99,6 +99,7 @@ Each attribute sets the `ViewerOptions` option of the same name in camelCase (`t
 | — | `fullscreen` | `HostFullscreen` | — | The host page's full screen `{ available(), enter(), exit(), active?() }`, used when the browser's full screen is unavailable |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where UI preferences are kept (theme pick, light / dark, panels) |
 | — | `themeSource` | `ThemeSource` | `configure({ themeSource })` | Where themes the page has not loaded come from |
+| — | `styleSource` | `StyleSource` | — | Styles of the host (`{ list, get, subscribe? }`): every style of the source is registered when it is set, so diagrams that name one (`%%@ canvas {"style": …}`) draw with it. See [Styles](/guide/themes#styles) |
 | — | — | `ctx: Partial<CoreContext>` | the shared context | `DiagramViewer` option only, read when the viewer is created |
 | — | — | `iconPacks: IconPack[]` | — | `DiagramViewer` option only: icon packs of this viewer over the shared ones (see [Icons](/guide/icons#registering-packs)); read when the viewer is created |
 

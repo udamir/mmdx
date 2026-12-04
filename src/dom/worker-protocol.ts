@@ -3,7 +3,13 @@ import type { IconSnapshot } from '../core/icons/types.js';
 import type { DiagramDocument } from '../core/meta/index.js';
 import type { DiagramModel } from '../core/model.js';
 import type { RenderResult } from '../core/render/types.js';
-import type { ThemeFile } from '../core/theme/types.js';
+import type { StyleFile, ThemeFile } from '../core/theme/types.js';
+
+/** What a worker builds its registry from: the themes and the styles (design 006). */
+export interface ThemeBundle {
+  themes: readonly ThemeFile[];
+  styles: readonly StyleFile[];
+}
 import type { Diagnostic } from '../core/types.js';
 import type { ImagePolicy, LinkPolicy } from '../core/validate.js';
 
@@ -11,8 +17,8 @@ export interface WorkerRequest {
   id: number;
   src: string;
   opts: { theme?: string; visibleLayers?: readonly string[]; hideLabels?: boolean };
-  /** The themes, when this worker has not been sent this `themesKey` yet (once per registry revision per worker). */
-  themes?: readonly ThemeFile[];
+  /** The themes and styles, when this worker has not been sent this `themesKey` yet (once per registry revision per worker). */
+  themes?: ThemeBundle;
   /** The registry's identity and revision: changes when its themes change, so the worker builds a new registry. */
   themesKey: string;
   idPrefix: string;
@@ -36,5 +42,5 @@ export interface WorkerReady {
  * client sends the job again with them.
  */
 export type WorkerResponse =
-  | { id: number; ok: true; doc: DiagramDocument; model: DiagramModel; result: RenderResult; themeId: string; tooLarge: boolean; diagnostics: Omit<Diagnostic, 'fix'>[] }
+  | { id: number; ok: true; doc: DiagramDocument; model: DiagramModel; result: RenderResult; themeId: string; styleId: string; tooLarge: boolean; diagnostics: Omit<Diagnostic, 'fix'>[] }
   | { id: number; ok: false; error: string };

@@ -111,10 +111,10 @@ describe('ER: classes, styles, aliases, loops, title (T11.4)', () => {
     expect(svg).toContain('fill="#990000"');
   });
 
-  it('a class that names a theme preset draws the table with that preset', () => {
-    const preset = Object.keys(renderProd('erDiagram\n  A\n').theme.er.entityPresets ?? {})[0]!;
+  it('a class that names a preset of the diagram draws the table with that preset', () => {
+    const preset = 'mint';
     const plain = renderProd('erDiagram\n  B:::nosuch\n');
-    const r = renderProd(`erDiagram\n  B:::${preset}\n`);
+    const r = renderProd(`erDiagram\n  B:::${preset}\n%%@ style.entity mint {"fill":"@mint"}\n`);
     expect(r.result.presetsUsed.entity).toEqual(new Map([[preset, 1]]));
     expect(plain.result.presetsUsed.entity).toEqual(new Map([['(none)', 1]]));
     // the same as the preset given in metadata

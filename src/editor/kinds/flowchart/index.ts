@@ -19,6 +19,7 @@ import type { SelectResult } from '../../../core/ops/types.js';
 import { flowEdgeAnimation, setFlowEdgeAnimation } from '../../../core/kinds/flowchart/ops-edge.js';
 import type { EditKind } from '../types.js';
 import { innermostAt, newestBetween, oneLine } from '../util.js';
+import { legacyPresetFix } from '../../lib/legacy-presets.js';
 
 // the editor draws every catalogue shape, icons and rich labels at once: this chunk registers the geometry and the
 // media kit statically
@@ -130,6 +131,7 @@ export const EDIT: EditKind<FlowchartModel, FlowGeometry> = {
     return `${out.join('\n')}\n`;
   },
   altCopy: true,
+  guides: ['node', 'group'],
   connectable: ['node', 'group'],
   connect: addFlowEdge,
   added(M, from, to) {
@@ -202,9 +204,12 @@ export const EDIT: EditKind<FlowchartModel, FlowGeometry> = {
       });
     if (!M.undefinedClasses.length) return out;
     // a class is fine when it names a classDef or a node / subgraph preset
-    const P = flowPresets(core.result.theme, core.meta);
+    const P = flowPresets(core.meta);
     for (const { cls, line } of M.undefinedClasses)
-      if (!Object.hasOwn(P.node, cls) && !Object.hasOwn(P.group, cls)) out.push({ line: line + 1, msg: t('problems.undefinedClass', { cls }) });
+      if (!Object.hasOwn(P.node, cls) && !Object.hasOwn(P.group, cls)) {
+        const fix = legacyPresetFix(core, ['node', 'group'], cls);
+        out.push({ line: line + 1, msg: t('problems.undefinedClass', { cls }), ...(fix ? { fix } : {}) });
+      }
     return out;
   },
 };

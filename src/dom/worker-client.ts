@@ -8,8 +8,8 @@ import type { CoreContext } from '../core/context.js';
 import { iconNamesOf } from '../core/icons/scan.js';
 import { renderContext, type PipelineOptions, type Rendered } from '../core/pipeline-core.js';
 import type { ThemeRegistry } from '../core/theme/registry.js';
-import type { ThemeFile } from '../core/theme/types.js';
-import type { WorkerReady, WorkerRequest, WorkerResponse } from './worker-protocol.js';
+import type { StyleFile, ThemeFile } from '../core/theme/types.js';
+import type { ThemeBundle, WorkerReady, WorkerRequest, WorkerResponse } from './worker-protocol.js';
 
 /** Diagrams with more source lines than this render in the worker. */
 export const WORKER_THRESHOLD_LINES = 300;
@@ -22,8 +22,8 @@ const START_TIMEOUT_MS = 10_000;
 interface Job {
   req: WorkerRequest;
   owner: object | null;
-  /** The themes, read when the worker needs them (sent once per registry revision per worker). */
-  themes(): readonly ThemeFile[];
+  /** The themes and styles, read when the worker needs them (sent once per registry revision per worker). */
+  themes(): ThemeBundle;
   resolve(r: WorkerResponse): void;
 }
 
@@ -168,7 +168,10 @@ function themesKeyOf(reg: ThemeRegistry): string {
  */
 export async function renderInWorker(src: string, ctx: CoreContext, opts: PipelineOptions = {}, owner: object | null = null): Promise<Rendered | { error: string } | null> {
   if (!getWorker()) return null;
-  const themes = (): ThemeFile[] => ctx.themes.list().map((t) => ctx.themes.raw(t.id)).filter((t): t is ThemeFile => !!t);
+  const themes = (): ThemeBundle => ({
+    themes: ctx.themes.list().map((t) => ctx.themes.raw(t.id)).filter((t): t is ThemeFile => !!t),
+    styles: ctx.themes.styles().map((s) => ctx.themes.rawStyle(s.id)).filter((s): s is StyleFile => !!s),
+  });
   const o: WorkerRequest['opts'] = {};
   if (opts.theme) o.theme = opts.theme;
   if (opts.visibleLayers) o.visibleLayers = opts.visibleLayers;
@@ -188,12 +191,13 @@ export async function renderInWorker(src: string, ctx: CoreContext, opts: Pipeli
     next();
   });
   if (!res.ok) return res.error === 'timeout' || res.error === 'superseded' ? { error: res.error } : null;
-  const theme = ctx.themes.get(res.themeId);
+  const theme = ctx.themes.get(res.themeId, res.styleId);
   return {
     doc: res.doc,
     model: res.model,
     theme,
     themeId: res.themeId,
+    styleId: res.styleId,
     rctx: renderContext(ctx, theme, res.doc),
     result: res.result,
     diagnostics: res.diagnostics,

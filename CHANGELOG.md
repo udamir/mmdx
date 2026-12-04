@@ -2,6 +2,59 @@
 
 All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Changed (breaking)**.
 
+## Unreleased
+
+### Added
+
+- Styles: how the items of every diagram type look is a style, separate from the theme (colours). A diagram picks its style with `%%@ canvas {"style": …}`; the built-in styles are Clean (the standard look), Sketch (hand-drawn, hatched fills) and Mermaid (stock Mermaid's classic look), and hosts add their own (`styles/*.style.json`, `registerStyles`, a `styleSource` on the viewer, editor and diff, `memoryStyleStore` and `localStorageStyleStore`). The themes Mermaid Default and Mermaid Dark show a diagram with the Mermaid style as stock Mermaid draws it.
+- Hand-drawn lines and fill styles: a style's look draws every item by hand (0–100 %, a diagram's `handDrawn` over its style's) and paints fills solid, hatched, cross-hatched, dotted, zigzagged or not at all (`fillStyle` on an item, a preset, the diagram's base style or the style). The drawing is the same on every render, in the diff and in exports; layout, hit testing and guides use the crisp shapes. A hand-drawn diagram exports Mermaid's `look: handDrawn`.
+- Editor: the page toolbar and Properties pick the diagram's style and its hand-drawn %; shape-like items get a Fill style field; the sequence page's block kind tags and the state page's coloured composites are page settings of their own.
+- Style editor: `<mmdx-style-editor>` (`@mmdx/studio/style-editor`, `StyleEditor`, React `MmdxStyleEditor`) edits how diagrams look — hand-drawn, fill style, corner radius, line weight, font and text size, connectors and arrow heads, and a few item settings per diagram type — with the style previewed in every theme beside it. Saved through a `StyleStore` (in memory by default); events `mmdx-style-save`, `-saved`, `-dirty`, `-select` and `-close`.
+- Theme editor, redesigned: a theme is four base colours (background, surface, text, lines) and six accents, from which every named colour is derived, with the role colours and every named colour under Advanced; the theme is previewed in every style beside the controls (Clean, Sketch, Mermaid and the host's, `styleSource`; `preview-style` picks the large one). The text contrast, Reset and Save are in the footer; import, export, revert, publish and delete in the ⋯ menu.
+- Studio: **Edit theme** and **Edit style** open the two editors.
+- The Problems list explains what earlier diagrams lose and offers fixes: a preset the diagram names but does not define ("Add the preset as it was", with its shape moved onto the items, or "Remove the preset name"), a Mermaid class naming such a preset, a page preset ("Write its settings into the page"), a preset that sets a shape ("Give its items the shape") and the ER attribute looks ("Write them as bold, italic and colour").
+
+- Links in label text: `<a href='…'>words</a>` in any label (drawn as a link by stock Mermaid too) and `[words](url)` in a markdown string are drawn underlined in the link colour and open in View mode, through the link policy. In the editor, while words of a label are selected, the toolbar's **Link** links them, changes their link or takes it off.
+
+### Changed (breaking)
+
+- Themes are colours only: a theme file (schema 2) holds its palette, with the role colours `page`, `canvas`, `grid`, `border` and `lifeline`, its appearance and its linked theme; any other key (sections, font, canvas) is reported and ignored. Default Light's sizes, fonts and looks are the Clean style. Colour pickers no longer offer the role colours.
+- Presets are the diagram's own (`%%@ style.<kind> <name> …`): themes and styles ship none, so the presets Default Light had (`core`, `api`, `sync`, `lane`…) and all page presets (Whiteboard, Grid paper, Technical, Slide…) are gone. Mermaid shapes and lines no longer pick presets (a cylinder `db`, a diamond `decision`, a dotted line `sync`, a thick line `strong`), and ER attributes have no built-in looks. Diagrams that name them draw those items with the standard look; the Problems list restores them.
+- A preset never sets a shape: an item's shape is its own, its code's or the style's. The preset picker lists every preset of the item type, each drawn in the item's shape; Save as preset keeps no shape and Reset style keeps it.
+- Nothing is per shape: `nodeShapes` and `participantShapes` are gone, and the theme editor's shape tabs with them.
+- Sequence messages and ER relationships take the line colour (`@line`) in the light themes, as flowchart edges do.
+- Theme editor: built-in and source themes are read only — opening one (Start from, `theme`, `select()`) starts a copy, saved under an id made from its name; a theme the store saved is edited in place. `themeId` is the id the theme is saved under, the `theme` property the theme started from. The default store starts empty, and importing a file with a built-in theme's id is refused.
+- Theme editor: the theme list, the font and page settings, the preset and item tiles, the tile zoom and the editable sample code are gone, and with them the `teSamples` and `teZoom` storage keys. The `te.*` message keys changed: update your translations.
+
+### Changed
+
+- A diagram without stored positions is arranged as stock Mermaid arranges it: flowcharts, state and ER diagrams are laid out with Mermaid's layout engine (dagre, from `dagre-d3-es`, bundled) and its spacing, with room for edge labels, and Mermaid's subgraph rules: a subgraph linked from outside is laid out with the nodes around it, one on its own runs in its `direction` or, without one, across its parent's. Node sizes stay mmdx's own. Files with stored positions keep them; diagrams with more than 500 links (which Mermaid does not draw) keep the faster layered layout. The core and viewer bundles grow by about 22 kB gzip.
+
+### Fixed
+
+- Editor: dragging a connection dot back onto its own node creates a connector to itself (`A --> A`), without first connecting to another node.
+- A connector to itself without stored sides is drawn beside its node instead of through it.
+- A curved connector next to a subgraph no longer cuts its corner when its ports move after routing.
+- Diff with Layout off: the Before and Merged pictures place a kept or changed item where the After version draws it and a removed one where the Before version drew it, also for items laid out automatically (they were laid out again, so kept items moved and removed ones landed elsewhere).
+
+## 0.5.0 — 2026-11-14
+
+Smart guides in the editor.
+
+### Added
+
+- Smart guides: moving or resizing a shape shows and snaps to aligned edges and centres, equal spacing and equal margins inside a subgraph; Alt turns them off.
+
+### Changed (breaking)
+
+- The `"layout":"legacy"` canvas option is removed: flowcharts with subgraphs always use the subgraph layout of 0.4. A file that still has it loads with the key kept and ignored; diagrams whose nodes all have stored positions look the same.
+- `CanvasMeta` no longer has `layout`.
+
+### Fixed
+
+- Compare: two versions can be picked on the timeline (the last two clicked), and A and B can be dragged to another version.
+- A drag in Chrome no longer snaps back when the browser releases the pointer just before the button goes up.
+
 ## 0.4.0 — 2026-11-14
 
 Mindmaps, state diagrams, icons and images.

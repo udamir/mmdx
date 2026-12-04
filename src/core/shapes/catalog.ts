@@ -18,7 +18,7 @@ export const PICKER_CATEGORIES: readonly ShapeCategory[] = ['basic', 'process', 
 
 registerShapes(EXTENDED);
 
-export { byShapeId, knownShape, resolveShape, shapeById, shapeDef, shapeIdOf } from './registry.js';
+export { knownShape, resolveShape, shapeById, shapeDef, shapeIdOf } from './registry.js';
 
 /** The entries of a category, in order. */
 export const shapesIn = (cat: ShapeCategory): ShapeDef[] => SHAPES.filter((s) => s.category === cat);

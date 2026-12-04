@@ -96,7 +96,7 @@ describe('layered layout', () => {
     expect(pos.size).toBe(200);
     // minlen clamped to 50 ranks (each at least rankSep apart, at most a node plus rankSep)
     const dy = pos.get('n1')!.y - pos.get('n0')!.y;
-    expect(dy).toBeGreaterThanOrEqual(50 * 70);
+    expect(dy).toBeGreaterThanOrEqual(50 * 50);
     expect(dy).toBeLessThanOrEqual(50 * 110);
     expect(MAX_VIRTUAL).toBe(20_000);
   });

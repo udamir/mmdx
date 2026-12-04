@@ -9,17 +9,6 @@ type PreviewArgs = { theme: string; kind: PreviewKind; zoom: number };
 
 const KINDS: readonly PreviewKind[] = ['node', 'group', 'edge', 'participant', 'message', 'note', 'block', 'box', 'lifeline', 'activation', 'entity', 'rel'];
 
-/** Theme presets of one item kind (the names the preset pickers list). */
-function presetsOf(t: ResolvedTheme, kind: PreviewKind): string[] {
-  const table: Partial<Record<PreviewKind, Record<string, unknown> | undefined>> = {
-    node: t.flowchart.nodePresets, group: t.flowchart.groupPresets, edge: t.flowchart.edgePresets,
-    participant: t.sequence.participantPresets, message: t.sequence.messagePresets, note: t.sequence.notePresets,
-    block: t.sequence.blockPresets, box: t.sequence.boxPresets, activation: t.sequence.activationPresets,
-    entity: t.er.entityPresets, rel: t.er.relPresets,
-  };
-  return Object.keys(table[kind] ?? {});
-}
-
 /** The page colour of the theme (palette references resolved; a transparent page shows the UI surface). */
 function pageBackground(t: ResolvedTheme): string {
   const v = t.canvas.background;
@@ -73,15 +62,6 @@ export default meta;
 
 type Story = StoryObj<PreviewArgs>;
 
-export const PresetsOfKind: Story = {
-  name: 'Presets of one kind',
-  render: (a) => {
-    const t = getShared().themes.get(a.theme);
-    const bg = pageBackground(t);
-    return grid(...[null, ...presetsOf(t, a.kind)].map((p) => tile(p ?? '(default)', (pic) => drawItemPreview(pic, a.kind, p, t, { zoom: a.zoom }), bg)));
-  },
-};
-
 export const EveryKind: Story = {
   name: 'Every item kind (default style)',
   render: (a) => {
@@ -109,4 +89,4 @@ export const ParticipantShapes: Story = {
   },
 };
 
-export const DarkTheme: Story = { name: 'Presets in a dark theme', ...PresetsOfKind, args: { theme: 'default-dark' } };
+export const DarkTheme: Story = { name: 'Every item kind in a dark theme', ...EveryKind, args: { theme: 'default-dark' } };

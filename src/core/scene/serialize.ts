@@ -92,22 +92,29 @@ export function serializeNode(n: SceneNode): string {
   }
 }
 
-/** A run's own attributes: the change mark's class token, bold, italic, underline, strike and its place (fixed names and values). */
+/** Links render blue and underlined (prototype `LINK_COLOR`): items with a link, and links in text. */
+export const LINK_COLOR = '#2b5bd7';
+
+/** A run's own attributes: the change mark's class token, bold, italic, underline (a link's too), strike, a link's colour and its place (fixed names and values). */
 export function runAttrs(r: TextRun): [string, string][] {
   const out: [string, string][] = [];
+  const underline = r.underline || !!r.href;
   if (r.mark) out.push(['class', r.mark === 'ins' ? 'dx-ins' : 'dx-del']);
   if (r.bold) out.push(['font-weight', '700']);
   if (r.italic) out.push(['font-style', 'italic']);
-  if (r.underline || r.strike) out.push(['text-decoration', r.underline && r.strike ? 'underline line-through' : r.underline ? 'underline' : 'line-through']);
+  if (underline || r.strike) out.push(['text-decoration', underline && r.strike ? 'underline line-through' : underline ? 'underline' : 'line-through']);
+  if (r.href) out.push(['fill', LINK_COLOR]);
   if (r.x !== undefined) out.push(['x', fmt(r.x)]);
   return out;
 }
 
-/** A run: plain text, or a `<tspan>` with its attributes. Icon runs draw nothing here (their image is beside the text). */
+/** A run: plain text, or a `<tspan>` with its attributes, inside an `<a>` for a link. Icon runs draw nothing here (their image is beside the text). */
 const runSpan = (r: TextRun): string => {
   if (r.icon || !r.text) return '';
   const a = runAttrs(r);
-  return a.length ? `<tspan${a.map(([k, v]) => ` ${k}="${v}"`).join('')}>${escText(r.text)}</tspan>` : escText(r.text);
+  const span = a.length ? `<tspan${a.map(([k, v]) => ` ${k}="${v}"`).join('')}>${escText(r.text)}</tspan>` : escText(r.text);
+  // the target passed the link policy when the runs were made (core/text/rich.ts); never from content
+  return r.href ? `<a href="${escAttr(r.href)}" rel="noopener noreferrer">${span}</a>` : span;
 };
 
 /** A line's content: its text, or its runs as styled `<tspan>`s. */

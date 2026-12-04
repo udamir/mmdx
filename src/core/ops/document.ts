@@ -4,8 +4,6 @@ import { starterSource } from '../starter.js';
 import type { DiagramMeta } from '../meta/types.js';
 import type { Direction, DiagramModel } from '../model.js';
 import { withOps } from '../kinds/registry.js';
-import { pagePresets } from '../render/page.js';
-import type { ResolvedTheme } from '../theme/types.js';
 import { type DiagramType } from '../types.js';
 import { cloneMeta } from './meta-util.js';
 import type { CodeResult, MetaResult } from './types.js';
@@ -37,26 +35,11 @@ export function setDirection(code: string, model: DiagramModel, dir: Direction):
 
 // ---- page settings (rows 63, 64, 86) ------------------------------------------------------------------------------
 
-/**
- * Sets a page value. The value the page would have anyway (the page preset's, else `dflt`) is not stored — but a
- * value different from the preset's is, even "free" / "curved" (otherwise the preset would win).
- */
-export function setPage(meta: DiagramMeta, theme: ResolvedTheme, type: DiagramType | null, k: string, v: unknown, dflt?: unknown): MetaResult {
+/** Sets a page value; the value that means "not set" (`dflt`) is not stored. */
+export function setPage(meta: DiagramMeta, k: string, v: unknown, dflt?: unknown): MetaResult {
   const out = cloneMeta(meta);
-  const name = out.canvas.preset;
-  const presets = type ? pagePresets(theme, type) : {};
-  const preset = typeof name === 'string' && Object.hasOwn(presets, name) ? (presets[name] as Record<string, unknown>) : undefined;
-  const base = preset?.[k] ?? dflt;
-  if (v === undefined || v === base) delete out.canvas[k];
+  if (v === undefined || v === dflt) delete out.canvas[k];
   else out.canvas[k] = v;
-  return { meta: out };
-}
-
-/** Chooses the page preset ('' / null: none). */
-export function setPagePreset(meta: DiagramMeta, id: string | null): MetaResult {
-  const out = cloneMeta(meta);
-  if (id) out.canvas.preset = id;
-  else delete out.canvas.preset;
   return { meta: out };
 }
 

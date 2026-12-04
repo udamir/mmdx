@@ -9,7 +9,7 @@ import { attr, MmdxElement, readInlineSource, warnOnce, words, type AttrSpec, ty
 import type { HistoryEventMap } from '../view/history.js';
 import { applyKernelPatch, KERNEL_OPTION_KEYS, kernelOptions } from '../view/kernel-options.js';
 import { fetchText } from '../adapters/fetch-text.js';
-import type { ThemeSource, HistoryAdapter, StorageAdapter, HostFullscreen } from '../ports.js';
+import type { StyleSource, ThemeSource, HistoryAdapter, StorageAdapter, HostFullscreen } from '../ports.js';
 import type { StaticVersion } from '../adapters/history.js';
 import { getShared } from '../platform/config.js';
 import type { CoreContext } from '../core/context.js';
@@ -54,6 +54,8 @@ export interface ViewerOptions {
   /** The `compact` preset (§7.6): smaller, icon-only chrome; automatic below a host size by default. */
   compact?: boolean | 'auto';
   themeSource?: ThemeSource;
+  /** Styles the diagrams may name besides the built-in ones (design 006). */
+  styleSource?: StyleSource;
   storage?: StorageAdapter;
   ctx?: Partial<CoreContext>;
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })`; read when it is created. */
@@ -182,6 +184,7 @@ export class DiagramViewer {
     const core = this.core;
     applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'ctrl' });
     if (changed('themeSource')) core.setThemeSource(this.o.themeSource);
+    if (changed('styleSource')) core.setStyleSource(this.o.styleSource);
     if (changed('ctx')) warnOnce('viewer: `ctx` is read when the viewer is created');
     if (changed('interactive')) {
       core.canvas.setInteraction(this.o.interactive === false ? 'static' : 'pan-zoom');
@@ -403,6 +406,12 @@ export class MmdxViewerElement extends MmdxElement<ViewerOptions, DiagramViewer>
   }
   set themeSource(v: ThemeSource | undefined) {
     this.setOpt({ themeSource: v });
+  }
+  get styleSource(): StyleSource | undefined {
+    return this.props.styleSource;
+  }
+  set styleSource(v: StyleSource | undefined) {
+    this.setOpt({ styleSource: v });
   }
   get storage(): StorageAdapter | undefined {
     return this.props.storage;

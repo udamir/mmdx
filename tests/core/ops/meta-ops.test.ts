@@ -5,10 +5,10 @@ import { parse } from '../../../src/core/parse/index.js';
 import {
   addLocalColor, alignItems, canSavePreset, copyStyle, deleteLocalPreset, deleteSeq, effectiveValue, fixIdClash, lockedItems,
   moveItem, moveItems, newDiagram, newLayer, normalizePresetName, pasteStyle, pinAutoNodes, presetUsers, remapMeta, removeLocalColor,
-  resetCurve, resetItemStyle, resetLayout, saveAsPreset, setAutonumber, setDirection, setLayer, setPage, setPagePreset, setStyle,
+  resetCurve, resetItemStyle, resetLayout, saveAsPreset, setAutonumber, setDirection, setLayer, setPage, setStyle,
   startDiagram, suggestPresetName, unlockAll, updatePreset, usedIds, type StyleEnv,
 } from '../../../src/core/ops/index.js';
-import { baseline, colorFor, expectParses, flow, geomOf, registry, seq } from './helpers.js';
+import { baseline, colorFor, expectParses, flow, geomOf, seq } from './helpers.js';
 
 const meta = (m: Partial<DiagramMeta>): DiagramMeta => ({ ...emptyMeta(), ...m });
 
@@ -103,6 +103,19 @@ describe('positions', () => {
     expect(r.nodes!['C']!.y).toBe(Math.round(geom.nodes.get('C')!.y + 10));
   });
 
+  it('the grid can be set per axis (a smart guide snaps the other axis exactly)', () => {
+    const a = geom.nodes.get('A')!;
+    const one = moveItem(model, emptyMeta(), geom, { kind: 'node', id: 'A' }, 7.4, 7.4, { snap: { x: 0, y: 5 } }).meta.nodes!['A']!;
+    expect(one.x).toBe(Math.round(a.x + 7.4));
+    expect(Number(one.y) % 5).toBe(0);
+    const many = moveItems(model, emptyMeta(), geom, [{ kind: 'node', id: 'A' }, { kind: 'node', id: 'B' }], 7.4, 7.4, { x: 5, y: 0 }).meta.nodes!['A']!;
+    expect(Number(many.x) % 5).toBe(0);
+    expect(many.y).toBe(Math.round(a.y + 7.4));
+    // a number keeps snapping both axes
+    const both = moveItem(model, emptyMeta(), geom, { kind: 'node', id: 'A' }, 7, 7, { snap: 5 }).meta.nodes!['A']!;
+    expect([Number(both.x) % 5, Number(both.y) % 5]).toEqual([0, 0]);
+  });
+
   it('alignItems aligns and distributes; locked items stay', () => {
     const refs = [{ kind: 'node' as const, id: 'A' }, { kind: 'node' as const, id: 'B' }, { kind: 'node' as const, id: 'C' }];
     const top = alignItems(model, emptyMeta(), geom, refs, 'top').meta;
@@ -134,7 +147,7 @@ describe('style', () => {
   });
 
   const model = flow(FLOW);
-  const env = (m: DiagramMeta): StyleEnv => ({ model, meta: m, theme: baseline, rawTheme: registry.merged('default-light'), color: colorFor(m) });
+  const env = (m: DiagramMeta): StyleEnv => ({ model, meta: m, theme: baseline, color: colorFor(m) });
 
   it('effectiveValue: own value, else preset / theme', () => {
     const e = env(meta({ nodes: { A: { fill: '#123456' } } }));
@@ -160,7 +173,8 @@ describe('style', () => {
   });
 
   it('presets: save, update, delete', () => {
-    const e = env(meta({ nodes: { A: { fill: '@lime', preset: 'core' } } }));
+    const core = { fill: '@sky', stack: true };
+    const e = env(meta({ nodes: { A: { fill: '@lime', preset: 'core' } }, styles: { node: { core } } }));
     expect(canSavePreset(e, { kind: 'node', id: 'A' })).toBe(true);
     expect(suggestPresetName(e, { kind: 'node', id: 'A' })).toBe('core-2');
     expect(normalizePresetName('  My Style!! ')).toBe('my-style');
@@ -169,18 +183,17 @@ describe('style', () => {
     expect(saveAsPreset(e, { kind: 'node', id: 'A' }, '_base').reason).toBe('There already is a preset "_base"');
     const s = saveAsPreset(e, { kind: 'node', id: 'A' }, 'Mine');
     expect(s.name).toBe('mine');
-    const raw = registry.merged('default-light')!.flowchart!.nodePresets!['core']!;
-    expect(s.meta.styles['node']!['mine']).toEqual({ ...raw, fill: '@lime', for: 'rect' });
+    expect(s.meta.styles['node']!['mine']).toEqual({ ...core, fill: '@lime' });
     expect(s.meta.nodes!['A']).toEqual({ preset: 'mine' });
     const e2 = env(setStyle(s.meta, [{ kind: 'node', id: 'A' }], { stroke: '#000' }).meta);
     const u = updatePreset(e2, { kind: 'node', id: 'A' });
     expect(u.meta.styles['node']!['mine']!.stroke).toBe('#000');
     expect(u.meta.nodes!['A']).toEqual({ preset: 'mine' });
-    expect(updatePreset(e, { kind: 'node', id: 'A' }).reason).toBeDefined(); // theme preset
+    expect(updatePreset(env(meta({ nodes: { A: { fill: '@lime', preset: 'gone' } } })), { kind: 'node', id: 'A' }).reason).toBeDefined(); // no such preset
     expect(presetUsers(u.meta, 'node', 'mine')).toEqual(['A']);
     const d = deleteLocalPreset(u.meta, 'node', 'mine');
     expect(d.users).toBe(1);
-    expect(d.meta.styles['node']).toBeUndefined();
+    expect(d.meta.styles['node']).toEqual({ core });
     expect(d.meta.nodes).toEqual({});
   });
 });
@@ -213,15 +226,10 @@ describe('document-level ops', () => {
     expect(startDiagram('\n\n  A --> B', 'flowchart').code).toBe('flowchart TB\nA --> B');
   });
 
-  it('page settings: values equal to the preset are not stored', () => {
-    const preset = Object.keys(baseline.flowchart.pagePresets)[0]!;
-    const m = setPagePreset(emptyMeta(), preset).meta;
-    expect(m.canvas.preset).toBe(preset);
-    const pv = (baseline.flowchart.pagePresets[preset] as Record<string, unknown>)['background'];
-    expect(setPage(m, baseline, 'flowchart', 'background', pv).meta.canvas['background']).toBeUndefined();
-    expect(setPage(m, baseline, 'flowchart', 'background', '#123456').meta.canvas['background']).toBe('#123456');
-    expect(setPage(emptyMeta(), baseline, 'flowchart', 'routing', 'curved', 'curved').meta.canvas).toEqual({});
-    expect(setPagePreset(m, null).meta.canvas).toEqual({});
+  it('page settings: the value that means "not set" is not stored', () => {
+    expect(setPage(emptyMeta(), 'background', '#123456').meta.canvas['background']).toBe('#123456');
+    expect(setPage(emptyMeta(), 'routing', 'curved', 'curved').meta.canvas).toEqual({});
+    expect(setPage(setPage(emptyMeta(), 'grid', '@grid').meta, 'grid', undefined).meta.canvas).toEqual({});
   });
 
   it('sequence metadata follows positional ids', () => {

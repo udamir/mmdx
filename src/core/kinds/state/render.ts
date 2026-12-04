@@ -21,8 +21,9 @@ import { ICON_TOKEN } from '../../icons/names.js';
 import type { FontSpec } from '../../text/measure.js';
 import type { CenterBox, Point, Rect } from '../../types.js';
 import { onOutline } from '../../shapes/outline.js';
-import { byShapeId, shapeDef } from '../../shapes/registry.js';
+import { shapeDef } from '../../shapes/registry.js';
 import { baseStyle, countBy, Defs, edgePath, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, metaPoints, pickStyle, presetOf, stackedShapeNodes, textBlock, urlRef, withLink, boxGrid } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
 import { type RenderEnv, type SubResult } from '../../render/types.js';
 import { DECO_GAP, decorate, decoratedSize, decoration, lazyKit, type Decoration } from '../../render/decorate.js';
 import { assetBox, captionY, mediaAssetNodes, mediaLayout, mediaPort, type MediaBox } from '../../render/media-node.js';
@@ -90,7 +91,7 @@ interface NoteItem extends CenterBox {
 export function renderState(model: StateModel, env: RenderEnv): SubResult {
   const { ctx, theme: T, meta, opts } = env;
   const S = T.state;
-  const P = statePresets(T, meta);
+  const P = statePresets(meta);
   const family = T.font;
   const defs = new Defs(ctx.idPrefix);
   const routingDefault = meta.canvas.routing || 'curved';
@@ -99,11 +100,11 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
   // rich labels, icons and images draw through the media kit (a lazy chunk), asked for only when a label needs it
   const kit = lazyKit();
   const needsRuns = (label: string): boolean =>
-    /[*_]/.test(label) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+    /[*_]/.test(label) || hasLinkMarkup(label, true) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
   /** A text's lines: plain, or runs (markdown, icon tokens) when it needs them; wrapped at `maxW`. */
   const labelOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | null, maxW: number): Label => {
     const k = needsRuns(text) ? kit() : null;
-    const runs = k ? k.labelRuns(text, { markdown: true, icons: k.iconResolver(ctx, color, fnt.size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size }) : null;
+    const runs = k ? k.labelRuns(text, { markdown: true, icons: k.iconResolver(ctx, color, fnt.size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
     if (k && runs) {
       const r = k.wrapRuns(runs, maxW, fnt, ctx.measure);
       const out: Label = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure), h: 0 };
@@ -161,7 +162,6 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
   }
 
   // ---- states: styles and sizes
-  const shapeStyles = byShapeId(S.nodeShapes);
   const defaultClass = model.classDefs['default'];
   const nodes = new Map<string, NodeItem>();
   for (const n of model.nodes.values()) {
@@ -202,7 +202,7 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
     const src = metaMediaSource(nm);
     if (src) {
       const kind = src.img != null ? 'image' : 'icon';
-      const st = mergeStyle(ctx, S.node, shapeStyles?.[kind], baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
+      const st = mergeStyle(ctx, S.node, baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
       st.shape = kind;
       const fs = st.fontSize ?? 14;
       const fnt = font(fs, st.fontWeight, st.fontFamily || family);
@@ -212,9 +212,9 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
       nodes.set(n.id, { n, m: nm, st, preset, shape: kind, title: caption, rows: null, deco: null, media: box, w, h, ...xy });
       continue;
     }
-    const def = shapeDef(str(nm.shape) || pst?.shape || S.node.shape || 'rect');
+    const def = shapeDef(str(nm.shape) || S.node.shape || 'rect');
     const shape = def.id;
-    const st = mergeStyle(ctx, S.node, shapeStyles?.[shape], baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
+    const st = mergeStyle(ctx, S.node, baseStyle(meta, 'node'), pst, defaultClass, ...classStyles(n.classes, P.node), n.style, pickStyle(nm));
     st.shape = shape;
     const fs = st.fontSize ?? 14, padX = st.padX ?? 12, padY = st.padY ?? 8;
     const maxW = Math.max(40, (metaNum(nm.w) ?? st.maxW ?? WRAP) - 2 * padX);
@@ -246,8 +246,16 @@ export function renderState(model: StateModel, env: RenderEnv): SubResult {
     notes.set(note.id, { note, m: nm, st, preset, label, w: Math.max(st.minW ?? 0, label.w + 2 * padX + 8), h: Math.max(st.minH ?? 0, label.h + 2 * padY), x: NaN, y: NaN });
   }
 
-  // ---- layout
-  const CR = stateLayout(model, ctx, groups, nodes, notes, ownDir, hiddenNodes);
+  // ---- layout (the transitions' labels take their room, as in Mermaid's)
+  const labelSizes = new Map<string, { w: number; h: number }>();
+  if (!opts.hideLabels)
+    for (const e of model.edges) {
+      if (!e.label) continue;
+      const st = mergeStyle(ctx, S.transition, baseStyle(meta, 'edge'), presetOf(P.edge, stateEdgePreset(e, meta)), pickStyle(m('edges', e.id)));
+      const L = labelOf(e.label, font(st.labelSize ?? 12, 400, st.fontFamily || family), undefined, e.src, WRAP);
+      labelSizes.set(e.id, { w: L.w, h: L.h });
+    }
+  const CR = stateLayout(model, ctx, groups, nodes, notes, ownDir, hiddenNodes, labelSizes);
   placeAuto(CR, nodes);
   for (const it of notes.values()) {
     const p = CR.nodes.get(noteKey(it.note.id));
@@ -363,14 +371,16 @@ interface EdgeItem {
 }
 
 /** The compound layout's input: states and notes as nodes, composites as containers, transitions as edges. */
-function stateLayout(model: StateModel, ctx: RenderEnv['ctx'], groups: ReadonlyMap<string, GroupItem>, nodes: ReadonlyMap<string, NodeItem>, notes: ReadonlyMap<string, NoteItem>, ownDir: ReadonlyMap<string, Direction | undefined>, hiddenNodes: ReadonlySet<string>): CompoundResult {
+function stateLayout(model: StateModel, ctx: RenderEnv['ctx'], groups: ReadonlyMap<string, GroupItem>, nodes: ReadonlyMap<string, NodeItem>, notes: ReadonlyMap<string, NoteItem>, ownDir: ReadonlyMap<string, Direction | undefined>, hiddenNodes: ReadonlySet<string>, labelSizes: ReadonlyMap<string, { w: number; h: number }>): CompoundResult {
   const containers: CompoundContainer[] = [];
   for (const G of groups.values()) {
     const { g, st, title, m: gm } = G;
     const pad = st.pad ?? 14, padTop = st.padTop ?? pad;
     const c: CompoundContainer = { id: g.id, parent: g.parent && groups.has(g.parent) ? g.parent : null, region: g.region, order: g.line, pad, regions: g.regions };
     const d = ownDir.get(g.id);
+    // a composite reached from outside joins its parent's layout (Mermaid's cluster)
     if (d) c.dir = d;
+    else c.cluster = true;
     c.title = { w: title?.w ?? 0, h: title ? padTop : pad };
     containers.push(placedContainer(c, gm));
   }
@@ -387,8 +397,14 @@ function stateLayout(model: StateModel, ctx: RenderEnv['ctx'], groups: ReadonlyM
     if (!t) continue;
     cn.push({ id: noteKey(it.note.id), w: it.w, h: it.h, parent: t.parent && groups.has(t.parent) ? t.parent : null, region: t.region, order: it.note.line, beside: { of: it.note.target, side: it.note.side } });
   }
-  const ce: CompoundEdge[] = model.edges.map((e) => ({ id: e.id, from: e.from, to: e.to }));
-  return layoutCompound({ nodes: cn, containers, edges: ce }, { dir: model.direction, rankSep: 56, nodeSep: 40, padding: 14, margin: 60, placedGap: 60, besideGap: 24, cache: ctx.layoutCache });
+  const ce: CompoundEdge[] = model.edges.map((e) => {
+    const x: CompoundEdge = { id: e.id, from: e.from, to: e.to };
+    const label = labelSizes.get(e.id);
+    if (label) x.label = label;
+    return x;
+  });
+  // Mermaid's state spacing (`nodeSpacing`, `rankSpacing`; 25 more between ranks in each composite laid out on its own)
+  return layoutCompound({ nodes: cn, containers, edges: ce }, { dir: model.direction, rankSep: 50, nodeSep: 50, nestedRankSep: 25, padding: 14, margin: 60, placedGap: 60, besideGap: 24, cache: ctx.layoutCache });
 }
 
 /** What routing around composites reads, and how it places the ports again (5.8, R1). */

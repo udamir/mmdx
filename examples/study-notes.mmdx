@@ -30,4 +30,5 @@ mindmap
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
 %%@ canvas {"v":1,"mindLayout":"right"}
+%%@ style.node idea {"fill":"@cream","stroke":"@bronze"}
 %%@ node exam {"collapsed":true}

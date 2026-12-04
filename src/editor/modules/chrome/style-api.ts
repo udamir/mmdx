@@ -208,6 +208,10 @@ export function styleToolbarApi({ core, t, live, primary, multi }: BarContext, p
     textFormat: (f) => textTarget()?.format(f),
     textPartial: () => !!core.textEdit?.partial(),
     textEditing: () => !!core.inlineEditing,
+    // links on the selected words where the text is rich (its kind writes markdown strings)
+    textLinkAt: () => (core.inlineEditing && core.textEdit?.rich ? core.textEdit.linkAt() ?? '' : null),
+    textLink: (href) => core.textEdit?.link(href),
+    textHold: (on) => core.textEdit?.hold(on),
     order: () => {
       const o = order.info();
       return o && o.states.length > 1 ? { index: o.shown ?? o.index, count: o.states.length, labels: o.labels.map((l) => t(`order.${l}`)) } : null;
