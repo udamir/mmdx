@@ -76,6 +76,7 @@ export interface MmdxReactComponents {
   MmdxViewer: unknown;
   MmdxEditor: unknown;
   MmdxThemeEditor: unknown;
+  MmdxStyleEditor: unknown;
   MmdxStudio: unknown;
   MmdxDiff: unknown;
 }
@@ -85,6 +86,7 @@ export function createReactWrappers(React: ReactLike): MmdxReactComponents {
     MmdxViewer: wrap(React, 'mmdx-viewer'),
     MmdxEditor: wrap(React, 'mmdx-editor'),
     MmdxThemeEditor: wrap(React, 'mmdx-theme-editor'),
+    MmdxStyleEditor: wrap(React, 'mmdx-style-editor'),
     MmdxStudio: wrap(React, 'mmdx-studio'),
     MmdxDiff: wrap(React, 'mmdx-diff'),
   };

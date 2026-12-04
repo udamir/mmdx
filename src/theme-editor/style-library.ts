@@ -1,78 +1,62 @@
-// The style library of the theme editor's Style part (design 006, no DOM): the built-in styles (read only) and the
-// host's style store, and what is done with them — open (asking about unsaved changes), duplicate, save (validated,
-// conflict-checked), revert, import and export. A saved style is registered in the editor's registry and in the
-// components' shared one, so open diagrams that name it redraw. Without a store, styles can be looked at, not edited.
+// The style library of the style editor (design 006, no DOM): the built-in styles, the host's source and the store,
+// and what is done with them — load, save (validated, conflict-checked), import, export and delete. Built-in and
+// source styles are read only: the editor starts a copy of them. A saved style is registered in the editor's registry
+// and in the components' shared one, so open diagrams that name it redraw. The registry also holds the themes the
+// preview shows the style in.
 import type { StyleStore } from '../ports.js';
+import type { CoreContext } from '../core/context.js';
+import { BUILTIN_THEMES } from '../core/theme/builtin.js';
+import { ThemeRegistry } from '../core/theme/registry.js';
 import { BASE_STYLE_ID, BUILTIN_STYLES, validateStyle } from '../core/theme/style.js';
-import type { ThemeRegistry } from '../core/theme/registry.js';
-import { STYLE_SCHEMA_VERSION, type StyleFile } from '../core/theme/types.js';
-import { signal, type ReadSignal } from '../reactive/signal.js';
-import type { Draft } from './draft.js';
-import type { LibraryPorts } from './library.js';
-import { clone, slug, type Obj } from './util.js';
+import { STYLE_SCHEMA_VERSION, type StyleFile, type ThemeFile } from '../core/theme/types.js';
+import type { Translate } from '../ui/blocks/block.js';
+import type { Dialogs } from '../ui/kit/dialog.js';
+import { signal } from '../reactive/signal.js';
+import type { Entry, StyleEditorEventMap, StyleEditorOptions } from './types.js';
+import { clone, message, slug } from './util.js';
 
-/** A style of the library: the file, whether it is built in, and its store version. */
-export interface StyleEntry {
-  file: StyleFile;
-  builtin: boolean;
-  version?: string;
+export type StyleEntry = Entry<StyleFile>;
+
+export interface StyleLibraryPorts {
+  dialogs: Pick<Dialogs, 'choose' | 'confirm'>;
+  toast(text: string, error?: boolean): void;
+  showErrors(title: string, lines: readonly string[]): Promise<void>;
+  download(name: string, text: string): void;
+  emit<K extends keyof StyleEditorEventMap & string>(type: K, detail: StyleEditorEventMap[K]['detail'], cancelable?: boolean): boolean;
+  options(): Readonly<StyleEditorOptions>;
+  /** The themes the preview shows besides the built-in ones. */
+  themes(): readonly ThemeFile[];
+  ctx: CoreContext;
+  t: Translate;
 }
 
-const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const BUILTIN = new Set(BUILTIN_STYLES.map((s) => s.id));
+const builtins = (): Map<string, StyleEntry> => new Map(BUILTIN_STYLES.map((s) => [s.id, { file: s, inStore: false, inSource: false, readOnly: true }]));
 
 export class StyleLibrary {
-  /** The styles: the built-in ones first, then the store's. */
-  readonly files = signal<ReadonlyMap<string, StyleEntry>>(new Map(BUILTIN_STYLES.map((s) => [s.id, { file: s, builtin: true }])));
+  /** The styles: the built-in ones first, then the source's and the store's. */
+  readonly files = signal<ReadonlyMap<string, StyleEntry>>(builtins());
+  /** Every style and the preview's themes. */
+  readonly reg = signal(new ThemeRegistry(BUILTIN_THEMES));
+  loaded = false;
   private destroyed = false;
+  private loadSeq = 0;
   private unsub: (() => void) | undefined;
 
-  constructor(public store: StyleStore | undefined, private readonly draft: Draft, private readonly reg: ReadSignal<ThemeRegistry>, private readonly ports: Omit<LibraryPorts, 'emit'>) {}
+  constructor(public store: StyleStore, private readonly ports: StyleLibraryPorts) {}
 
-  /** The open style can be changed: a store saves it and it is not built in. */
   canEdit(): boolean {
-    return !!this.store && this.ports.options().canEdit !== false && !BUILTIN.has(this.draft.id.peek());
+    return this.ports.options().canEdit !== false;
   }
 
-  /** A style can be added (duplicated, imported): there is a store. */
-  canAdd(): boolean {
-    return !!this.store && this.ports.options().canEdit !== false;
-  }
-
-  /** Loads the store's styles and opens `want`, the open style or the base style. */
-  async load(want?: string): Promise<void> {
+  async load(): Promise<void> {
+    const seq = ++this.loadSeq;
     this.unsub?.();
-    this.unsub = this.store?.subscribe?.(() => void this.refresh());
-    await this.refresh();
-    if (this.destroyed) return;
-    const files = this.files.peek();
-    const open = this.draft.current() ? this.draft.id.peek() : undefined;
-    await this.select(want && files.has(want) ? want : open && files.has(open) ? open : BASE_STYLE_ID, true);
-  }
-
-  private async refresh(): Promise<void> {
-    const out = new Map<string, StyleEntry>(BUILTIN_STYLES.map((s) => [s.id, { file: s, builtin: true }]));
-    const store = this.store;
-    if (store) {
-      const infos = await store.list().catch(() => []);
-      await Promise.all(infos.map(async (i) => {
-        const f = await store.get(i.id).catch(() => null);
-        if (!f || BUILTIN.has(f.id)) return;
-        const e: StyleEntry = { file: f, builtin: false };
-        const v = (i as { version?: string }).version;
-        if (v !== undefined) e.version = v;
-        out.set(f.id, e);
-      }));
-    }
-    if (this.destroyed) return;
-    for (const e of out.values()) if (!e.builtin) this.register(e.file);
-    this.files.set(out);
-  }
-
-  /** In the editor's registry (previews) and the shared one (every component). */
-  private register(file: StyleFile): void {
-    this.reg.peek().registerStyle(file);
-    this.ports.ctx.themes.registerStyle(file);
+    this.unsub = this.store.subscribe?.(() => void this.refresh());
+    const files = await this.fetch();
+    if (seq !== this.loadSeq || this.destroyed) return;
+    this.setFiles(files);
+    this.loaded = true;
   }
 
   destroy(): void {
@@ -80,66 +64,80 @@ export class StyleLibrary {
     this.unsub?.();
   }
 
-  /** Opens a style (asking about unsaved changes unless `force`). Resolves false when the user stays. */
-  async select(id: string, force: boolean): Promise<boolean> {
-    const d = this.draft;
-    if (!force && d.current() && id === d.id.peek()) return true;
-    if (!force && d.current() && !(await this.confirmLeave())) return false;
-    if (this.destroyed) return false;
-    const e = this.files.peek().get(id) ?? this.files.peek().get(BASE_STYLE_ID)!;
-    d.open(e.file.id, e.file as unknown as Obj);
-    return true;
+  /** The registry again with the current themes (a theme source loaded). */
+  rethemed(): void {
+    this.setFiles(this.files.peek());
   }
 
-  /** Leaving a style with unsaved changes: save, discard or stay. */
-  async confirmLeave(): Promise<boolean> {
-    const d = this.draft, t = this.ports.t;
-    d.endGroup();
-    if (!d.current() || !d.dirty.peek()) return true;
-    const r = await this.ports.dialogs.choose<'save' | 'discard' | 'cancel'>({
-      title: t('te.unsavedTitle'),
-      message: t('te.saveChanges', { name: d.name() }),
-      cancel: 'cancel',
-      buttons: [{ label: t('te.cancel'), value: 'cancel' }, { label: t('te.dontSave'), value: 'discard', danger: true }, ...(this.canEdit() ? [{ label: t('te.save'), value: 'save' as const, primary: true }] : [])],
-    });
-    if (r === 'cancel' || this.destroyed) return false;
-    if (r === 'save') return this.save();
-    d.discard();
-    return true;
-  }
-
-  private checkValid(file: unknown): StyleFile | null {
-    const { style, diagnostics } = validateStyle(file);
-    const bad = diagnostics.filter((x) => x.severity !== 'info');
-    this.draft.errors.set(new Map(bad.map((x) => [String(x.params?.['key'] ?? x.code), x.message])));
-    if (!style || bad.length) {
-      this.ports.toast(this.ports.t('te.saveErrorsTitle'), true);
-      return null;
+  private async fetch(): Promise<Map<string, StyleEntry>> {
+    const out = builtins();
+    const src = this.ports.options().source;
+    if (src) {
+      const infos = await src.list().catch(() => []);
+      await Promise.all(infos.map(async (i) => {
+        const f = await src.get(i.id).catch(() => null);
+        if (f && !BUILTIN.has(f.id)) out.set(f.id, { file: f, inStore: false, inSource: true, readOnly: true, sourceFile: f });
+      }));
     }
-    return style;
+    const store = this.store;
+    const infos = await store.list().catch(() => []);
+    await Promise.all(infos.map(async (i) => {
+      const f = await store.get(i.id).catch(() => null);
+      if (!f || BUILTIN.has(f.id)) return;
+      const prev = out.get(f.id);
+      const e: StyleEntry = { file: f, inStore: true, inSource: !!prev, readOnly: false };
+      const v = (i as { version?: string }).version;
+      if (v !== undefined) e.version = v;
+      if (prev?.sourceFile) e.sourceFile = prev.sourceFile;
+      out.set(f.id, e);
+    }));
+    return out;
   }
 
-  /** Validates and saves the draft through the store. Resolves false when nothing was saved. */
-  async save(): Promise<boolean> {
-    const d = this.draft;
-    d.endGroup();
-    if (!d.current() || !this.canEdit()) return false;
-    if (!d.dirty.peek()) return true;
-    const file = this.checkValid({ ...d.snapshot()!, schemaVersion: STYLE_SCHEMA_VERSION });
-    if (!file) return false;
-    const ok = await this.persist(file);
-    if (ok && !this.destroyed && d.id.peek() === file.id) d.markSaved(file as unknown as Obj);
-    return ok;
+  private setFiles(files: ReadonlyMap<string, StyleEntry>): void {
+    this.files.set(files);
+    this.reg.set(new ThemeRegistry([...BUILTIN_THEMES, ...this.ports.themes()], [...BUILTIN_STYLES, ...[...files.values()].filter((e) => !BUILTIN.has(e.file.id)).map((e) => e.file)]));
+  }
+
+  private async refresh(): Promise<void> {
+    const files = await this.fetch();
+    if (!this.destroyed) this.setFiles(files);
+  }
+
+  isReadOnly(id: string): boolean {
+    const e = this.files.peek().get(id);
+    return !e || BUILTIN.has(id) || e.inSource;
+  }
+
+  uniqueId(name: string): string {
+    let id = slug(name), n = 2;
+    while (this.files.peek().has(id)) id = `${slug(name)}-${n++}`;
+    return id;
+  }
+
+  /** Validates `file` and writes it through the store. Resolves false when nothing was saved. */
+  async save(file: StyleFile): Promise<boolean> {
+    if (!this.canEdit()) return false;
+    const { style, diagnostics } = validateStyle({ ...clone(file), schemaVersion: STYLE_SCHEMA_VERSION });
+    const bad = diagnostics.filter((x) => x.severity !== 'info');
+    if (!style || bad.length) {
+      await this.ports.showErrors(this.ports.t('te.saveStyleErrorsTitle'), bad.map((x) => x.message));
+      return false;
+    }
+    return this.persist(style);
   }
 
   private async persist(file: StyleFile, force = false): Promise<boolean> {
-    const { t, toast } = this.ports;
-    const store = this.store;
-    if (!store) return false;
+    const { t, toast, emit } = this.ports;
+    const saved = clone(file);
+    if (!emit('mmdx-style-save', { style: saved }, true)) {
+      toast(t('te.saveCancelled'));
+      return false;
+    }
     const entry = this.files.peek().get(file.id);
     let res;
     try {
-      res = await store.save(clone(file), !force && entry?.version !== undefined ? { version: entry.version } : {});
+      res = await this.store.save(saved, !force && entry?.inStore && entry.version !== undefined ? { version: entry.version } : {});
     } catch (e) {
       toast(t('te.saveFailed', { msg: message(e) }), true);
       return false;
@@ -147,74 +145,62 @@ export class StyleLibrary {
     if (this.destroyed) return false;
     if ('conflict' in res) {
       const r = await this.ports.dialogs.choose<'overwrite' | 'cancel'>({
-        title: t('te.conflictTitle'),
+        title: t('te.conflictStyleTitle'),
         message: t('te.conflictMsg', { name: file.name ?? file.id }),
         cancel: 'cancel',
         buttons: [{ label: t('te.cancel'), value: 'cancel' }, { label: t('te.overwrite'), value: 'overwrite', danger: true }],
       });
       return r === 'overwrite' && !this.destroyed ? this.persist(file, true) : false;
     }
-    this.files.set(new Map(this.files.peek()).set(file.id, { file: clone(file), builtin: false, version: res.version }));
-    this.register(file);
+    this.setFiles(new Map(this.files.peek()).set(file.id, { ...(entry ?? { inSource: false }), file: saved, inStore: true, readOnly: false, version: res.version }));
+    // diagrams that name the style redraw through the shared registry
+    this.ports.ctx.themes.registerStyle(saved);
+    emit('mmdx-style-saved', { style: saved, version: res.version });
     toast(t('te.saved', { name: file.name ?? file.id }));
     return true;
   }
 
-  private uniqueId(name: string): string {
-    let id = slug(name), n = 2;
-    while (this.files.peek().has(id)) id = `${slug(name)}-${n++}`;
-    return id;
-  }
-
-  /** A new style extending the open one (Duplicate): asks for a name, saves it, opens it. */
-  async create(): Promise<void> {
+  async remove(id: string, name: string): Promise<boolean> {
     const { t, dialogs } = this.ports;
-    if (!this.canAdd() || !(await this.confirmLeave())) return;
-    const from = this.files.peek().get(this.draft.id.peek())?.file;
-    const name = await dialogs.prompt(t('te.nameTitle'), { label: t('te.nameTitle'), value: t('te.copyName', { name: from?.name ?? from?.id ?? 'Clean' }), ok: t('te.save') });
-    if (!name || this.destroyed) return;
-    const id = this.uniqueId(name);
-    // a built-in style is extended (it keeps its updates); a style of the store is copied
-    const raw: Obj = from && !BUILTIN.has(from.id) ? { ...(clone(from) as unknown as Obj), id, name } : { id, name, extends: from?.id ?? BASE_STYLE_ID };
-    raw['schemaVersion'] = STYLE_SCHEMA_VERSION;
-    const file = this.checkValid(raw);
-    if (file && (await this.persist(file, true))) await this.select(id, true);
+    if (!(await dialogs.confirm(t('te.deleteQ', { name }), t('te.deleteStyleMsg'), { ok: t('te.delete'), cancel: t('te.cancel'), danger: true })) || this.destroyed) return false;
+    try {
+      await this.store.delete?.(id);
+    } catch (e) {
+      this.ports.toast(t('te.deleteFailed', { msg: message(e) }), true);
+      return false;
+    }
+    this.ports.ctx.themes.unregisterStyle(id);
+    await this.refresh();
+    return !this.destroyed;
   }
 
-  /** Back to the saved copy. */
-  async revert(): Promise<void> {
-    const t = this.ports.t;
-    if (await this.ports.dialogs.confirm(t('te.discard'), t('te.discardQ', { name: this.draft.name() }), { ok: t('te.discard'), cancel: t('te.cancel'), danger: true }))
-      if (!this.destroyed) this.draft.discard();
-  }
-
-  /** Imports a style file's text: validated first; an invalid file is reported and nothing is saved. */
-  async importText(text: string): Promise<boolean> {
+  /** A style file's text, validated: the file, or null after showing why not. */
+  async parseImport(text: string): Promise<StyleFile | null> {
     const t = this.ports.t;
     let json: unknown;
     try {
       json = JSON.parse(text);
     } catch (e) {
       await this.ports.showErrors(t('te.invalidStyle'), [t('te.invalidJson', { msg: message(e) })]);
-      return false;
+      return null;
     }
     const { style, diagnostics } = validateStyle(json);
     const bad = diagnostics.filter((x) => x.severity !== 'info');
     if (!style || bad.length || BUILTIN.has(style.id)) {
       await this.ports.showErrors(t('te.invalidStyle'), style && BUILTIN.has(style.id) ? [t('te.styleBuiltinId', { id: style.id })] : bad.map((x) => x.message));
-      return false;
+      return null;
     }
     if (!style.extends) style.extends = BASE_STYLE_ID;
     style.schemaVersion = STYLE_SCHEMA_VERSION;
-    if (!this.canAdd() || !(await this.confirmLeave()) || !(await this.persist(style, true))) return false;
-    await this.select(style.id, true);
-    return true;
+    return style;
   }
 
-  /** Downloads the open style as a .style.json file (the draft, unsaved changes included). */
-  exportStyle(): void {
-    const d = this.draft;
-    const out = { ...clone(d.current() ?? {}), schemaVersion: STYLE_SCHEMA_VERSION };
-    this.ports.download(`${d.id.peek()}.style.json`, JSON.stringify(out, null, 2) + '\n');
+  importFile(file: StyleFile): Promise<boolean> {
+    return this.canEdit() ? this.persist(file, true) : Promise.resolve(false);
+  }
+
+  exportFile(file: StyleFile): void {
+    const out = { ...clone(file), schemaVersion: STYLE_SCHEMA_VERSION };
+    this.ports.download(`${file.id}.style.json`, JSON.stringify(out, null, 2) + '\n');
   }
 }

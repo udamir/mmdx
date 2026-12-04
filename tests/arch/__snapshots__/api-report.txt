@@ -344,7 +344,7 @@ rehypeMmdx: (opts?: MmdxMarkdownOptions) => (tree: HastNode) => void | Promise<v
 scriptSafe: (s: string) => string
 ## react
 createReactWrappers: (React: ReactLike) => MmdxReactComponents
-MmdxReactComponents (type): { MmdxViewer, MmdxEditor, MmdxThemeEditor, MmdxStudio, MmdxDiff }
+MmdxReactComponents (type): { MmdxViewer, MmdxEditor, MmdxThemeEditor, MmdxStyleEditor, MmdxStudio, MmdxDiff }
 ## studio
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
 configure: (c: Config) => void
@@ -358,6 +358,33 @@ registerBuiltinThemes: () => Promise<void>
 registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 StudioOptions (type): { examples?, themes?, persist?, initial?, storage?, images?, wheel? }
+## style-editor
+BUILTIN_STYLES: readonly StyleFile[]
+Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
+configure: (c: Config) => void
+defineStyleEditor: (name?: string) => void
+fetchThemeSource: (manifestUrl: string, init?: RequestInit) => ThemeSource
+localStorageAdapter: (namespace?: string) => StorageAdapter
+localStorageStyleStore: (storage: StorageAdapter, key?: string) => StyleStore
+memoryStorage: (initial?: Record<string, unknown>) => StorageAdapter
+memoryStyleStore: (initial?: readonly StyleFile[]) => StyleStore
+MmdxStyleEditorElement: typeof MmdxStyleEditorElement
+preloadedStorage: (read: () => Promise<Record<string, unknown>>, write: (key: string, value: unknown) => Promise<void>, opts?: PreloadedStorageOptions) => Promise<StorageAdapter>
+PreloadedStorageOptions (type): { onError? }
+registerBuiltinThemes: () => Promise<void>
+registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
+registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
+StorageAdapter (type): { get, set, remove }
+StyleEditor: typeof StyleEditor
+StyleEditorEventMap (type): { mmdx-style-save, mmdx-style-saved, mmdx-style-dirty, mmdx-style-select, mmdx-style-close }
+StyleEditorOptions (type): { store?, source?, style?, themeSource?, previewTheme?, canEdit?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
+StyleFile (type): { id, name?, extends?, schemaVersion?, description?, look?, canvas?, flowchart?, sequence?, er?, mindmap?, state? }
+StyleInfo (type): { id, name, extends }
+StyleSaveResult (type): = { version: string } | { conflict: StyleFile }
+StyleSource (type): { list, get, subscribe? }
+StyleStore (type): { save, delete?, list, get, subscribe? }
+ThemeSamples (type): = Partial<Record<DiagramType, string>>
+ThemeSource (type): { list, get, subscribe? }
 ## theme-editor
 BUILTIN_THEMES: readonly ThemeFile[]
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
@@ -383,7 +410,7 @@ StyleSource (type): { list, get, subscribe? }
 StyleStore (type): { save, delete?, list, get, subscribe? }
 ThemeEditor: typeof ThemeEditor
 ThemeEditorEventMap (type): { mmdx-theme-save, mmdx-theme-saved, mmdx-theme-dirty, mmdx-theme-select, mmdx-theme-close }
-ThemeEditorOptions (type): { store?, source?, theme?, styleStore?, style?, canEdit?, canPublish?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
+ThemeEditorOptions (type): { store?, source?, theme?, styleSource?, previewStyle?, canPublish?, canEdit?, canDelete?, samples?, presentation?, storage?, ui?, ctx? }
 ThemeFile (type): { id, name?, extends?, appearance?, counterpart?, schemaVersion?, palette?, description?, source? }
 ThemeInfo (type): { id, name, appearance, extends, version? }
 ThemeSamples (type): = Partial<Record<DiagramType, string>>

@@ -365,6 +365,34 @@ registerBuiltinThemes
 registerStyles
 registerThemes
 
+## style-editor
+BUILTIN_STYLES
+Config (type)
+MmdxStyleEditorElement
+PreloadedStorageOptions (type)
+StorageAdapter (type)
+StyleEditor
+StyleEditorEventMap (type)
+StyleEditorOptions (type)
+StyleFile (type)
+StyleInfo (type)
+StyleSaveResult (type)
+StyleSource (type)
+StyleStore (type)
+ThemeSamples (type)
+ThemeSource (type)
+configure
+defineStyleEditor
+fetchThemeSource
+localStorageAdapter
+localStorageStyleStore
+memoryStorage
+memoryStyleStore
+preloadedStorage
+registerBuiltinThemes
+registerStyles
+registerThemes
+
 ## theme-editor
 BUILTIN_THEMES
 Config (type)

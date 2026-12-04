@@ -24,6 +24,7 @@ export default defineConfig({
         viewer: 'src/viewer.ts',
         editor: 'src/editor.ts',
         'theme-editor': 'src/theme-editor.ts',
+        'style-editor': 'src/style-editor.ts',
         studio: 'src/studio.ts',
         diff: 'src/diff.ts',
         adapters: 'src/adapters.ts',

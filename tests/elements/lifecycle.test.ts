@@ -11,6 +11,7 @@ import type { ThemeFile } from '../../src/core/theme/types.js';
 import { defineEditor, type MmdxEditorElement } from '../../src/elements/editor.js';
 import { defineDiff, type MmdxDiffElement } from '../../src/elements/diff.js';
 import { defineStudio, type MmdxStudioElement } from '../../src/elements/studio.js';
+import { defineStyleEditor } from '../../src/elements/style-editor.js';
 import { defineThemeEditor, type MmdxThemeEditorElement } from '../../src/elements/theme-editor.js';
 import { defineViewer, type MmdxViewerElement } from '../../src/elements/viewer.js';
 import { loadKind } from '../../src/platform/kinds.js';
@@ -22,6 +23,7 @@ beforeAll(async () => {
   defineEditor();
   defineDiff();
   defineThemeEditor();
+  defineStyleEditor();
   defineStudio();
 });
 
@@ -125,7 +127,7 @@ describe('moving an element keeps its component', () => {
 
 describe('a real disconnect', () => {
   it('instance is null while the element is not connected, for every element', async () => {
-    const els = [viewer(), editor(), document.createElement('mmdx-diff'), document.createElement('mmdx-theme-editor')];
+    const els = [viewer(), editor(), document.createElement('mmdx-diff'), document.createElement('mmdx-theme-editor'), document.createElement('mmdx-style-editor')];
     for (const el of els) expect(el.instance).toBeNull();
     const parent = box();
     parent.append(...els);
@@ -312,10 +314,10 @@ describe('attributes', () => {
     await el.ready;
     const te = el.instance!;
     const set = vi.spyOn(te, 'set');
-    const main = el.shadowRoot!.querySelector('.te-main')!.firstElementChild;
+    const main = el.shadowRoot!.querySelector('.ed-controls')!.firstElementChild;
     el.setAttribute('ui', 'dark');
     expect(set).toHaveBeenLastCalledWith({ ui: 'dark' });
-    expect(el.shadowRoot!.querySelector('.te-main')!.firstElementChild).toBe(main);
+    expect(el.shadowRoot!.querySelector('.ed-controls')!.firstElementChild).toBe(main);
     el.removeAttribute('ui');
     expect(set).toHaveBeenLastCalledWith({ ui: undefined });
     el.setAttribute('can-edit', 'false');

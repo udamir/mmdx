@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { MmdxDiffElement } from '../../src/elements/diff.js';
 import { MmdxEditorElement } from '../../src/elements/editor.js';
 import { MmdxStudioElement } from '../../src/elements/studio.js';
+import { MmdxStyleEditorElement } from '../../src/elements/style-editor.js';
 import { MmdxThemeEditorElement } from '../../src/elements/theme-editor.js';
 import { MmdxViewerElement } from '../../src/elements/viewer.js';
 
 describe('element schema', () => {
   it('every element observes the attributes of its schema', () => {
-    for (const el of [MmdxViewerElement, MmdxEditorElement, MmdxDiffElement, MmdxThemeEditorElement, MmdxStudioElement]) {
+    for (const el of [MmdxViewerElement, MmdxEditorElement, MmdxDiffElement, MmdxThemeEditorElement, MmdxStyleEditorElement, MmdxStudioElement]) {
       expect(el.observedAttributes, el.name).toEqual(Object.keys(el.schema.attrs));
       expect(el.observedAttributes.length, el.name).toBeGreaterThan(0);
     }

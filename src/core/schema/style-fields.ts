@@ -163,4 +163,3 @@ export const themeSection = (type: DiagramType): ThemeSection => THEME_SECTIONS.
 
 /** The stored key of a field (`pshape` → `shape`). */
 export const fieldKey = (name: string): string => FIELD_DEFS[name]?.key ?? name;
-export const optionValue = (o: FieldOption): string => (typeof o === 'string' ? o : o[0]);

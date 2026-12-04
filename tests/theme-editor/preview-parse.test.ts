@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The theme editor's preview parses its sample once while the text stays (P19): a theme edit repaints the same
-// sample with the new theme, with no parse.
+// The editors' preview parses its sample once while the text stays (P19): a theme edit repaints the same sample in
+// every picture with the new theme, with no parse.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const parses = vi.hoisted(() => ({ n: 0 }));
@@ -25,13 +25,13 @@ describe('theme editor preview', () => {
     document.body.append(el);
     await el.ready;
     const root = el.shadowRoot!;
-    expect(root.querySelector('.vw-svg [data-kind="node"]')).not.toBeNull();
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(root.querySelector('.ed-big svg [data-kind="node"]')).not.toBeNull();
     parses.n = 0;
-    const input = root.querySelector<HTMLElement>('.te-dot[data-dirty="palette.lime"]')!.querySelector<HTMLInputElement>('input[type=color]')!;
+    const input = root.querySelector<HTMLInputElement>('.ed-acc[data-swatch="green"] input[type=color]')!;
     input.value = '#123456';
     input.dispatchEvent(new Event('input'));
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 50));
     expect(parses.n).toBe(0);
   });
 });
