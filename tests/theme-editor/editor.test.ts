@@ -138,3 +138,21 @@ describe('ThemeEditor', () => {
     expect(root.querySelector('.ed-overlay, .ed-inline')).toBeNull();
   });
 });
+
+describe('ThemeEditor: a store holding a built-in theme', () => {
+  it('shows the store’s copy read only, and Revert to file drops it', async () => {
+    const edited = { ...BUILTIN_THEMES[0]!, palette: { ...BUILTIN_THEMES[0]!.palette, azure: '#112233' } };
+    const store = memoryThemeStore([edited]);
+    const { te, root } = mount({ store });
+    await te.ready;
+    expect(te.themeId).toBe('my-theme');
+    expect(root.querySelector<HTMLInputElement>('.ed-acc[data-swatch="blue"] input')!.value).toBe('#112233');
+    root.querySelector<HTMLButtonElement>('.ed-menu')!.click();
+    button(root.querySelector('.ed-menu-list')!, 'Revert to file').click();
+    await tick();
+    button(root.querySelector('.mmdx-dialog')!, 'Revert to file').click();
+    await tick(10);
+    expect(await store.list()).toEqual([]);
+    expect(root.querySelector<HTMLInputElement>('.ed-acc[data-swatch="blue"] input')!.value).not.toBe('#112233');
+  });
+});

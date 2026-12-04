@@ -90,9 +90,14 @@ export class ThemeLibrary {
     const bulk = store.listWithUsage ? await store.listWithUsage().catch(() => null) : null;
     const infos = bulk ? bulk.map((x) => x.info) : await store.list().catch(() => []);
     const add = (version: string | undefined, f: ThemeFile): void => {
-      // a built-in theme is never replaced by a store's copy (earlier versions saved edits of it there)
-      if (BUILTIN.has(f.id)) return;
       const prev = files.get(f.id);
+      // a built-in theme the store holds a copy of (earlier versions saved edits there): what diagrams show, still read
+      // only; Revert to file drops the copy
+      if (BUILTIN.has(f.id)) {
+        const builtin = BUILTIN_THEMES.find((b) => b.id === f.id)!;
+        files.set(f.id, { file: f, inStore: true, inSource: false, readOnly: true, sourceFile: builtin, ...(version !== undefined ? { version } : {}) });
+        return;
+      }
       const e: ThemeEntry = { file: f, inStore: true, inSource: !!prev?.inSource, readOnly: false };
       if (version !== undefined) e.version = version;
       if (prev?.sourceFile) e.sourceFile = prev.sourceFile;
