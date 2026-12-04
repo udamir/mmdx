@@ -11,7 +11,8 @@ import { layoutTree, type TreeMode, type TreeNode } from '../../layout/tree.js';
 import type { ItemMeta } from '../../meta/types.js';
 import type { MindmapModel, MindNode } from '../../model.js';
 import { descendantsOf } from './parse.js';
-import { el, text } from '../../scene/build.js';
+import { el, g, text } from '../../scene/build.js';
+import { contrast } from '../../render/look.js';
 import type { SceneNode, TextRun } from '../../scene/types.js';
 import type { StyleProps } from '../../style.js';
 import { textBlockWidth, wrap } from '../../text/wrap.js';
@@ -242,9 +243,15 @@ export function renderMindmap(model: MindmapModel, env: RenderEnv): SubResult {
     const side = it.side ?? 'r';
     const bx = side === 'd' ? box.x : side === 'l' ? box.x - box.w / 2 - 6 - tw / 2 : box.x + box.w / 2 + 6 + tw / 2;
     const by = side === 'd' ? box.y + box.h / 2 + 12 : box.y;
+    // solid whatever the style's look; the count in the page's colour or the label's when it reads on the badge, else
+    // in black or white
+    const fill = it.color ?? it.st.text;
+    const ink = [env.paper, it.st.text].find((c) => c && contrast(fill, c) >= 4.5) ?? (contrast(fill, '#000') > contrast(fill, '#fff') ? '#000' : '#fff');
     return [
-      el('rect', { class: 'mm-fold', x: bx - tw / 2, y: by - 9, width: tw, height: 18, rx: 9, fill: it.color ?? it.st.text, stroke: env.paper, 'stroke-width': 1.5 }),
-      text({ 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': family, 'font-size': 11, 'font-weight': 700, fill: env.paper }, [{ text: tl, x: bx, y: by }]),
+      g({ class: 'mm-fold look-solid' }, [
+        el('rect', { x: bx - tw / 2, y: by - 9, width: tw, height: 18, rx: 9, fill, stroke: env.paper, 'stroke-width': 1.5 }),
+        text({ 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': family, 'font-size': 11, 'font-weight': 700, fill: ink }, [{ text: tl, x: bx, y: by }]),
+      ], { key: 'fold' }),
     ];
   };
   const nodeNodes: SceneNode[] = [];

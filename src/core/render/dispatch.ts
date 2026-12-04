@@ -44,7 +44,8 @@ export function renderWith(kinds: Kinds, model: DiagramModel, meta: DiagramMeta,
   const grid = ctx.color(canvas.grid ?? theme.canvas.grid);
   const defs = [...r.defs];
   if (grid) defs.push(gridPattern(ctx, grid));
-  const body = applyLook(r.body, defs, { handDrawn, fillStyle: theme.look.fillStyle, meta, paper, idPrefix: ctx.idPrefix });
+  const ink = ctx.color(theme.palette['ink']);
+  const body = applyLook(r.body, defs, { handDrawn, fillStyle: theme.look.fillStyle, meta, paper, idPrefix: ctx.idPrefix, ...(ink ? { ink } : {}) });
   const out: RenderResult = {
     defs,
     body,

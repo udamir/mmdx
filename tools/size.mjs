@@ -90,7 +90,8 @@ for (const k of ['flowchart', 'sequence', 'er', 'mindmap', 'state']) {
   // viewer (first mindmap) 84.7 kB (84.3 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // viewer (first state) 126 kB (125.6 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // viewer (first flowchart / sequence / er / mindmap / state) 127.4, 93.6, 123, 88.3 and 129.6 kB (127.0, 93.2, 122.6, 87.9 and 129.2 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-  report(`viewer (first ${k})`, v.size(v.base) + v.size(extra), ({ flowchart: 127.4, sequence: 93.6, er: 123, mindmap: 88.3, state: 129.6 })[k] * KB);
+  // viewer (first flowchart / sequence / er / mindmap / state) 127.9, 94.2, 123.5, 89 and 130 kB (127.5, 93.8, 123.1, 88.6 and 129.6 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+  report(`viewer (first ${k})`, v.size(v.base) + v.size(extra), ({ flowchart: 127.9, sequence: 94.2, er: 123.5, mindmap: 89, state: 130 })[k] * KB);
 }
 // a flowchart that draws one of the shapes beyond the 17 (T02.9): their geometry, 4.3 kB, loads before it renders (72.7 kB measured; 73.5 kB with media in the scene, T03; 76.3 kB with the icon registry, T04); since T06 the chunk also holds the media kit (rich labels, icons, images), which a flowchart with markdown, icon tokens, icon or image nodes loads the same way (86.8 kB measured: +5.5 kB the flowchart's own growth, +5 kB the kit); 92.7 kB with the compound layout (T07, 92.3 kB measured: the flowchart's +5.1 kB)
 // 97.1 kB with media in every kind and the sequence and ER fixes (T10, T11: 96.7 kB measured, the viewer's +2 kB)
@@ -109,7 +110,8 @@ for (const k of ['flowchart', 'sequence', 'er', 'mindmap', 'state']) {
 // viewer (flowchart, more shapes) 133.5 kB (133.1 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
 // viewer (flowchart, more shapes) 134.4 kB (134.0 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
 // viewer (flowchart, more shapes) 137.8 kB (137.4 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...flow, ...lazy(v, 'src/core/extras.ts', new Set([...v.base, ...flow]))])), 137.8 * KB);
+// viewer (flowchart, more shapes) 138.2 kB (137.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...flow, ...lazy(v, 'src/core/extras.ts', new Set([...v.base, ...flow]))])), 138.2 * KB);
 // the built-in icon set (T04 §4.7: about 250 Tabler icons with keywords and the Font Awesome look-alikes), a lazy chunk of its own that loads with the first built-in icon; the decoder (body validation and transforms) loads with the first icon of any pack (19.1 and 2.5 kB measured; 20.1 kB in the library build)
 {
   const icons = lazy(v, 'src/icons/builtin.ts', v.base);
@@ -197,7 +199,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // core 156.1, theme-editor 206.1, editor 217.1 and diff 100.5 kB (155.7, 205.7, 216.7 and 100.1 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
 // theme-editor 163 kB (162.6 measured) and style-editor 162.4 kB (162.0 measured, a new entry): the theme editor and the style editor as two split dialogs over the theme and style models (no style toolbar, item tiles, field rows or pan-zoom preview any more; each still carries every renderer for its previews), re-set to measured + 0.4 kB
 // editor 217.5 kB (217.1 measured): the theme menu's Styles column (the two-column theme and style popover, the editor's style choice), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163], ['style-editor', 162.4], ['editor', 217.5], ['diff', 100.5]]) {
+// theme-editor 163.8, style-editor 163.2, editor 218.1 and diff 101.2 kB (163.4, 162.8, 217.7 and 100.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163.8], ['style-editor', 163.2], ['editor', 218.1], ['diff', 101.2]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {
@@ -240,7 +243,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163], ['style-e
       // editor (first sequence) 249.6 kB (249.2 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
       // editor (first er) 273.7 kB (273.3 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
       // editor (first flowchart / sequence / er) 279.2, 254.1 and 278.2 kB (278.8, 253.7 and 277.8 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-      report(`editor (first ${k})`, b.size(b.base) + b.size(kind) + b.size(mods), ({ flowchart: 279.2, sequence: 254.1, er: 278.2 })[k] * KB);
+      // editor (first flowchart / sequence / er) 280.1, 255 and 279.1 kB (279.7, 254.6 and 278.7 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+      report(`editor (first ${k})`, b.size(b.base) + b.size(kind) + b.size(mods), ({ flowchart: 280.1, sequence: 255, er: 279.1 })[k] * KB);
     }
     {
       // a mindmap: its kinds and the mindmap module's gestures, both loaded with the first mindmap (T08: 228.3 kB measured; the view, ops and edit kinds with the geometry of bang and cloud and the media kit, which its edit kind registers as the flowchart's does, and the drag, handles and keys of the outline)
@@ -271,7 +275,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163], ['style-e
       // 246.9 kB (246.5 measured): 0.5.0's smart guides (task 005: the guide engine, session and overlay in the editor's first chunk, +2.8–3.1 kB; the flowchart's legacy layout removed, −0.2 kB in its chunk), re-set to measured + 0.4 kB
       // editor (first mindmap) 248.7 kB (248.3 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
       // editor (first mindmap) 253.2 kB (252.8 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-      report('editor (first mindmap)', b.size(b.base) + b.size(new Set([...kind, ...gestures])), 253.2 * KB);
+      // editor (first mindmap) 254.2 kB (253.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+      report('editor (first mindmap)', b.size(b.base) + b.size(new Set([...kind, ...gestures])), 254.2 * KB);
     }
     // a state diagram: its view, ops and edit kinds in one chunk loaded with the first state diagram (T09: 240.5 kB measured; the parser, compound layout, renderer, state shapes, ops, palette and Properties controls)
     // 249.4 kB with media in every kind and the sequence and ER fixes (T10, T11: 249 kB measured)
@@ -297,7 +302,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163], ['style-e
     // editor (first state) 286.6 kB (286.2 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
     // editor (first state) 288.2 kB (287.8 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
     // editor (first state) 292.9 kB (292.5 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-    report('editor (first state)', b.size(b.base) + b.size(lazy(b, 'src/editor/kinds/state/index.ts', b.base)), 292.9 * KB);
+    // editor (first state) 293.7 kB (293.3 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+    report('editor (first state)', b.size(b.base) + b.size(lazy(b, 'src/editor/kinds/state/index.ts', b.base)), 293.7 * KB);
     // the insert dock's lazy chunks (T05): the pickers (icon picker, image tool, emoji picker and their glue), the shape palette block, the Connector and Container tools, the English emoji data (§4.5: at most 30 kB)
     const loaded = new Set([...b.base, ...lazy(b, 'src/editor/kinds/flowchart/index.ts', b.base)]);
     // 13.2 kB with the image tool's Icon tab, the overlay scrollbars of its grids and its place by the toolbar (12.8 kB measured)
@@ -337,7 +343,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 163], ['style-e
     // editor + History opened 258.4 kB (258.0 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
     // editor + History opened 258.8 kB (258.4 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
     // editor + History opened 263.3 kB (262.9 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-    report('editor + History opened', b.size(b.base) + b.size(lazy(b, 'src/diff/history.ts', b.base)), 263.3 * KB);
+    // editor + History opened 264.2 kB (263.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+    report('editor + History opened', b.size(b.base) + b.size(lazy(b, 'src/diff/history.ts', b.base)), 264.2 * KB);
   }
 }
 
@@ -494,7 +501,8 @@ const rows = [
   // 190.4 kB (190.0 measured): 0.5.0's smart guides (task 005: the guide engine, session and overlay in the editor's first chunk, +2.8–3.1 kB; the flowchart's legacy layout removed, −0.2 kB in its chunk), re-set to measured + 0.4 kB
   // editor 192 kB (191.6 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // editor 195.8 kB (195.4 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-  ['editor', ['src/editor.ts'], 195.8],
+  // editor 196.3 kB (195.9 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+  ['editor', ['src/editor.ts'], 196.3],
   // 184.2 kB measured; 197.8 kB with the shape catalogue (197.3 kB measured); 198.2 kB once the shapes beyond the 17 load with the flowchart's editor code (T02.9, 197.8 kB measured: the same code as before, in more chunks, each compressed on its own)
   // 199.2 kB with media in the scene (T03, 198.8 kB measured); 201.9 kB with the icon registry (T04, 201.5 kB measured)
   // 206.9 kB with the insert dock (T05, 206.5 kB measured: the editor's part, and the flowchart's icon and image node ops and palette sections)
@@ -524,7 +532,8 @@ const rows = [
   // editor (first flowchart) 263.6 kB (263.2 measured): the auto layout as Mermaid's (dagre from dagre-d3-es and the lodash-es functions it uses, bundled: +22–25 kB wherever a graph renderer loads), re-set to measured + 0.4 kB
   // editor (first flowchart) 265.4 kB (265.0 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // editor (first flowchart) 269 kB (268.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-  ['editor (first flowchart)', ['src/editor.ts', 'src/editor/kinds/flowchart/index.ts'], 269],
+  // editor (first flowchart) 269.4 kB (269.0 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+  ['editor (first flowchart)', ['src/editor.ts', 'src/editor/kinds/flowchart/index.ts'], 269.4],
   // the first mindmap (T08, 70.8 kB measured): the viewer and the mindmap's kind chunk (parser, tidy tree layout, renderer)
   // 72 kB with state diagrams (T09, 71.6 kB measured: the viewer's +0.5 kB)
   // 75.1 kB with media in every kind and the sequence and ER fixes (T10, T11, 74.7 kB measured)
@@ -564,7 +573,8 @@ const rows = [
   // 227.4 kB (227.0 measured): 0.5.0's smart guides (task 005: the guide engine, session and overlay in the editor's first chunk, +2.8–3.1 kB; the flowchart's legacy layout removed, −0.2 kB in its chunk), re-set to measured + 0.4 kB
   // editor (first mindmap) 229.2 kB (228.8 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // editor (first mindmap) 233 kB (232.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-  ['editor (first mindmap)', ['src/editor.ts', 'src/editor/kinds/mindmap/index.ts', 'src/editor/modules/mindmap/gestures.ts'], 233],
+  // editor (first mindmap) 233.5 kB (233.1 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+  ['editor (first mindmap)', ['src/editor.ts', 'src/editor/kinds/mindmap/index.ts', 'src/editor/modules/mindmap/gestures.ts'], 233.5],
   // the first state diagram (T09, 85.6 kB measured): the viewer and the state's kind chunk (parser, compound layout, renderer, shapes)
   // 89.1 kB with media in every kind and the sequence and ER fixes (T10, T11, 88.7 kB measured)
   // 89.9 kB with rich text labels, animated connectors, an image node's source and the responsive canvas merged in (89.5 kB measured)
@@ -637,7 +647,8 @@ const rows = [
   // editor + History opened 241.5 kB (241.1 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // editor + History opened 242 kB (241.6 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
   // editor + History opened 245.8 kB (245.4 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-  ['editor + History opened', ['src/editor.ts', ...HISTORY], 245.8],
+  // editor + History opened 246.2 kB (245.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
+  ['editor + History opened', ['src/editor.ts', ...HISTORY], 246.2],
   // 125.2 kB while the entry re-exported the all-kinds diff
   // 92.5 kB once the per-type diffs left the entry for the diff kinds (90.9 kB measured); 94.6 kB before; 91.5 kB with the shapes on demand (T02.9, 91.1 kB measured)
   // 92.5 kB with media in the scene (T03, 92.1 kB measured); 95.1 kB with the icon registry (T04, 94.7 kB measured)

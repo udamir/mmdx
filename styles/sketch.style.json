@@ -7,5 +7,10 @@
   "look": {
     "handDrawn": 60,
     "fillStyle": "hachure"
+  },
+  "mindmap": {
+    "root": {
+      "strokeWidth": 2
+    }
   }
 }

@@ -33,6 +33,7 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 
 ### Fixed
 
+- Mindmaps stay readable in every style and theme: a label drawn for a dark fill (the root's) takes a colour that reads once its fill is hatched or removed (Sketch, fill styles), with fainter hatching under it; a folded branch's +N badge keeps its fill under any fill style and its count reads on it; the green and teal branches of Default Light and Mermaid Default are a little darker, so every branch stands out from the page at 3:1. The same label rule fixes light text on dark fills in other diagram types, such as a sequence diagram's `loop` tags under Sketch.
 - Editor: dragging a connection dot back onto its own node creates a connector to itself (`A --> A`), without first connecting to another node.
 - A connector to itself without stored sides is drawn beside its node instead of through it.
 - A curved connector next to a subgraph no longer cuts its corner when its ports move after routing.

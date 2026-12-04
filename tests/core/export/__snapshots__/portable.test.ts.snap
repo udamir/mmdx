@@ -28,7 +28,7 @@ style H fill:transparent,stroke:#1f1f1f,stroke-width:1.2px,color:#5d9cf0
 linkStyle 0 stroke:#2b2b2b,stroke-width:1.3px,color:#2b2b2b
 linkStyle 1 stroke:#2b2b2b,stroke-width:1.3px,color:#2b2b2b
 linkStyle 2 stroke:#2b2b2b,stroke-width:1.3px,color:#2b2b2b
-linkStyle 3 stroke:#14a89e,stroke-width:1.3px,color:#14a89e
+linkStyle 3 stroke:#12a197,stroke-width:1.3px,color:#12a197
 linkStyle 4 stroke:#ff9b3d,stroke-width:3px,color:#dcd6fb,stroke-dasharray:6 3
 "
 `;

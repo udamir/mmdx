@@ -6,9 +6,14 @@
 //                shape's place in it: the same picture on every render, in the diff and in exports)
 //   fill style   hachure / cross-hatch / dots / zigzag: a fill pattern in the fill's colour (the outline's, faint, on a
 //                fill the colour of the page); none: no fill; labels on a patterned fill get a halo
+//   labels       stand on the page once their fill is a pattern or gone: a label drawn for a strong fill (light text on a
+//                dark fill) that does not stand out on the page takes the fill's colour (else the outline's, else the
+//                ink), and that fill hatches faint, so the label reads against the page, the halo and the hatching
+//
+// A group whose class has the `look-solid` token (a badge drawn over the item) is left as it is.
 import { KIND_TO_COLL, type DiagramMeta } from '../meta/types.js';
 import { def, el, g } from '../scene/build.js';
-import type { SceneGroup, SceneNode, SceneShape, SvgAttrs } from '../scene/types.js';
+import type { SceneNode, SceneShape, SvgAttrs } from '../scene/types.js';
 import type { FillStyle } from '../style.js';
 import type { ItemRef } from '../types.js';
 
@@ -22,7 +27,28 @@ export interface LookEnv {
   paper: string;
   /** Prefix of the pattern ids (the render's `idPrefix`). */
   idPrefix: string;
+  /** The theme's text colour: a label that stands out neither in its fill's nor in its outline's colour takes it. */
+  ink?: string;
 }
+
+/** WCAG AA for text: what a label needs against the page once its fill no longer sits behind it. */
+const AA = 4.5;
+
+/** WCAG relative luminance of a #rrggbb / #rgb colour; NaN for anything else. */
+const lum = (c: unknown): number => {
+  const h = typeof c === 'string' && /^#([\da-f]{3}){1,2}$/i.test(c) ? (c.length < 5 ? c.replace(/\w/g, '$&$&') : c) : '';
+  return [0.2126, 0.7152, 0.0722].reduce((s, k, i) => {
+    const x = parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return s + k * (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  }, 0);
+};
+
+/** WCAG contrast of two colours; 21 (nothing to judge) when either is not a #hex colour. */
+export function contrast(a: unknown, b: unknown): number {
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) || 21;
+}
+const ratio = contrast;
 
 const FILLS: ReadonlySet<string> = new Set(['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none']);
 const isPaint = (v: unknown): v is string => typeof v === 'string' && !!v && !/^(none|transparent)$/i.test(v) && !v.startsWith('url(');
@@ -278,24 +304,31 @@ function patternFor(style: FillStyle, color: string, opacity: number, env: LookE
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** One shape of an item under the look; `seed` places it in its item. */
-function lookShape(s: SceneShape, fs: FillStyle, env: LookEnv, seed: string, defs: Map<string, SceneNode>): { node: SceneNode; patterned: boolean } {
+/**
+ * One shape of an item under the look; `seed` places it in its item. `weak`: the item has a label that does not stand
+ * out on the page (drawn for a strong fill). `lost`: the fill and outline of a shape whose fill no longer sits behind
+ * the labels (a pattern, none).
+ */
+function lookShape(s: SceneShape, fs: FillStyle, env: LookEnv, seed: string, defs: Map<string, SceneNode>, weak: boolean): { node: SceneNode; patterned: boolean; lost: string[] } {
   const a = s.attrs;
   const fillPaint = isPaint(a['fill']) ? a['fill'] : undefined;
   const strokePaint = isPaint(a['stroke']) ? a['stroke'] : undefined;
-  if (!fillPaint && !strokePaint) return { node: s, patterned: false };
+  if (!fillPaint && !strokePaint) return { node: s, patterned: false, lost: [] };
   let fill: string | undefined = fillPaint;
   let patterned = false;
   if (fillPaint && fs === 'none') fill = 'none';
   else if (fillPaint && fs !== 'solid') {
-    // a fill the colour of the page would hatch invisibly: the outline's colour, faint, draws it
+    // a fill the colour of the page would hatch invisibly: the outline's colour, faint, draws it; a strong fill under
+    // a label that takes its colour hatches faint too
     const onPage = same(fillPaint, env.paper) || same(fillPaint, '#ffffff');
-    fill = patternFor(fs, onPage && strokePaint ? strokePaint : fillPaint, onPage ? 0.35 : 1, env, defs);
+    fill = patternFor(fs, onPage && strokePaint ? strokePaint : fillPaint, onPage ? 0.35 : weak && ratio(fillPaint, env.paper) >= 3 ? 0.25 : 1, env, defs);
     patterned = true;
   }
-  if (env.handDrawn <= 0) return { node: fill === fillPaint ? s : { ...s, attrs: { ...a, fill } }, patterned };
+  const lost = fillPaint && fill !== fillPaint ? [fillPaint, strokePaint ?? ''] : [];
+  const res = (node: SceneNode): { node: SceneNode; patterned: boolean; lost: string[] } => ({ node, patterned, lost });
+  if (env.handDrawn <= 0) return res(fill === fillPaint ? s : { ...s, attrs: { ...a, fill } });
   const outs = outlines(s);
-  if (!outs) return { node: fill === fillPaint ? s : { ...s, attrs: { ...a, fill } }, patterned };
+  if (!outs) return res(fill === fillPaint ? s : { ...s, attrs: { ...a, fill } });
   const rnd = random(hash(seed));
   const stroke: SvgAttrs = Object.fromEntries(Object.entries(a).filter(([k]) => /^(stroke|marker|class|opacity|pointer-events|vector-effect)/.test(k) || k === 'stroke'));
   const parts: SceneNode[] = [];
@@ -310,8 +343,12 @@ function lookShape(s: SceneShape, fs: FillStyle, env: LookEnv, seed: string, def
     parts.push(el('path', { ...plain, d: d2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-opacity': 0.75 }, 's2'));
   }
   const grp = g({}, parts, s.key !== undefined ? { key: s.key } : {});
-  return { node: grp, patterned };
+  return res(grp);
 }
+
+/** A label's colour on the page: its own when it stands out there, else the lost fill's, the outline's or the ink. */
+const pageColor = (color: unknown, lost: string[], env: LookEnv): unknown =>
+  ratio(color, env.paper) >= AA ? color : ([...lost, env.ink].find((c) => c && ratio(c, env.paper) >= AA) ?? env.ink ?? color);
 
 const SHAPE_TAGS: ReadonlySet<string> = new Set(['path', 'rect', 'ellipse', 'circle', 'line', 'polygon', 'polyline']);
 const isShape = (n: SceneNode): n is SceneShape => SHAPE_TAGS.has(n.t);
@@ -320,30 +357,48 @@ const isShape = (n: SceneNode): n is SceneShape => SHAPE_TAGS.has(n.t);
 export function applyLook(body: readonly SceneNode[], defs: SceneNode[], env: LookEnv): SceneNode[] {
   if (env.handDrawn <= 0 && env.fillStyle === 'solid' && !hasOwnFills(env.meta)) return body as SceneNode[];
   const patterns = new Map<string, SceneNode>();
-  const visit = (nodes: readonly SceneNode[], item: ItemRef | null, fs: FillStyle, path: string): { out: SceneNode[]; patterned: boolean } => {
+  const isText = (c: SceneNode): c is SceneNode & { t: 'text' } => c.t === 'text';
+  const visit = (nodes: readonly SceneNode[], item: ItemRef | null, fs: FillStyle, path: string, weak: boolean): { out: SceneNode[]; patterned: boolean; lost: string[] } => {
     let any = false;
+    const lost: string[] = [];
     const out = nodes.map((node, i) => {
       if (node.t === 'g') {
+        if (/(^|\s)look-solid(\s|$)/.test(String(node.attrs['class'] ?? ''))) return node;
         const ref = node.item ?? item;
-        const sub = visit(node.children, ref, node.item ? fillStyleOf(env, node.item) : fs, node.item ? `${node.item.kind}:${node.item.id}` : `${path}.${node.key ?? i}`);
+        // a label that does not stand out on the page (light text drawn for a dark fill)
+        const w = (!node.item && weak) || node.children.some((c) => isText(c) && ratio(c.attrs['fill'], env.paper) < AA);
+        const sub = visit(node.children, ref, node.item ? fillStyleOf(env, node.item) : fs, node.item ? `${node.item.kind}:${node.item.id}` : `${path}.${node.key ?? i}`, w);
         any ||= sub.patterned;
-        const grp: SceneGroup = { ...node, children: sub.out };
-        // labels on a patterned fill: a halo in the page colour
-        return sub.patterned ? { ...grp, children: sub.out.map((c) => (c.t === 'text' ? { ...c, attrs: { 'paint-order': 'stroke', stroke: env.paper, 'stroke-width': 3, 'stroke-linejoin': 'round', ...c.attrs } } : c)) } : grp;
+        // (an item's lost fills are its own labels' business)
+        if (!node.item) lost.push(...sub.lost);
+        if (!sub.patterned && !sub.lost.length) return { ...node, children: sub.out };
+        // labels whose fill is a pattern or gone: the page's colour around them (a halo, on a pattern) and a colour
+        // that stands out there
+        return {
+          ...node,
+          children: sub.out.map((c) => {
+            if (!isText(c)) return c;
+            const fill = sub.lost.length ? pageColor(c.attrs['fill'], sub.lost, env) : c.attrs['fill'];
+            const attrs = fill === c.attrs['fill'] ? c.attrs : { ...c.attrs, fill: fill as string };
+            return { ...c, attrs: sub.patterned ? { 'paint-order': 'stroke', stroke: env.paper, 'stroke-width': 3, 'stroke-linejoin': 'round', ...attrs } : attrs };
+          }),
+        };
       }
       if (node.t === 'a') {
-        const sub = visit(node.children, item, fs, `${path}.a${i}`);
+        const sub = visit(node.children, item, fs, `${path}.a${i}`, weak);
         any ||= sub.patterned;
+        lost.push(...sub.lost);
         return { ...node, children: sub.out };
       }
       if (!item || !isShape(node)) return node;
-      const r = lookShape(node, fs, env, `${path}.${node.key ?? i}`, patterns);
+      const r = lookShape(node, fs, env, `${path}.${node.key ?? i}`, patterns, weak);
       any ||= r.patterned;
+      lost.push(...r.lost);
       return r.node;
     });
-    return { out, patterned: any };
+    return { out, patterned: any, lost };
   };
-  const { out } = visit(body, null, env.fillStyle, '');
+  const { out } = visit(body, null, env.fillStyle, '', false);
   defs.push(...patterns.values());
   return out;
 }
