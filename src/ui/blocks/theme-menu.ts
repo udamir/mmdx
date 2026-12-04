@@ -1,9 +1,9 @@
-// ThemeMenu (§5.2, §7.5): a popover with two columns. Themes: "Follow light / dark" first (ticked while nothing is
-// picked; picking it clears the pick), then the themes of the chrome's light / dark appearance with the picked one
-// ticked (a pick of the other appearance without a linked theme is listed too), and an optional "Edit theme…".
-// Styles (when the host can set the diagram's style): every style with the diagram's ticked, and an optional
-// "Edit style…". ↑ / ↓ move in a column, ← / → between the columns; on a narrow component the columns stack. The theme
-// button is the view params' palette button with a caret, labelled with the theme currently drawn.
+// ThemeMenu (§5.2, §7.5): a popover with two columns. Themes: the themes of the chrome's light / dark appearance with
+// the one drawn ticked (a theme always follows the scheme; the one drawn is listed even when it has another appearance,
+// as a host's `theme` may set), and an optional "Edit theme…". Styles (when the host can set the diagram's style):
+// every style with the diagram's ticked, and an optional "Edit style…". ↑ / ↓ move in a column, ← / → between the
+// columns; on a narrow component the columns stack. The theme button is the view params' palette button with a caret,
+// labelled with the theme currently drawn.
 import { h, icon } from '../kit/h.js';
 import { registerMessages } from '../../i18n.js';
 import { I_chevronDown, I_palette } from '../kit/icons.js';
@@ -31,13 +31,11 @@ export interface StyleMenu {
 
 export interface ThemeMenuProps {
   themes: readonly ThemeInfo[];
-  /** The user's pick, or null while the theme follows the chrome scheme (read when the menu opens). */
-  picked: Value<string | null>;
+  /** The theme drawn (ticked; the button's label names it). */
+  current: Value<string>;
   /** The chrome's light / dark scheme: the themes of this appearance are listed (read when the menu opens). */
   mode: Value<'light' | 'dark'>;
   onPick: (id: string) => void;
-  /** "Follow light / dark": clears the pick. */
-  onFollow: () => void;
   /** "Edit theme…" (shown only when given). */
   onEdit?: () => void;
   /** The Styles column, or a function giving it (called when the menu opens); null or absent: the themes only. */
@@ -60,14 +58,14 @@ export const THEME_MENU_CSS = /* css */ `
 /** Below this width of the component the two columns stack. */
 const STACK_BELOW = 460;
 
-/** The Themes column's entries (built when the menu opens, so they show the current pick and appearance). */
+/** The Themes column's entries (built when the menu opens, so they show the theme drawn and the appearance). */
 export function themeMenuEntries(p: ThemeMenuProps): MenuEntry[] {
   registerMessages(BLOCK_MESSAGES_PANELS);
   const t = p.t;
-  const picked = read(p.picked), mode = read(p.mode);
-  const out: MenuEntry[] = [{ label: t('theme.follow'), checked: picked === null, run: () => p.onFollow() }];
-  // the pick stays listed when it has no theme of this appearance to follow (it is still what is drawn)
-  for (const th of p.themes) if (th.appearance === mode || th.id === picked) out.push({ label: th.name, checked: th.id === picked, run: () => p.onPick(th.id) });
+  const current = read(p.current), mode = read(p.mode);
+  const out: MenuEntry[] = [];
+  // the theme drawn stays listed when it has another appearance (a host's `theme`): it is what the diagram shows
+  for (const th of p.themes) if (th.appearance === mode || th.id === current) out.push({ label: th.name, checked: th.id === current, run: () => p.onPick(th.id) });
   if (p.onEdit) {
     const edit = p.onEdit;
     out.push('sep', { label: t('theme.edit'), run: () => edit() });
@@ -147,12 +145,12 @@ function openThemeMenu(o: OpenThemeMenuOptions): void {
     to.focus();
   });
   placeAtOpener(el, opener, o);
-  popovers.open(el, opener, { onClose: () => scope.dispose() });
+  // the focus moves to the theme drawn (else the first item)
+  const ticked = '.tm-themes [aria-checked=true]';
+  popovers.open(el, opener, { onClose: () => scope.dispose(), ...(el.querySelector(ticked) ? { focusOn: ticked } : {}) });
 }
 
 export interface ThemeButtonProps extends ThemeMenuProps {
-  /** The theme currently drawn (the pick, or the scheme's default): the button's label names it. */
-  shown: Value<string>;
   popovers: PopoverManager;
   within?: () => Element | undefined;
   align?: 'right' | 'left';
@@ -177,9 +175,9 @@ export function createThemeButton(props: ThemeButtonProps): ThemeButtonHandle {
     });
     const render = (): void => {
       const fx = scope.renew();
-      const shown = p.shown;
+      const current = p.current;
       fx.effect(() => {
-        const id = read(shown);
+        const id = read(current);
         const label = p.t('theme.current', { name: p.themes.find((x) => x.id === id)?.name ?? id });
         el.title = label;
         el.setAttribute('aria-label', label);

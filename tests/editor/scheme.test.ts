@@ -66,27 +66,25 @@ describe('light / dark switch', () => {
     expect(e.dirty).toBe(false);
     click('.vp-mode [data-ui="dark"]');
     expect(e.core.result.themeId).toBe('pair-dark');
-    expect(e.core.themes.picked.peek()).toBe('pair-dark');
     click('.vp-mode [data-ui="light"]');
     expect(e.core.result.themeId).toBe('pair-light');
-    // a theme without a linked theme stays
+    // a theme without a linked theme: the default theme of the other appearance, its own again when the scheme comes back
     e.core.run('setTheme', 'lone-light');
     click('.vp-mode [data-ui="dark"]');
-    expect(e.core.result.themeId).toBe('lone-light');
-    expect(e.core.scheme.peek()).toBe('dark');
-    // Follow light / dark drops the pick
-    e.core.themes.follow();
     expect(e.core.result.themeId).toBe('default-dark');
+    expect(e.core.scheme.peek()).toBe('dark');
+    click('.vp-mode [data-ui="light"]');
+    expect(e.core.result.themeId).toBe('lone-light');
     expect(e.dirty).toBe(false);
   });
 
-  test('the theme menu: Follow light / dark first, then the themes of the chrome\'s appearance; a pick is remembered per product', () => {
+  test('the theme menu: the themes of the chrome\'s appearance with the one drawn ticked (no Follow entry); a pick is remembered per product', () => {
     const storage = memoryStorage();
     const e = mount('flowchart LR\n  a --> b\n', { storage });
     click('.view-params .mmdx-theme-btn');
     const items = (): HTMLElement[] => [...host.shadowRoot!.querySelectorAll<HTMLElement>('[role=menu] .tm-themes [role=menuitemradio]')];
-    expect(items()[0]!.textContent).toContain('Follow light / dark');
-    expect(items()[0]!.getAttribute('aria-checked')).toBe('true');
+    expect(items().some((b) => b.textContent?.includes('Follow'))).toBe(false);
+    expect(items().find((b) => b.getAttribute('aria-checked') === 'true')?.textContent).toBe('✓Default Light'); // nothing picked: the default
     expect(items().some((b) => b.textContent?.includes('Default Dark'))).toBe(false);
     items().find((b) => b.textContent?.includes('Default Light'))!.click();
     expect(storage.get('editor.theme')).toBe('default-light');
@@ -94,7 +92,7 @@ describe('light / dark switch', () => {
     click('.vp-mode [data-ui="dark"]');
     expect(e.core.result.themeId).toBe('default-dark');
     click('.view-params .mmdx-theme-btn');
-    expect(items().map((b) => b.textContent)).toEqual(expect.arrayContaining(['Follow light / dark', '✓Default Dark']));
+    expect(items().map((b) => b.textContent)).toEqual(expect.arrayContaining(['✓Default Dark']));
     expect(items().some((b) => b.textContent?.includes('Default Light'))).toBe(false);
     expect(storage.get('editor.theme')).toBe('default-light'); // the pick itself is kept
   });

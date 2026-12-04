@@ -28,32 +28,29 @@ const key = (el: Element, k: string): void => void el.dispatchEvent(new Keyboard
 afterEach(() => document.body.replaceChildren());
 
 describe('themeMenuEntries', () => {
-  it('Follow first (ticked while nothing is picked), then the themes of the mode only, then Edit theme', () => {
-    const entries = themeMenuEntries({ themes: THEMES, picked: null, mode: 'light', onPick: vi.fn(), onFollow: vi.fn(), onEdit: vi.fn(), t });
+  it('the themes of the mode only, the one drawn ticked, then Edit theme; no Follow entry', () => {
+    const entries = themeMenuEntries({ themes: THEMES, current: 'default-light', mode: 'light', onPick: vi.fn(), onEdit: vi.fn(), t });
     const items = labels(entries);
-    expect(items.map((x) => x.label)).toEqual(['Follow light / dark', 'Default Light', 'Paper', 'Edit theme…']);
-    expect(items[0]).toMatchObject({ checked: true });
-    expect(items.slice(1, 3).every((x) => x.checked === false)).toBe(true);
+    expect(items.map((x) => x.label)).toEqual(['Default Light', 'Paper', 'Edit theme…']);
+    expect(items.filter((x) => x.checked).map((x) => x.label)).toEqual(['Default Light']);
     expect(items.at(-1)?.checked).toBeUndefined();
     expect(entries.some((e) => typeof e === 'object' && 'section' in e)).toBe(false);
-    expect(labels(themeMenuEntries({ themes: THEMES, picked: null, mode: 'dark', onPick: vi.fn(), onFollow: vi.fn(), t })).map((x) => x.label))
-      .toEqual(['Follow light / dark', 'Default Dark']);
+    expect(labels(themeMenuEntries({ themes: THEMES, current: 'default-dark', mode: 'dark', onPick: vi.fn(), t })).map((x) => x.label)).toEqual(['Default Dark']);
   });
 
-  it('picked and mode can be signals, read when the entries are built', () => {
-    const picked = signal<string | null>(null);
+  it('current and mode can be signals, read when the entries are built', () => {
+    const current = signal('default-light');
     const mode = signal<'light' | 'dark'>('light');
-    const build = (): { label: string; checked?: boolean }[] => labels(themeMenuEntries({ themes: THEMES, picked, mode, onPick: vi.fn(), onFollow: vi.fn(), t }));
-    expect(build().filter((x) => x.checked).map((x) => x.label)).toEqual(['Follow light / dark']);
+    const build = (): { label: string; checked?: boolean }[] => labels(themeMenuEntries({ themes: THEMES, current, mode, onPick: vi.fn(), t }));
+    expect(build().filter((x) => x.checked).map((x) => x.label)).toEqual(['Default Light']);
     mode.set('dark');
-    picked.set('default-dark');
-    expect(build().filter((x) => x.checked).map((x) => x.label)).toEqual(['Default Dark']);
-    expect(build().some((x) => x.label === 'Paper')).toBe(false);
+    current.set('default-dark');
+    expect(build().map((x) => `${x.checked ? '✓' : ''}${x.label}`)).toEqual(['✓Default Dark']);
   });
 
-  it('a pick of the other appearance (no linked theme to follow) stays listed and ticked; no Edit entry without onEdit', () => {
-    const items = labels(themeMenuEntries({ themes: THEMES, picked: 'paper', mode: 'dark', onPick: vi.fn(), onFollow: vi.fn(), t }));
-    expect(items.map((x) => x.label)).toEqual(['Follow light / dark', 'Paper', 'Default Dark']);
+  it('a theme drawn in the other appearance (a host\'s theme) stays listed and ticked; no Edit entry without onEdit', () => {
+    const items = labels(themeMenuEntries({ themes: THEMES, current: 'paper', mode: 'dark', onPick: vi.fn(), t }));
+    expect(items.map((x) => x.label)).toEqual(['Paper', 'Default Dark']);
     expect(items.filter((x) => x.checked).map((x) => x.label)).toEqual(['Paper']);
   });
 });
@@ -72,15 +69,11 @@ describe('styleMenuEntries', () => {
 });
 
 describe('createThemeButton', () => {
-  it('labels with the shown theme, follows the signal, opens the menu with the current pick', () => {
+  it('labels with the theme drawn, follows the signal, opens the menu with it ticked and focused', async () => {
     const { host, root, pops } = shadowHost();
-    const shown = signal('default-light');
-    const picked = signal<string | null>(null);
-    const onPick = vi.fn((id: string) => {
-      picked.set(id);
-      shown.set(id);
-    });
-    const btn = createThemeButton({ themes: THEMES, picked, shown, mode: 'light', onPick, onFollow: () => picked.set(null), popovers: pops, within: () => host, t });
+    const current = signal('default-light');
+    const onPick = vi.fn((id: string) => current.set(id));
+    const btn = createThemeButton({ themes: THEMES, current, mode: 'light', onPick, popovers: pops, within: () => host, t });
     root.append(btn.el);
     expect(btn.el.classList.contains('vp-btn')).toBe(true);
     expect(btn.el.querySelector('.vp-caret')).not.toBeNull();
@@ -95,14 +88,16 @@ describe('createThemeButton', () => {
     expect(menu.querySelectorAll('[role=group]')).toHaveLength(1);
     const group = menu.querySelector('[role=group]')!;
     expect(root.getElementById(group.getAttribute('aria-labelledby')!)?.textContent).toBe('Light themes');
-    expect(root.querySelector('[role=menuitemradio]')?.getAttribute('aria-checked')).toBe('true'); // Follow
-    [...root.querySelectorAll<HTMLElement>('[role=menuitemradio]')][2]!.click();
+    expect(root.querySelector('[role=menuitemradio]')?.getAttribute('aria-checked')).toBe('true'); // Default Light
+    [...root.querySelectorAll<HTMLElement>('[role=menuitemradio]')][1]!.click();
     expect(onPick).toHaveBeenCalledWith('paper');
     expect(pops.isOpen).toBe(false);
     expect(btn.el.getAttribute('aria-label')).toBe('Diagram theme: Paper');
     btn.el.click();
     const checked = [...root.querySelectorAll('[role=menuitemradio][aria-checked=true]')].map((x) => x.textContent);
     expect(checked).toEqual(['✓Paper']);
+    await Promise.resolve();
+    expect(root.activeElement?.textContent).toBe('✓Paper'); // the focus moves to the theme drawn
     btn.el.click(); // a second click closes it
     expect(pops.isOpen).toBe(false);
   });
@@ -112,7 +107,7 @@ describe('createThemeButton', () => {
     const onStyle = vi.fn();
     const onEditStyle = vi.fn();
     const style = vi.fn((): StyleMenu => ({ styles: STYLES, current: 'sketch', onPick: onStyle, onEdit: onEditStyle }));
-    const btn = createThemeButton({ themes: THEMES, picked: 'default-dark', shown: 'default-dark', mode: 'dark', onPick: vi.fn(), onFollow: vi.fn(), onEdit: vi.fn(), style, popovers: pops, within: () => host, t });
+    const btn = createThemeButton({ themes: THEMES, current: 'paper', mode: 'dark', onPick: vi.fn(), onEdit: vi.fn(), style, popovers: pops, within: () => host, t });
     root.append(btn.el);
     expect(style).not.toHaveBeenCalled(); // read when the menu opens
     btn.el.click();
@@ -124,7 +119,7 @@ describe('createThemeButton', () => {
     expect(head(themes!)).toBe('Dark themes');
     expect(head(styles!)).toBe('Styles');
     const items = (g: HTMLElement): HTMLElement[] => [...g.querySelectorAll<HTMLElement>('[role^=menuitem]')];
-    expect(items(themes!).map((x) => x.textContent)).toEqual(['Follow light / dark', '✓Default Dark', 'Edit theme…']);
+    expect(items(themes!).map((x) => x.textContent)).toEqual(['✓Paper', 'Default Dark', 'Edit theme…']);
     expect(items(styles!).map((x) => x.textContent)).toEqual(['Clean', '✓Sketch', 'Mermaid', 'Edit style…']);
     // ↓ moves in the column (wrapping), → to the same row of the styles, ← back
     await Promise.resolve();
@@ -161,29 +156,29 @@ describe('createThemeButton', () => {
 
   it('on a narrow component the columns stack, and ↓ / ↑ run through both', () => {
     const { host, root, pops } = shadowHost(360);
-    const btn = createThemeButton({ themes: THEMES, picked: null, shown: 'default-light', mode: 'light', onPick: vi.fn(), onFollow: vi.fn(), style: { styles: STYLES, current: 'clean', onPick: vi.fn() }, popovers: pops, within: () => host, t });
+    const btn = createThemeButton({ themes: THEMES, current: 'default-light', mode: 'light', onPick: vi.fn(), style: { styles: STYLES, current: 'clean', onPick: vi.fn() }, popovers: pops, within: () => host, t });
     root.append(btn.el);
     btn.el.click();
     const menu = root.querySelector<HTMLElement>('[role=menu]')!;
     expect(menu.classList.contains('stacked')).toBe(true);
     const all = [...menu.querySelectorAll<HTMLElement>('[role^=menuitem]')];
-    expect(all.map((x) => x.textContent)).toEqual(['✓Follow light / dark', 'Default Light', 'Paper', '✓Clean', 'Sketch', 'Mermaid']);
-    all[2]!.focus();
-    key(all[2]!, 'ArrowDown');
-    expect(root.activeElement).toBe(all[3]);
-    key(all[3]!, 'ArrowRight'); // no columns side by side: ← / → do nothing
-    expect(root.activeElement).toBe(all[3]);
+    expect(all.map((x) => x.textContent)).toEqual(['✓Default Light', 'Paper', '✓Clean', 'Sketch', 'Mermaid']);
+    all[1]!.focus();
+    key(all[1]!, 'ArrowDown');
+    expect(root.activeElement).toBe(all[2]);
+    key(all[2]!, 'ArrowRight'); // no columns side by side: ← / → do nothing
+    expect(root.activeElement).toBe(all[2]);
     pops.close();
   });
 
   it('destroy() stops following the signal and detaches the menu', () => {
     const { root, pops } = shadowHost();
-    const shown = signal('paper');
-    const btn = createThemeButton({ themes: THEMES, picked: null, shown, mode: 'light', onPick: vi.fn(), onFollow: vi.fn(), popovers: pops, t });
+    const current = signal('paper');
+    const btn = createThemeButton({ themes: THEMES, current, mode: 'light', onPick: vi.fn(), popovers: pops, t });
     root.append(btn.el);
     const el = btn.el;
     btn.destroy();
-    shown.set('default-dark');
+    current.set('default-dark');
     expect(el.getAttribute('aria-label')).toBe('Diagram theme: Paper');
     expect(el.isConnected).toBe(false);
     el.click();

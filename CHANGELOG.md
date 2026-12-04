@@ -28,7 +28,7 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 
 ### Changed
 
-- The theme menu lists only the themes of the current light / dark mode, and a theme you pick follows the light / dark toggle through its linked theme (GitHub Light while light, GitHub Dark while dark). A theme without a linked theme stays as picked.
+- The theme menu lists only the themes of the current light / dark mode, with the theme drawn ticked, and has no **Follow light / dark** entry any more: a theme you pick always follows the light / dark toggle through its linked theme (GitHub Light while light, GitHub Dark while dark), and a theme without a linked theme gives way to Default Light or Default Dark in the other mode. With nothing picked, Default Light / Default Dark are used, as before. The `theme.follow` message key is gone.
 - A diagram without stored positions is arranged as stock Mermaid arranges it: flowcharts, state and ER diagrams are laid out with Mermaid's layout engine (dagre, from `dagre-d3-es`, bundled) and its spacing, with room for edge labels, and Mermaid's subgraph rules: a subgraph linked from outside is laid out with the nodes around it, one on its own runs in its `direction` or, without one, across its parent's. Node sizes stay mmdx's own. Files with stored positions keep them; diagrams with more than 500 links (which Mermaid does not draw) keep the faster layered layout. The core and viewer bundles grow by about 22 kB gzip.
 
 ### Fixed

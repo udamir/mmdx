@@ -86,7 +86,7 @@ The viewer, the editor and the diff share these attributes:
 
 | Attribute | Values | Default | Meaning |
 |---|---|---|---|
-| `theme` | a theme id | Default Light / Default Dark | The diagram theme. Without it, the theme follows the chrome (Default Light, Default Dark). A theme the user picks in the theme menu wins while the page is open; a pick remembered from an earlier visit comes after the attribute. Diagrams do not carry a theme |
+| `theme` | a theme id | Default Light / Default Dark | The diagram theme. Without it, the theme follows the chrome (Default Light, Default Dark). A theme the user picks in the theme menu wins while the page is open, and follows the chrome through its linked theme; a pick remembered from an earlier visit comes after the attribute. Diagrams do not carry a theme |
 | `theme-dark` | a theme id, or `auto` | — | The theme used while the chrome is dark; `auto` picks the dark theme linked to `theme` (its `counterpart`) |
 | `ui` | `light`, `dark`, `auto` | `auto` | The chrome's colour scheme; `auto` follows the user's remembered choice (the light / dark toggle), else the page (`data-theme` or `data-ui` on `<html>`), else the OS |
 | `compact` | `true`, `false`, `auto` | `auto` | The compact chrome: the same pieces, smaller and icon-only. `auto` turns it on for small hosts |

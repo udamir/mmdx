@@ -368,7 +368,7 @@ Registered by every component with a canvas (`src/view/messages.ts`): the tool d
 
 :::
 
-::: details UI blocks (82 keys)
+::: details UI blocks (81 keys)
 
 Registered by each block when it is created (`src/ui/messages/blocks.ts`, `blocks-panels.ts`, `blocks-diff.ts`): pen options, zoom bar, help popup, theme menu, export menu, panels, layer list, code view, version list, change list and filter toggles.
 
@@ -391,7 +391,6 @@ Registered by each block when it is created (`src/ui/messages/blocks.ts`, `block
 | `theme.light` | Light themes |
 | `theme.dark` | Dark themes |
 | `theme.styles` | Styles |
-| `theme.follow` | Follow light / dark |
 | `theme.edit` | Edit theme… |
 | `theme.editStyle` | Edit style… |
 | `export.tip` | Export the diagram |

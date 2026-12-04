@@ -4,10 +4,12 @@
 //   the user's pick in this session → the host's `theme` attribute (and `theme-dark` while the chrome is dark)
 //   → the pick remembered in storage (per product) → the default, which follows the chrome scheme.
 //
-// A pick follows the light / dark scheme through its linked theme (GitHub Light while the chrome is light, GitHub
-// Dark while it is dark); a theme without a linked theme of the other appearance stays. The pick itself is kept, so
-// switching back shows it again. "Follow light / dark" clears the pick. Picking a dark theme does not switch the
-// chrome to dark. The chrome scheme: an explicit `ui` (light / dark), else the user's remembered toggle, else the page's.
+// A theme always follows the light / dark scheme: a pick means its family — the pick in its own appearance, its linked
+// theme in the other (GitHub Light while the chrome is light, GitHub Dark while it is dark); a pick with no linked
+// theme shows the default theme of the other appearance (Default Light / Default Dark) until the scheme comes back. The
+// pick itself is kept. With nothing picked, the default pair follows the scheme. Picking a dark theme does not switch
+// the chrome to dark. The chrome scheme: an explicit `ui` (light / dark), else the user's remembered toggle, else the
+// page's.
 import type { StorageAdapter, ThemeSource } from '../ports.js';
 import { getShared } from '../platform/config.js';
 import { ensureBuiltinThemes } from '../platform/themes.js';
@@ -35,18 +37,12 @@ export class ThemeState {
   readonly attr: Signal<string | null>;
   /** Host attribute `theme-dark` (`auto` = the dark counterpart of `theme`). */
   readonly attrDark: Signal<string | null>;
-  /** The user's pick (null = follow light / dark); `session` when made in this component. */
+  /** The user's pick (null: none, the default pair); `session` when made in this component. */
   readonly pick: Signal<{ id: string; session: boolean } | null>;
   /** Bumped when themes are registered or changed (the shown theme may look different under the same id). */
   readonly rev: Signal<number> = signal(0);
-  private readonly resolved: ReadSignal<{ id: string; picked: string | null }>;
-  /** The theme every canvas, stage, panel and export of the component draws with. */
+  /** The theme every canvas, stage, panel and export of the component draws with (the theme menu ticks it). */
   readonly current: ReadSignal<string>;
-  /**
-   * The theme the pick shows (the theme menu ticks it): the pick, or its linked theme of the chrome's appearance;
-   * null while the attribute or the default decides.
-   */
-  readonly picked: ReadSignal<string | null>;
   /** The pick's linked theme while it is not registered yet (the core loads it, then the pick can follow the scheme). */
   readonly missingLink: ReadSignal<string | null>;
   private readonly key: string;
@@ -57,9 +53,7 @@ export class ThemeState {
     this.attrDark = signal<string | null>(o.themeDark ?? null);
     const stored = o.storage.get<string>(this.key);
     this.pick = signal<{ id: string; session: boolean } | null>(typeof stored === 'string' && stored ? { id: stored, session: false } : null);
-    this.resolved = computed(() => this.resolve());
-    this.current = computed(() => this.resolved().id);
-    this.picked = computed(() => this.resolved().picked);
+    this.current = computed(() => this.resolve());
     this.missingLink = computed(() => {
       this.rev();
       const pick = this.pick(), reg = this.o.registry;
@@ -86,33 +80,25 @@ export class ThemeState {
     this.pick.set(typeof stored === 'string' && stored ? { id: stored, session: false } : null);
   }
 
-  /** "Follow light / dark": drops the pick. */
-  follow(): void {
-    this.pick.set(null);
-    this.o.storage.remove(this.key);
-  }
-
-  private resolve(): { id: string; picked: string | null } {
+  private resolve(): string {
     this.rev();
     const reg = this.o.registry;
     const scheme = this.o.scheme();
     const pick = this.pick();
-    // the pick in the chrome's appearance: its linked theme, else the pick itself
-    const follow = (id: string): { id: string; picked: string } => {
-      const shown = linkedTheme(reg, id, scheme) ?? id;
-      return { id: shown, picked: shown };
-    };
-    if (pick?.session) return follow(pick.id);
+    // the pick's family in the chrome's appearance: the pick, its linked theme, else the default theme of that
+    // appearance (a pick not registered yet is shown as it is: it loads, then this resolves again)
+    const family = (id: string): string => (reg.has(id) ? (linkedTheme(reg, id, scheme) ?? HOUSE[scheme]) : id);
+    if (pick?.session) return family(pick.id);
     const attr = this.attr(), dark = this.attrDark();
     if (scheme === 'dark' && dark) {
       const base = attr ?? HOUSE.light;
       const known = reg.has(base) ? reg.get(base) : null;
-      if (known && known.appearance === 'dark') return { id: base, picked: null };
-      return { id: dark === 'auto' ? counterpartTheme(reg, base, 'dark') : dark, picked: null };
+      if (known && known.appearance === 'dark') return base;
+      return dark === 'auto' ? counterpartTheme(reg, base, 'dark') : dark;
     }
-    if (attr) return { id: attr, picked: null };
-    if (pick) return follow(pick.id);
-    return { id: HOUSE[scheme], picked: null };
+    if (attr) return attr;
+    if (pick) return family(pick.id);
+    return HOUSE[scheme];
   }
 }
 
