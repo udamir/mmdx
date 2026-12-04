@@ -27,7 +27,7 @@ import { createSegmented, type SegmentedOption, type SegmentedProps } from '../u
 import { MENU_CSS, openMenu } from '../ui/blocks/menu.js';
 import { h, icon } from '../ui/kit/h.js';
 import { effect, signal } from '../reactive/signal.js';
-import { I_close, I_eye, I_folder, I_palette, I_save } from '../ui/kit/icons.js';
+import { I_eye, I_folder, I_palette, I_pen, I_save } from '../ui/kit/icons.js';
 import { logoMark } from '../ui/kit/logo.js';
 import { PopoverManager, Toaster } from '../ui/kit/popover.js';
 import { Dialogs, DIALOG_CSS } from '../ui/kit/dialog.js';
@@ -82,10 +82,6 @@ mmdx-editor { position: absolute; inset: 0; height: auto; min-height: 0; }
 .card .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px; box-sizing: border-box; }
 .card .thumb.loading { opacity: .6; }
 .card .tags { color: var(--mmdx-muted); font-size: 12px; }
-.themes-dialog { position: absolute; inset: 0; z-index: 2000; background: rgba(10,12,20,.32); display: grid; place-items: center; }
-.themes-dialog > .box { width: min(1280px, calc(100% - 32px)); height: min(860px, calc(100% - 32px)); background: var(--mmdx-surface); border-radius: 12px; box-shadow: var(--mmdx-shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
-.themes-dialog .head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--mmdx-border); }
-.themes-dialog mmdx-theme-editor { flex: 1; min-height: 0; }
 .drop { position: absolute; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(79,70,229,.08); border: 2px dashed var(--mmdx-accent); font-size: 16px; color: var(--mmdx-accent); pointer-events: none; }
 .studio.dragover .drop { display: grid; }
 `;
@@ -105,6 +101,8 @@ export class DiagramStudio {
   private readonly owner = new Owner('studio');
   private examples: ExampleInfo[] = [];
   private themeSource: ThemeSource | undefined;
+  /** The shipped theme files (read only), when the studio has them. */
+  private baseThemes: ThemeSource | undefined;
   private name = 'diagram';
   /** The open document's versions: saved here and, for an example, bundled with it (its key: `example:<id>`, `file:<name>`). */
   private readonly versions: StudioVersions;
@@ -143,7 +141,8 @@ export class DiagramStudio {
       onChange: (m) => this.setMode(m),
     }));
     const saveVersion = h('button', { type: 'button', title: 'Record the current diagram as a version in its history (see History in the tool dock)', onclick: () => void this.saveVersion() }, icon(I_save), 'Save version');
-    const themesBtn = h('button', { type: 'button', title: 'Edit the diagram themes', onclick: () => void this.openThemeEditor() }, icon(I_palette), 'Theme editor');
+    const themeBtn = h('button', { type: 'button', title: 'Edit a theme: the colours diagrams are drawn in', onclick: () => void this.openLookEditor('theme') }, icon(I_palette), 'Edit theme');
+    const styleBtn = h('button', { type: 'button', title: 'Edit a style: how diagrams look (hand-drawn, fills, corners, lines, fonts)', onclick: () => void this.openLookEditor('style') }, icon(I_pen), 'Edit style');
     const plainBtn = h('button', { type: 'button', title: 'Render with stock Mermaid (what YouTrack / GitHub show)', onclick: () => void this.editorEl.plainMermaid() }, icon(I_eye), 'Plain Mermaid');
     const top = h('header', { class: 'top', part: 'toolbar' },
       h('div', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, logoMark(24)), 'Mermaid Studio'),
@@ -151,7 +150,7 @@ export class DiagramStudio {
       this.nameEl,
       h('div', { class: 'spacer' }),
       h('div', { class: 'grp seg' }, modeSwitch.el),
-      h('div', { class: 'grp' }, saveVersion, themesBtn, plainBtn));
+      h('div', { class: 'grp' }, saveVersion, themeBtn, styleBtn, plainBtn));
     const main = h('div', { class: 'main' }, this.editorEl, h('div', { class: 'drop' }, 'Drop a .mmdx / .mmd / .md file'));
     const root = h('div', { class: 'studio' }, top, main);
     this.shadow.append(root);
@@ -173,7 +172,7 @@ export class DiagramStudio {
     const sig = { signal: this.ac.signal };
     this.editorEl.addEventListener('mmdx-change', () => this.persist(), sig);
     this.editorEl.addEventListener('mmdx-dirty', () => this.nameEl.classList.toggle('dirty', this.editorEl.dirty), sig);
-    this.editorEl.addEventListener('mmdx-edit-themes', () => void this.openThemeEditor(), sig);
+    this.editorEl.addEventListener('mmdx-edit-themes', () => void this.openLookEditor('theme'), sig);
     // Diff is a comparison in the editor's History: the switch follows what History shows, whoever picks it (the
     // version panel, Esc, Back); the panel alone (nothing picked, or a version as it is) keeps Edit / View
     const docMode = (): StudioMode => (this.editorEl.readOnly ? 'view' : 'edit');
@@ -264,6 +263,7 @@ export class DiagramStudio {
     const url = q ?? this.o.themes;
     const shared = getShared();
     const base = url ? fetchThemeSource(url) : undefined;
+    this.baseThemes = base;
     // themes edited in this browser layer over the files (A.12 `mmdx.themes`)
     const store = localStorageThemeStore(this.storage, base);
     this.themeSource = store;
@@ -433,39 +433,49 @@ export class DiagramStudio {
     this.modeSwitch?.update({ options: this.modeOptions() });
   }
 
-  // ---- theme editor (dialog) ----------------------------------------------------------------------------------------
+  // ---- theme and style editors (dialogs) ---------------------------------------------------------------------------
 
-  private async openThemeEditor(): Promise<void> {
-    const mod = await import('./theme-editor.js').catch(() => null);
+  /** Opens the theme editor (`theme`) or the style editor (`style`) as a dialog over the studio. */
+  private async openLookEditor(kind: 'theme' | 'style'): Promise<void> {
+    const mod = await (kind === 'theme' ? import('./theme-editor.js') : import('./style-editor.js')).catch(() => null);
     if (this.destroyed) return;
     if (!mod) {
-      this.toaster.show('The theme editor is not available in this build', { error: true });
+      this.toaster.show(`The ${kind} editor is not available in this build`, { error: true });
       return;
     }
-    mod.defineThemeEditor();
-    const te = document.createElement('mmdx-theme-editor') as HTMLElement & { store?: unknown; source?: unknown; styleStore?: unknown };
-    const store = localStorageThemeStore(this.storage, this.themeSource);
-    te.store = store;
-    te.styleStore = localStorageStyleStore(this.storage);
-    te.setAttribute('ui', this.shell.scheme.peek());
-    // the theme the diagram is shown in (component state, §7.5; documents no longer carry one)
-    const current = this.editorEl.instance?.theme;
-    if (current) te.setAttribute('theme', current);
-    const close = h('button', { type: 'button', 'aria-label': 'Close theme editor', onclick: () => void done() }, icon(I_close));
-    const back = h('div', { class: 'themes-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Theme editor' },
-      h('div', { class: 'box' }, h('div', { class: 'head' }, h('b', null, 'Diagram themes'), close), te));
-    const done = async (): Promise<void> => {
-      const dirty = (te as HTMLElement & { dirty?: boolean }).dirty;
-      if (dirty && !(await this.dialogs.confirm('Discard theme changes?', 'Unsaved changes to the theme will be lost.', { ok: 'Discard', danger: true }))) return;
-      back.remove();
+    const core = this.editorEl.instance?.core;
+    // the theme the diagram is shown in (component state, §7.5) and the style it names
+    const theme = this.editorEl.instance?.theme;
+    const style = core?.result.styleId;
+    let el: HTMLElement;
+    if ('defineThemeEditor' in mod) {
+      mod.defineThemeEditor();
+      const te = document.createElement('mmdx-theme-editor');
+      // the shipped themes are read only (the editor starts a copy); themes edited here are kept in this browser
+      te.source = this.baseThemes;
+      te.store = localStorageThemeStore(this.storage, this.baseThemes);
+      te.styleSource = localStorageStyleStore(this.storage);
+      if (theme) te.setAttribute('theme', theme);
+      if (style) te.setAttribute('preview-style', style);
+      el = te;
+    } else {
+      mod.defineStyleEditor();
+      const se = document.createElement('mmdx-style-editor');
+      se.store = localStorageStyleStore(this.storage);
+      if (this.themeSource) se.themeSource = this.themeSource;
+      if (style) se.setAttribute('style-id', style);
+      if (theme) se.setAttribute('preview-theme', theme);
+      el = se;
+    }
+    el.setAttribute('presentation', 'dialog');
+    el.setAttribute('ui', this.shell.scheme.peek());
+    // a saved theme or style is registered in the shared registry by the editor: redraw with it
+    el.addEventListener(`mmdx-${kind}-saved`, () => this.editorEl.instance?.redraw());
+    el.addEventListener(`mmdx-${kind}-close`, () => {
+      el.remove();
       this.editorEl.instance?.redraw();
-    };
-    back.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && !ev.defaultPrevented) void done();
     });
-    // a saved theme is registered in the shared registry by the theme editor: redraw with it
-    te.addEventListener('mmdx-theme-saved', () => this.editorEl.instance?.redraw());
-    this.shadow.append(back);
+    this.shadow.append(el);
   }
 }
 
