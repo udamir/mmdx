@@ -10,5 +10,10 @@ export const STYLE_SKETCH: StyleFile = {
   "look": {
     "handDrawn": 60,
     "fillStyle": "hachure"
+  },
+  "mindmap": {
+    "root": {
+      "strokeWidth": 2
+    }
   }
 };

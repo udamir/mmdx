@@ -104,7 +104,7 @@ The built-in styles are bundled in every component and are also files in `@mmdx/
 %%@ node cache {"fillStyle":"dots"}
 ```
 
-Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
+Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. A label that would not stand out on the page once its fill is hatched or removed — light text drawn for a dark fill, as on a mindmap's root — takes the fill's colour (else the outline's, else the theme's text colour), and that fill is hatched fainter. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
 
 ### Presets live in the diagram
 
