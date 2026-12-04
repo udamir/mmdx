@@ -32,7 +32,7 @@ import type { ModuleScope, Registration, ViewModule } from './module.js';
 import { SceneStack, type CanvasArea, type SceneSource } from './scene.js';
 import { createShell, SHELL_CSS, type Shell } from './shell.js';
 import { themeLoader, ThemeState, type Scheme, type UiOption } from './theme.js';
-import type { Display, DockItem, ExportFormat, Mode, PanelItem, SlotName, Stage, Tool, ViewActions, ViewEvents } from './types.js';
+import type { Display, DockItem, ExportFormat, Mode, PanelItem, SlotName, Stage, StyleChoice, Tool, ViewActions, ViewEvents } from './types.js';
 
 
 /**
@@ -161,6 +161,8 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
   readonly paramItems: KernelList<DockItem> = kernelList<DockItem>();
   /** Side panels of the left and right stacks, contributed by modules. */
   readonly panelItems: KernelList<PanelItem> = kernelList<PanelItem>();
+  /** The diagram's style in the theme menu (claimed by the editor, which can write it); null: the menu lists themes only. */
+  readonly styleChoice: KernelSlot<StyleChoice> = kernelSlot<StyleChoice>();
 
   /** What the kernel set up (effects, listeners, subscriptions), let go on destroy. */
   protected readonly owner = new Owner('kernel');
@@ -221,6 +223,12 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.scheme = component.scheme;
     this.themes = new ThemeState({ registry: this.ctx.themes, storage: this.storage, product: o.product, scheme: this.scheme, theme: o.theme, themeDark: o.themeDark });
     this.loadTheme = themeLoader(this.ctx.themes, () => this.source, () => !this.destroyed);
+    // a pick follows the light / dark scheme through its linked theme, which may not be loaded yet (Default Dark is a
+    // chunk, others come from the theme source): loading it registers it, and the pick re-resolves
+    this.owner.add(effect(() => {
+      const link = this.themes.missingLink();
+      if (link) untracked(() => void this.loadTheme(link));
+    }));
     // an icon pack (or the icon code) finished loading: what was drawn as an empty box or a placeholder can show now
     this.owner.add(this.ctx.icons.onChange(() => {
       if (!this.destroyed) this.invalidate();

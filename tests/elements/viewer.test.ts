@@ -357,6 +357,18 @@ describe('schemeToggle option', () => {
     expect(host.shadowRoot!.querySelector('.view-params .vp-mode')).not.toBeNull();
     host.remove();
   });
+  it('the theme menu of the read-only viewer lists the themes only (no Styles column: the style is the diagram\'s)', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    new DiagramViewer(host, { lazy: false, source: 'flowchart LR\n  a --> b', controls: ['theme'], ui: 'light', storage: memoryStorage() });
+    await settle(host, '.view-params .mmdx-theme-btn');
+    host.shadowRoot!.querySelector<HTMLButtonElement>('.view-params .mmdx-theme-btn')!.click();
+    const menu = host.shadowRoot!.querySelector('[role=menu]')!;
+    expect(menu.querySelector('.tm-themes')).not.toBeNull();
+    expect(menu.querySelector('.tm-styles')).toBeNull();
+    expect([...menu.querySelectorAll('.tm-themes [role=menuitemradio]')].some((b) => b.textContent?.includes('Default Dark'))).toBe(false);
+    host.remove();
+  });
   it('schemeToggle: false keeps the theme menu and drops the toggle (the host sets ui)', async () => {
     const host = document.createElement('div');
     document.body.append(host);

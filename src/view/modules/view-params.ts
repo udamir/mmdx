@@ -1,7 +1,8 @@
 // viewParams (component architecture §7.4, §7.5): the bar top right — the light / dark chrome toggle, the theme
-// menu (Follow light / dark, then the themes grouped light / dark), the labelled `Export` menu with the formats the
-// modules contribute (`core.exportFormats`), then the controls other modules add (`core.paramItems`, e.g. the
-// editor's ⋯ menu). The theme is the component's state: a pick never touches the document or the chrome scheme.
+// menu (Follow light / dark and the themes of the chrome's appearance; beside them the styles, where a module claims
+// `core.styleChoice`: the editor in Edit mode), the labelled `Export` menu with the formats the modules contribute
+// (`core.exportFormats`), then the controls other modules add (`core.paramItems`, e.g. the editor's ⋯ menu). The
+// theme is the component's state: a pick never touches the document or the chrome scheme; the style is the document's.
 import { createExportMenu, EXPORT_MENU_CSS } from '../../ui/blocks/export-menu.js';
 import { MENU_CSS } from '../../ui/blocks/menu.js';
 import { createSchemeToggle, SCHEME_TOGGLE_CSS } from '../../ui/blocks/scheme-toggle.js';
@@ -57,6 +58,13 @@ export const viewParamsModule: ViewModule<ViewCore> = {
         // the pick the shown theme comes from (not a remembered pick the host's `theme` attribute overrides)
         picked: core.themes.picked,
         shown: core.themes.current,
+        mode: core.scheme,
+        // the Styles column, read when the menu opens: only where the style can be written now
+        style: () => {
+          const c = core.styleChoice();
+          if (!c?.editable()) return null;
+          return { styles: core.ctx.themes.styles().map((x) => ({ id: x.id, name: x.name })), current: c.current(), onPick: (id: string) => c.choose(id) };
+        },
         onPick: (id) => core.themes.choose(id),
         onFollow: () => core.themes.follow(),
         popovers: core.popovers,

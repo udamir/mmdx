@@ -17,17 +17,37 @@ const linkOf = (reg: ThemeRegistry, id: string): string | undefined => {
 };
 
 /**
+ * The linked theme of `id` with the appearance `want`: the theme itself when its appearance already matches, else its
+ * linked theme (or a theme that links to it), both registered; null when it has none (no house fallback).
+ */
+export function linkedTheme(reg: ThemeRegistry, id: string | null | undefined, want: Appearance): string | null {
+  const cur = canonicalId(id);
+  if (!reg.has(cur)) return null;
+  if (appearanceOf(reg, cur) === want) return cur;
+  const ok = (c: string | undefined): c is string => !!c && c !== cur && reg.has(c) && appearanceOf(reg, c) === want;
+  const linked = linkOf(reg, cur);
+  if (ok(linked)) return linked;
+  for (const t of reg.list()) if (linkOf(reg, t.id) === cur && ok(t.id)) return t.id;
+  return null;
+}
+
+/** The theme's own link when it names a theme that is not registered yet (to load before `linkedTheme` can use it). */
+export function unloadedLink(reg: ThemeRegistry, id: string | null | undefined): string | null {
+  const cur = canonicalId(id);
+  if (!reg.has(cur)) return null;
+  const c = linkOf(reg, cur);
+  return c && !reg.has(canonicalId(c)) ? canonicalId(c) : null;
+}
+
+/**
  * The theme to show for a diagram whose own theme is `id` when the UI is `want`: the theme itself when its appearance
  * already matches, else its linked theme (or a theme that links to it), else the house theme of that appearance.
  */
 export function counterpartTheme(reg: ThemeRegistry, id: string | null | undefined, want: Appearance): string {
   const own = canonicalId(id);
   const cur = reg.has(own) ? own : BASELINE;
-  if (appearanceOf(reg, cur) === want) return cur;
-  const ok = (c: string | undefined): c is string => !!c && c !== cur && reg.has(c) && appearanceOf(reg, c) === want;
-  const linked = linkOf(reg, cur);
-  if (ok(linked)) return linked;
-  for (const t of reg.list()) if (linkOf(reg, t.id) === cur && ok(t.id)) return t.id;
+  const linked = linkedTheme(reg, cur, want);
+  if (linked) return linked;
   const house = HOUSE[want];
   return reg.has(house) && appearanceOf(reg, house) === want ? house : cur;
 }

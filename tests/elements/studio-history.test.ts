@@ -227,7 +227,7 @@ describe('History in the viewer', () => {
     v.historySession!.viewVersion(versions[1].id);
     await wait(() => v.core.stage.peek() === 'history');
     v.set({ source: 'flowchart LR\n  fresh[Brand new step] --> b[End]' });
-    v.core.themes.choose('default-dark');
+    v.core.chooseScheme('dark'); // the theme follows: Default Dark
     // nothing of the document is painted over History
     expect(root.querySelector('.body-layer')!.textContent).not.toContain('Brand new step');
     v.toggleHistory(false);

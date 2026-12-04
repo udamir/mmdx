@@ -5,9 +5,10 @@
 import type { Messages } from '../../i18n.js';
 
 export const BLOCK_MESSAGES_PANELS: Messages = {
-  // ---- theme menu (the editor's keys, plus Follow light / dark)
-  'theme.menu': 'Diagram theme', 'theme.current': 'Diagram theme: {name}', 'theme.light': 'Light themes', 'theme.dark': 'Dark themes',
-  'theme.follow': 'Follow light / dark', 'theme.edit': 'Edit themes…',
+  // ---- theme menu (the editor's keys, plus Follow light / dark and the Styles column)
+  'theme.menu': 'Diagram theme', 'theme.menuStyle': 'Diagram theme and style', 'theme.current': 'Diagram theme: {name}',
+  'theme.light': 'Light themes', 'theme.dark': 'Dark themes', 'theme.styles': 'Styles',
+  'theme.follow': 'Follow light / dark', 'theme.edit': 'Edit theme…', 'theme.editStyle': 'Edit style…',
   // ---- export menu
   'export.tip': 'Export the diagram',
   // ---- side panel (close button) and panel stack (splitters and the width grip)

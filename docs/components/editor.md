@@ -184,7 +184,7 @@ editor.features = 'code-panel properties layers';  // only these
 | `autoLayout` | `true` | The `autoLayout` action: forget the manual positions of the whole diagram (hosts offer it through `editor.instance.core.run('autoLayout')`) |
 | `plainMermaid` | `true` | `plainMermaid()`: the diagram rendered by stock Mermaid in a dialog (in a bundled app, give it Mermaid with `configure({ mermaid: () => import('mermaid') })`) |
 | `open` | `false` | Opening files: dropping `.mmdx`, `.mmd`, `.md` (its first Mermaid block), `.txt` or a `.json` layout sidecar on the canvas, and the `openFiles` action |
-| `themePicker` | `true` | The theme menu in the view parameters |
+| `themePicker` | `true` | The theme menu in the view parameters (themes of the current light / dark appearance; in Edit mode also the diagram's styles) |
 | `schemeToggle` | `true` | The light / dark toggle next to the theme menu; turn it off when the host sets `ui` |
 | `export` | `true` | Export in the view parameters, and `exportAs()` |
 | `exportFormats` | `['mmdx', 'mmd', 'svg', 'png']` | The export formats offered (object form only) |
@@ -204,7 +204,7 @@ editor.features = 'code-panel properties layers';  // only these
 
 ## Styles and presets
 
-- **The diagram's style**: the page toolbar has a **Style** choice (Clean, Sketch, Mermaid and the styles the host registers or gives through `styleSource`), and Properties → Page has **Style** and a **Hand-drawn** slider; they write `%%@ canvas {"style": …, "handDrawn": …}`. The theme menu changes only the colours. See [Styles](/guide/themes#styles).
+- **The diagram's style**: the page toolbar has a **Style** choice (Clean, Sketch, Mermaid and the styles the host registers or gives through `styleSource`), and Properties → Page has **Style** and a **Hand-drawn** slider; they write `%%@ canvas {"style": …, "handDrawn": …}`. In Edit mode the theme menu (view parameters) has a **Styles** column beside the themes that sets the style the same way; its themes column changes only the colours and lists the themes of the current light / dark appearance. See [Styles](/guide/themes#styles).
 - **Page settings**: the page toolbar and Properties set the background, grid, proportions, routing, padding and, per type, the sequence spacing, **Block kind tags** (`blockTags`) and the state diagram's **Composite colours** (`composites`) directly; there are no page presets.
 - **Fill style**: items with a fill (nodes, groups, participants, notes, blocks, boxes, tables, states, composites, mindmap nodes) have a **Fill style** field in Properties: solid, hachure, cross-hatch, dots, zigzag or none.
 - **Presets**: the preset picker lists Default, the diagram's presets (`%%@ style.<kind> <name>`) and **Save as preset**, every tile drawn in the selected item's own shape. Save as preset keeps the item's look but not its shape, and **Reset style** keeps the item's shape.

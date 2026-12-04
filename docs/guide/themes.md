@@ -132,7 +132,7 @@ A diagram that names a style the page does not have is drawn with Clean, with an
 
 ## Light and dark pairs
 
-Every theme has an `appearance` (`light` or `dark`) and names the linked theme of the other appearance in `counterpart`. When a component's chrome is dark and its `theme-dark` is `auto`, it shows the counterpart of its `theme`. A theme without a usable link falls back to the house pair, Default Light and Default Dark. The diagram's style is the same in both.
+Every theme has an `appearance` (`light` or `dark`) and names the linked theme of the other appearance in `counterpart`. When a component's chrome is dark and its `theme-dark` is `auto`, it shows the counterpart of its `theme`. A theme without a usable link falls back to the house pair, Default Light and Default Dark. A theme the user picks in the theme menu follows the light / dark toggle the same way (see [How a component picks its theme](#how-a-component-picks-its-theme)). The diagram's style is the same in both.
 
 ```html
 <!-- GitHub Light on a light page, GitHub Dark on a dark one -->
@@ -167,7 +167,9 @@ A diagram does not carry a theme: the theme belongs to the component that shows 
 3. the user's pick remembered in the component's storage, per component kind (`viewer.theme`, `editor.theme`, `diff.theme`);
 4. Default Light or Default Dark, following the chrome's light / dark scheme.
 
-The light / dark toggle only changes the chrome (see [`ui`](/guide/styling#light-dark-and-auto)); a picked theme stays. The first entry of the theme menu, **Follow light / dark**, drops the pick. Picking a theme never writes the document.
+A picked theme follows the light / dark toggle through its linked theme: pick GitHub Light, switch the chrome to dark, and the diagram is shown in GitHub Dark; switch back and it is GitHub Light again. A theme with no linked theme of the other appearance stays as picked. The toggle never changes the pick itself, and picking a theme never switches the chrome (see [`ui`](/guide/styling#light-dark-and-auto)). Picking a theme never writes the document.
+
+The theme menu lists the themes of the chrome's current appearance — the light themes while the chrome is light, the dark ones while it is dark — after **Follow light / dark**, which drops the pick. A picked theme that has no linked theme stays listed (ticked) in the other appearance too. In the editor, in Edit mode, the menu has a second column, **Styles**: the built-in styles and the host's, with the diagram's style ticked; picking one writes `%%@ canvas {"style": …}` as the page toolbar's Style choice does (one undo step). The viewer and the diff show the themes only, since the style belongs to the diagram. ↑ / ↓ move within a column, ← / → between the columns, Esc closes the menu; in a narrow component the two columns stack.
 
 The viewer shows the theme menu with `controls="theme"`; the editor and the diff show it by default. Hosts that set `ui` themselves can hide the light / dark toggle and keep the menu: `scheme-toggle="false"` on the viewer, the `schemeToggle` feature on the editor.
 
