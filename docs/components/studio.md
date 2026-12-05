@@ -39,6 +39,7 @@ The attributes are read when the studio is created; changing them later has no e
 | `persist` | — | `'local'[]` | `local` | `local` keeps the last document in browser storage; empty keeps nothing |
 | `initial` | — | `string` | the first example | Example id to open when nothing is stored |
 | `wheel` | — | `'zoom' \| 'always' \| 'ctrl' \| 'never'` | `zoom` | The mouse wheel on the canvas (the editor's `wheel`) |
+| `wheel-activation` | — | `'focus' \| 'always'` | `focus` | When the wheel reaches the canvas: once the editor is clicked or focused, or `always` at once (the editor's `wheel-activation`) |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where the document, the versions, edited themes and preferences are kept |
 | — | `images` | [`ImageStore`](/api/adapters#images) or `null` | `null` | The host's image store, handed to the editor: its image library and where uploads go (see the editor's [`images`](/components/editor#images)). It can be set at any time |
 

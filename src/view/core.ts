@@ -19,6 +19,8 @@ import { clearHighlight, hoverHighlight } from '../dom/highlight.js';
 import { domImageSizes, onImageSize } from '../dom/image-sizes.js';
 import { observeSize } from '../dom/resize.js';
 import type { StrokeStore } from '../dom/pen.js';
+import type { WheelActivation } from '../dom/viewport.js';
+import { isTextTarget } from '../ui/kit/keys.js';
 import { registerMessages, type I18n } from '../i18n.js';
 import { VIEW_MESSAGES } from './messages.js';
 import { PopoverManager, Toaster } from '../ui/kit/popover.js';
@@ -66,6 +68,12 @@ export interface ViewCoreOptions {
   themeDark?: string;
   /** The `compact` preset (§7.6): on, off, or automatic below a host size (default). */
   compact?: boolean | 'auto';
+  /**
+   * When scrolling over the canvases reaches them (default `focus`): once the component is active — clicked, tapped or
+   * focused with the keyboard, until the focus leaves it or Esc — so an embedded diagram scrolls with the page like an
+   * image until then; `always`: at once.
+   */
+  wheelActivation?: WheelActivation;
   /** The product's own CSS, adopted after the tokens and the base sheet. */
   css: readonly string[];
   /** The shell's root element: its class and role. */
@@ -131,6 +139,14 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
   readonly tool: ReadSignal<Tool> = this.toolState;
   /** The `compact` preset in effect (`setCompact`; automatic below a host size). */
   readonly compact: ReadSignal<boolean>;
+  /** When scrolling reaches the canvases (`setWheelActivation`). */
+  private readonly wheelActivationState: Signal<WheelActivation>;
+  readonly wheelActivation: ReadSignal<WheelActivation>;
+  /** The user made the component active: clicked or tapped it, or focused it; the focus leaving it or Esc ends it. */
+  private readonly engagedState = signal(false);
+  readonly engaged: ReadSignal<boolean> = this.engagedState;
+  /** When the "click to zoom" hint last showed (a pinch is a burst of events: one hint). */
+  private hintAt = 0;
   /** What the open panel stacks take from the canvas area (`--inset-l` / `--inset-r`); null: the product's CSS decides (`setStackInsets`). */
   readonly stackInsets: ReadSignal<{ left: number; right: number } | null>;
   /** Layers shown by the host's override (viewer / diff); undefined = the document's own visibility. */
@@ -200,6 +216,8 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.live = shell.live;
     this.compact = shell.compact;
     this.stackInsets = shell.stackInsets;
+    this.wheelActivationState = signal<WheelActivation>(o.wheelActivation ?? 'focus');
+    this.wheelActivation = this.wheelActivationState;
     // fit() uses the whole canvas: the panels float over it, so the diagram is as large as the window allows
     // pan and zoom fire `view` in every product, as documented (B45: only the editor fired it)
     const canvasOptions = (): CanvasOptions => ({
@@ -208,6 +226,9 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
         o.canvas.onView?.(v);
         this.modules.bus.fire('view', undefined);
       },
+      // every canvas of the component (side by side, History's) is active with it
+      active: () => this.wheelLive(),
+      onInactiveZoom: () => this.showWheelHint(),
     });
     this.canvas = new DiagramCanvas(this.area, canvasOptions());
     shell.placeAreaSlots();
@@ -275,6 +296,63 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.root.addEventListener('keydown', (ev) => {
       this.shortcuts.handle(ev, { mode: this.mode.peek(), stage: this.stage.peek() });
     }, { signal: this.ac.signal });
+    this.watchActivation();
+  }
+
+  // ---- wheel activation -------------------------------------------------------------------------------------------
+
+  /**
+   * The component becomes active when the user presses a mouse or pen button in it (a touch: when it is tapped) or the
+   * focus comes into it (Tab); it stops being active when the focus leaves it or on an Esc nothing else took. Clicks
+   * pass through as usual: the first one also follows a link or selects. While `wheelActivation` is `focus`, the root
+   * shows the state (`data-wheel`: `idle` lets touch scroll the page, `active` draws a thin ring).
+   */
+  private watchActivation(): void {
+    const root = this.root, sig = { signal: this.ac.signal };
+    const engage = (): void => this.engagedState.set(true);
+    root.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      engage();
+      // the canvas does not take the focus itself (its drag prevents the press): the root does, so a click outside ends it
+      if (!this.shadow.activeElement) this.focus();
+    }, { capture: true, ...sig });
+    root.addEventListener('click', engage, { capture: true, ...sig });
+    root.addEventListener('focusin', engage, sig);
+    root.addEventListener('focusout', (ev) => {
+      const to = ev.relatedTarget;
+      if (to instanceof Node && root.contains(to)) return;
+      // the focus may come back at once (an element that held it removed, the window left and back): read it after
+      setTimeout(() => {
+        if (!this.destroyed && !this.shadow.activeElement) this.engagedState.set(false);
+      }, 0);
+    }, sig);
+    root.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || ev.defaultPrevented || isTextTarget(ev.composedPath()[0] ?? ev.target)) return;
+      this.engagedState.set(false);
+    }, sig);
+    this.owner.add(effect(() => {
+      const gated = this.wheelActivationState() === 'focus';
+      if (gated) root.dataset['wheel'] = this.engagedState() ? 'active' : 'idle';
+      else delete root.dataset['wheel'];
+    }));
+  }
+
+  /** Scrolling over the canvases reaches them: always, or while the component is active. */
+  wheelLive(): boolean {
+    return this.wheelActivationState.peek() === 'always' || this.engagedState.peek();
+  }
+
+  /** When scrolling reaches the canvases: `focus` (once the component is active) or `always`. */
+  setWheelActivation(a: WheelActivation): void {
+    this.wheelActivationState.set(a);
+  }
+
+  /** A ⌘ / Ctrl + wheel or a pinch over the idle component zoomed the page: a short toast says how to zoom the diagram. */
+  private showWheelHint(): void {
+    const now = Date.now();
+    if (now - this.hintAt < 2000) return;
+    this.hintAt = now;
+    this.toaster.show(this.i18n.t('view.clickToZoom'), { ms: 1500 });
   }
 
   /** Whether a feature is on (`controls` / `features` of the product). Read while installing, it is the module's: a change installs the module again. */

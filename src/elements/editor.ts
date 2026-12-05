@@ -51,6 +51,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<EditorOptions>>> = {
   name: ['name', attr.nonEmpty], theme: ['theme', text], 'theme-dark': ['themeDark', text],
   compact: ['compact', attr.compact],
   wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
   features: ['features', (v) => {
     if (v === null) return undefined;
     const on = new Set(words(v).map((w) => w.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())));
@@ -107,13 +108,14 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
         case 'themeDark':
         case 'compact':
         case 'wheel':
-          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'zoom' });
+        case 'wheelActivation':
+          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'zoom', wheelActivation: 'focus' });
           break;
         case 'panels':
           core.setPanels({ ...p.panels });
           break;
         case 'storage':
-          applyKernelPatch(core, { storage: p.storage }, { wheel: 'zoom' });
+          applyKernelPatch(core, { storage: p.storage }, { wheel: 'zoom', wheelActivation: 'focus' });
           break;
         case 'themeSource':
           core.setThemeSource(p.themeSource);

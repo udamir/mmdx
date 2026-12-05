@@ -18,7 +18,7 @@ import { ExamplesGallery, type ExampleInfo } from './studio-gallery.js';
 import { StudioVersions } from './studio-versions.js';
 import { readDocumentFiles } from '../editor/lib/files.js';
 import { download } from '../dom/export.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { DIAGRAM_TYPES } from '../core/kinds/info.js';
 import { kindUi } from '../ui/diagram/kind-ui.js';
 import { starterSource, type StarterType } from '../core/starter.js';
@@ -52,6 +52,8 @@ export interface StudioOptions {
   images?: ImageStore | null;
   /** What the mouse wheel does on the canvas: see the editor's `wheel`. */
   wheel?: WheelMode;
+  /** When the wheel reaches the canvas: see the editor's `wheelActivation` (default `focus`). */
+  wheelActivation?: WheelActivation;
 }
 
 const STORE_KEY = 'studio.doc';
@@ -131,6 +133,7 @@ export class DiagramStudio {
     this.editorEl.features = { open: true };
     this.editorEl.setAttribute('ui', shell.scheme.peek());
     if (opts.wheel) this.editorEl.setAttribute('wheel', opts.wheel);
+    if (opts.wheelActivation) this.editorEl.setAttribute('wheel-activation', opts.wheelActivation);
     if (opts.images) this.editorEl.images = opts.images;
     this.nameEl = h('span', { class: 'name', title: 'File name' });
     const newBtn = h('button', { type: 'button', class: 'primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => this.openNewMenu(newBtn) }, '＋ New');
@@ -486,6 +489,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<StudioOptions>>> = {
   examples: ['examples', attr.nonEmpty], themes: ['themes', attr.nonEmpty], initial: ['initial', attr.nonEmpty],
   persist: ['persist', attr.listOf(['local'])],
   wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
 };
 
 export class MmdxStudioElement extends MmdxElement<StudioOptions, DiagramStudio> {

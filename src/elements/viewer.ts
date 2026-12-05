@@ -19,7 +19,7 @@ import { standaloneSvg } from '../core/pipeline-core.js';
 import { summarize } from '../core/summary.js';
 import { effect } from '../reactive/signal.js';
 import type { Diagnostic, Rect } from '../core/types.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { h } from '../ui/kit/h.js';
 import { VIEWER_CSS } from '../view/styles.js';
 import { ViewCore } from '../view/core.js';
@@ -42,8 +42,10 @@ export interface ViewerOptions {
   interactive?: boolean;
   lazy?: boolean;
   layers?: readonly string[];
-  /** What the mouse wheel does: `zoom` (default) zooms at the pointer, Shift + wheel pans; `ctrl` leaves page scroll free (only ⌘ / Ctrl + wheel zooms); `always` pans; `never`. */
+  /** What the mouse wheel does once it reaches the diagram: `zoom` (default) zooms at the pointer, Shift + wheel pans; `ctrl`: only ⌘ / Ctrl + wheel zooms; `always` pans; `never`. */
   wheel?: WheelMode;
+  /** When the wheel, a pinch and touch reach the diagram: `focus` (default) once it is clicked or focused, scrolling with the page like an image till then; `always`: at once. */
+  wheelActivation?: WheelActivation;
   fallback?: FallbackMode;
   label?: string;
   labels?: boolean;
@@ -183,7 +185,7 @@ export class DiagramViewer {
     Object.assign(this.o, patch);
     for (const k of Object.keys(patch) as (keyof ViewerOptions)[]) if (patch[k] === undefined) delete this.o[k];
     const core = this.core;
-    applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'zoom' });
+    applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'zoom', wheelActivation: 'focus' });
     if (changed('themeSource')) core.setThemeSource(this.o.themeSource);
     if (changed('styleSource')) core.setStyleSource(this.o.styleSource);
     if (changed('ctx')) warnOnce('viewer: `ctx` is read when the viewer is created');
@@ -367,6 +369,7 @@ const { text, bool } = attr;
 /** Attributes and the option each one sets (absent: the option's default; the element's default fit is `width`). */
 const ATTRS: Readonly<Record<string, AttrSpec<ViewerOptions>>> = {
   src: ['src', text], theme: ['theme', text], 'theme-dark': ['themeDark', text], fit: ['fit', (v) => v ?? 'width'], wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
   fallback: ['fallback', text], label: ['label', text], ui: ['ui', attr.ui], interactive: ['interactive', bool], lazy: ['lazy', bool], labels: ['labels', bool],
   'hover-highlight': ['hoverHighlight', bool], 'scheme-toggle': ['schemeToggle', bool], compact: ['compact', attr.compact],
   // `list` (the former text outline) now opens the code view

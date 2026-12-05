@@ -30,7 +30,7 @@ import type { BoxGeom, GeometryIndex } from '../core/render/types.js';
 import { itemKey, type ItemKind, type ItemRef, type Rect } from '../core/types.js';
 import type { TextFormat, TextFormats } from './ops/format.js';
 import { clearHighlight, HIGHLIGHT_CSS, highlightItems } from '../dom/highlight.js';
-import type { Viewport, WheelMode } from '../dom/viewport.js';
+import type { Viewport, WheelActivation, WheelMode } from '../dom/viewport.js';
 import { Dialogs, DIALOG_CSS } from '../ui/kit/dialog.js';
 import { signal, untracked, type ReadSignal } from '../reactive/signal.js';
 import { ALIASES } from '../ui/kit/base.js';
@@ -224,6 +224,8 @@ export interface EditorCoreOptions {
   compact?: boolean | 'auto';
   /** What the mouse wheel does on the canvas (default `zoom`). */
   wheel?: WheelMode;
+  /** When the wheel reaches the canvas (default `focus`: once the editor is active). */
+  wheelActivation?: WheelActivation;
   /** CSS of the installed modules' that is not in their `css` (adopted after the editor's own). */
   css?: readonly string[];
 }

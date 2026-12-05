@@ -1,6 +1,6 @@
 // Importing an element module must not throw outside a browser (SSR frameworks import components on the server;
 // Node build scripts import entry points). Elements extend this instead of HTMLElement directly.
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 
 const ElementBase: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as unknown as typeof HTMLElement);
@@ -94,6 +94,8 @@ export const attr = {
   ui: oneOf<'light' | 'dark' | 'auto'>(['light', 'dark', 'auto']),
   /** What the mouse wheel does (`wheel`). */
   wheel: oneOf<WheelMode>(['ctrl', 'always', 'zoom', 'never']),
+  /** When the wheel reaches the diagram (`wheel-activation`). */
+  wheelActivation: oneOf<WheelActivation>(['focus', 'always']),
 };
 
 /**

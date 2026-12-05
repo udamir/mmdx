@@ -92,7 +92,8 @@ Each attribute sets the `EditorOptions` option of the same name in camelCase (`r
 | `theme-dark` | — | `string` | — | The theme while the chrome is dark; `auto` picks the dark theme linked to `theme` |
 | `ui` | — | `'light' \| 'dark' \| 'auto'` | `auto` | Chrome colour scheme |
 | `compact` | — | `boolean \| 'auto'` | `auto` | The compact chrome (smaller, icon-only); automatic on small hosts |
-| `wheel` | — | `'zoom' \| 'always' \| 'ctrl' \| 'never'` | `zoom` | The mouse wheel on the canvas: `zoom` zooms at the pointer (Shift + wheel and a sideways scroll pan, a pinch zooms); `always` pans (⌘ / Ctrl + wheel or a pinch zooms); `ctrl` and `never` as in the viewer |
+| `wheel` | — | `'zoom' \| 'always' \| 'ctrl' \| 'never'` | `zoom` | The mouse wheel on the canvas once the editor is active: `zoom` zooms at the pointer (Shift + wheel and a sideways scroll pan, a pinch zooms); `always` pans (⌘ / Ctrl + wheel or a pinch zooms); `ctrl` and `never` as in the viewer |
+| `wheel-activation` | — | `'focus' \| 'always'` | `focus` | `focus`: the wheel, a pinch and touch reach the canvas once the editor is clicked or focused (until the focus leaves it or Esc), so an editor in a long page scrolls with it till then; `always`: at once — for an editor that fills the page. As in the [viewer](/components/viewer) |
 | — | `modules` | `readonly EditorModule[]` | `DEFAULT_MODULES` | The editor's feature modules (advanced: add or replace modules; a host's module is typed with `EditorModule`, whose scope's `core` is an `EditorModuleApi`) |
 | — | `themeSource` | `ThemeSource` | `configure({ themeSource })` | Where themes the page has not loaded come from |
 | — | `styleSource` | `StyleSource` | — | Styles of the host (`{ list, get, subscribe? }`): every style of the source is registered when it is set, so diagrams that name one (`%%@ canvas {"style": …}`) draw with it. See [Styles](/guide/themes#styles) |

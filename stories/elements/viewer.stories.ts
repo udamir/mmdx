@@ -13,6 +13,7 @@ type ViewerArgs = {
   labels: boolean;
   hoverHighlight: boolean;
   wheel: 'zoom' | 'ctrl' | 'always' | 'never';
+  wheelActivation: 'focus' | 'always';
   fallback: 'mermaid' | 'source' | 'error';
   ui: 'light' | 'dark' | 'auto';
   height: number;
@@ -32,6 +33,7 @@ function viewer(a: Partial<ViewerArgs>, src?: string): HTMLElement {
   if (a.labels) el.setAttribute('labels', '');
   if (a.hoverHighlight) el.setAttribute('hover-highlight', '');
   if (a.wheel) el.setAttribute('wheel', a.wheel);
+  if (a.wheelActivation) el.setAttribute('wheel-activation', a.wheelActivation);
   if (a.fallback) el.setAttribute('fallback', a.fallback);
   if (a.ui) el.setAttribute('ui', a.ui);
   if (a.label) el.setAttribute('label', a.label);
@@ -74,7 +76,8 @@ const meta: Meta<ViewerArgs> = {
     themeDark: { control: 'select', options: ['', ...THEME_IDS], description: 'Theme used when the page is dark (`theme-dark`).' },
     fit: { control: 'inline-radio', options: ['width', 'contain', 'none'] },
     controls: { control: 'check', options: ['zoom', 'layers', 'pen', 'code', 'export', 'fullscreen'] },
-    wheel: { control: 'inline-radio', options: ['zoom', 'ctrl', 'always', 'never'] },
+    wheel: { control: 'inline-radio', options: ['zoom', 'ctrl', 'always', 'never'], description: 'What the wheel does once the viewer is active.' },
+    wheelActivation: { control: 'inline-radio', options: ['focus', 'always'], description: 'When the wheel reaches the diagram (`wheel-activation`): once it is clicked or focused, or at once.' },
     fallback: { control: 'inline-radio', options: ['mermaid', 'source', 'error'], description: 'What to show for diagram types mmdx does not render.' },
     ui: uiArg,
     height: { control: { type: 'number', min: 0, step: 20 }, description: 'Fixed height in px (0 = natural height).' },
@@ -87,6 +90,7 @@ const meta: Meta<ViewerArgs> = {
     labels: false,
     hoverHighlight: false,
     wheel: 'zoom',
+    wheelActivation: 'focus',
     fallback: 'mermaid',
     height: 0,
     label: '',
@@ -168,7 +172,27 @@ export const HoverHighlight: Story = {
   args: { source: example('fusion-services'), hoverHighlight: true, labels: true, controls: ['zoom', 'code'] },
 };
 
-export const WheelCtrl: Story = { name: 'Page scroll free (wheel="ctrl")', args: { wheel: 'ctrl', height: 400, fit: 'contain' } };
+/** Text around the viewers, so the page scrolls past them. */
+const filler = (n: number): HTMLElement => {
+  const p = document.createElement('p');
+  p.style.cssText = 'font:14px/1.6 system-ui;color:#6b7385;margin:0;';
+  p.textContent = 'Scroll the page over the diagrams: they scroll with it like images. Click one (or Tab to it) and the wheel zooms it; click outside or press Esc to give the wheel back to the page. '.repeat(n);
+  return p;
+};
+
+export const InALongPage: Story = {
+  name: 'In a long page (wheel activation)',
+  render: (a) => frame(filler(6), viewer({ ...a, source: example('production-microservices') }), filler(10), viewer(a), filler(14)),
+  parameters: { docs: { description: { story: 'The default `wheel-activation="focus"`: until a viewer is clicked, tapped or focused, the wheel (with Shift or ⌘ / Ctrl too) and touch scroll the page; ⌘ / Ctrl + wheel shows a short "Click to zoom" hint. Once active (a thin ring), the wheel zooms at the pointer and Shift + wheel pans, until the focus leaves it or Esc.' } } },
+};
+
+export const WheelAlways: Story = {
+  name: 'The wheel at once (wheel-activation="always")',
+  args: { wheelActivation: 'always', height: 400, fit: 'contain' },
+  parameters: { docs: { description: { story: 'For a viewer that fills the page: the wheel zooms without a click first.' } } },
+};
+
+export const WheelCtrl: Story = { name: 'Only ⌘ / Ctrl + wheel zooms (wheel="ctrl")', args: { wheel: 'ctrl', height: 400, fit: 'contain' } };
 
 export const DarkChrome: Story = {
   name: 'Dark chrome and theme',

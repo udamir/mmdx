@@ -19,7 +19,7 @@ import type { DiagramDiff as DiffResult, ItemChange } from '../core/diff/index.j
 import type { Rendered } from '../core/pipeline-core.js';
 import type { Diagnostic, Rect } from '../core/types.js';
 import { reducedMotion } from '../dom/motion.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { registerMessages } from '../i18n.js';
 import { DIFF_MESSAGES } from '../diff/messages.js';
 import { batch, computed, effect, signal, untracked, type Signal } from '../reactive/signal.js';
@@ -68,6 +68,8 @@ export interface DiffOptions {
   compact?: boolean | 'auto';
   /** `zoom` (default): wheel zooms, Shift + wheel pans; `always`: wheel pans, ⌘ / Ctrl + wheel and pinch zoom; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never`. */
   wheel?: WheelMode;
+  /** When the wheel, a pinch and touch reach the comparison: `focus` (default) once it is clicked or focused, scrolling with the page till then; `always`: at once. */
+  wheelActivation?: WheelActivation;
   /** File name stem of exports. */
   name?: string;
   /** Accessible name; generated with the change counts by default. */
@@ -216,7 +218,7 @@ export class DiagramDiff {
     if ('panels' in patch) core.setPanels({ ...panelState(patch.panels) });
     // the scheme, the themes, compact, storage and the main canvas's wheel as every product applies them; the wheel
     // reaches the second canvas of Side by side too
-    applyKernelPatch(core, patch, { wheel: 'zoom' });
+    applyKernelPatch(core, patch, { wheel: 'zoom', wheelActivation: 'focus' });
     if ('themeSource' in patch) core.setThemeSource(patch.themeSource);
     if ('styleSource' in patch) core.setStyleSource(patch.styleSource);
     if ('ctx' in patch && patch.ctx !== ctx) warnOnce('diff: `ctx` is read when the diff is created');
@@ -392,7 +394,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<DiffOptions>>> = {
   view: ['view', attr.oneOf(DIFF_VIEWS)],
   filters: ['filters', attr.listOf(DIFF_FILTERS)], dim: ['dim', attr.bool], panels: ['panels', panelList],
   features: ['features', (v) => (v === null ? undefined : Object.fromEntries(DIFF_FEATURES.map((f) => [f, words(v).includes(f)])))],
-  theme: ['theme', text], 'theme-dark': ['themeDark', text], ui: ['ui', attr.ui], wheel: ['wheel', attr.wheel], name: ['name', text], label: ['label', text],
+  theme: ['theme', text], 'theme-dark': ['themeDark', text], ui: ['ui', attr.ui], wheel: ['wheel', attr.wheel], 'wheel-activation': ['wheelActivation', attr.wheelActivation], name: ['name', text], label: ['label', text],
   compact: ['compact', attr.compact],
 };
 

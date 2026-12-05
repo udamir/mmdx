@@ -566,7 +566,7 @@ describe('viewer state sync (B19, B20)', () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  it('the wheel zooms by default; wheel "ctrl" leaves it to the page, and unset it zooms again', async () => {
+  it('once active, the wheel zooms by default; wheel "ctrl" leaves it to the page, and unset it zooms again', async () => {
     const { host, v } = mount({ source: 'flowchart LR\n  a --> b' });
     await vi.waitFor(() => expect(host.shadowRoot!.querySelector('.el[data-kind="node"]')).not.toBeNull());
     const vp = v.core.canvas.viewport!;
@@ -575,6 +575,7 @@ describe('viewer state sync (B19, B20)', () => {
       v.core.canvas.svg.dispatchEvent(ev);
       return ev.defaultPrevented;
     };
+    press(v.core.canvas.svg);
     let k = vp.state.k;
     expect(wheel()).toBe(true);
     expect(vp.state.k).toBeGreaterThan(k);
@@ -585,6 +586,140 @@ describe('viewer state sync (B19, B20)', () => {
     v.set({ wheel: undefined });
     expect(wheel()).toBe(true);
     expect(vp.state.k).toBeGreaterThan(k);
+  });
+});
+
+/** A mouse (or touch) press: jsdom has no PointerEvent, a MouseEvent with the pointer fields. */
+function press(el: Element, pointerType = 'mouse'): void {
+  for (const type of ['pointerdown', 'pointerup']) {
+    const ev = new MouseEvent(type, { clientX: 10, clientY: 10, button: 0, bubbles: true, composed: true, cancelable: true });
+    Object.assign(ev, { pointerId: 1, pointerType });
+    el.dispatchEvent(ev);
+  }
+}
+
+describe('wheel activation: an embedded diagram is an image until it is active', () => {
+  const viewers: DiagramViewer[] = [];
+  const mount = (opts: ConstructorParameters<typeof DiagramViewer>[1]): { host: HTMLElement; v: DiagramViewer } => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const v = new DiagramViewer(host, { lazy: false, ...opts });
+    viewers.push(v);
+    return { host, v };
+  };
+  afterEach(() => {
+    for (const v of viewers.splice(0)) v.destroy();
+    document.body.replaceChildren();
+  });
+  const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+  const setup = async (opts: ConstructorParameters<typeof DiagramViewer>[1] = {}) => {
+    const { host, v } = mount({ source: 'flowchart LR\n  a --> b', ...opts });
+    await vi.waitFor(() => expect(host.shadowRoot!.querySelector('.el[data-kind="node"]')).not.toBeNull());
+    const root = v.core.root, svg = v.core.canvas.svg, vp = v.core.canvas.viewport!;
+    const wheel = (o: WheelEventInit = {}): boolean => {
+      const ev = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true, ...o });
+      svg.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    return { host, v, root, svg, vp, wheel };
+  };
+
+  it('idle: the plain, Shift and ⌘ / Ctrl wheel scroll (or zoom) the page and leave the diagram as it is', async () => {
+    const { root, vp, wheel } = await setup();
+    expect(root.dataset['wheel']).toBe('idle');
+    const before = { ...vp.state };
+    expect(wheel()).toBe(false);
+    expect(wheel({ shiftKey: true })).toBe(false);
+    expect(wheel({ ctrlKey: true, deltaY: -5 })).toBe(false);
+    expect(wheel({ metaKey: true, deltaY: -5 })).toBe(false);
+    expect(vp.state).toEqual(before);
+  });
+
+  it('a click activates it: the wheel zooms, Shift + wheel pans; a click outside makes it idle again', async () => {
+    const { root, svg, vp, wheel } = await setup();
+    press(svg);
+    expect(root.dataset['wheel']).toBe('active');
+    const k = vp.state.k;
+    expect(wheel()).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+    const tx = vp.state.tx;
+    expect(wheel({ shiftKey: true, deltaY: 30 })).toBe(true);
+    expect(vp.state.tx).toBe(tx - 30);
+    // the click took the focus into the component, so leaving it ends the activation
+    expect((root.getRootNode() as ShadowRoot).activeElement).toBe(root);
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    await tick();
+    expect(root.dataset['wheel']).toBe('idle');
+    expect(wheel()).toBe(false);
+  });
+
+  it('a touch press does not activate it (the page scrolls under the finger); a tap does', async () => {
+    const { root, svg } = await setup();
+    press(svg, 'touch');
+    expect(root.dataset['wheel']).toBe('idle');
+    svg.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    expect(root.dataset['wheel']).toBe('active');
+  });
+
+  it('keyboard focus (Tab) activates it; Esc makes it idle, unless something else took the Esc', async () => {
+    const { v, root, wheel } = await setup();
+    root.focus();
+    expect(root.dataset['wheel']).toBe('active');
+    expect(wheel()).toBe(true);
+    const esc = (): KeyboardEvent => {
+      const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true });
+      root.dispatchEvent(ev);
+      return ev;
+    };
+    // an Esc a shortcut takes (a popover, a tool, an inline edit) is not the activation's
+    const off = v.core.shortcuts.add({ id: 'test-esc', keys: ['escape'], label: 'x', group: 'x', run: () => true });
+    expect(esc().defaultPrevented).toBe(true);
+    expect(root.dataset['wheel']).toBe('active');
+    off();
+    esc();
+    expect(root.dataset['wheel']).toBe('idle');
+    expect(wheel()).toBe(false);
+    // the keys still work while idle (zoom in with +)
+    const k = v.core.canvas.viewport!.state.k;
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, composed: true, cancelable: true }));
+    expect(v.core.canvas.viewport!.state.k).toBeGreaterThan(k);
+  });
+
+  it('a ⌘ / Ctrl + wheel over the idle diagram shows a short hint, once for a burst; a plain wheel does not', async () => {
+    const { host, wheel } = await setup();
+    const hints = (): string[] => [...host.shadowRoot!.querySelectorAll('.mmdx-toast')].map((e) => e.textContent ?? '');
+    wheel();
+    expect(hints()).toEqual([]);
+    wheel({ ctrlKey: true, deltaY: -5 });
+    wheel({ ctrlKey: true, deltaY: -5 });
+    wheel({ metaKey: true, deltaY: -5 });
+    expect(hints()).toEqual(['Click to zoom']);
+  });
+
+  it('wheel-activation="always" turns the gate off (the wheel zooms at once); unset, it is back', async () => {
+    const { v, root, vp, wheel } = await setup({ wheelActivation: 'always' });
+    expect(root.dataset['wheel']).toBeUndefined();
+    let k = vp.state.k;
+    expect(wheel()).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+    v.set({ wheelActivation: undefined });
+    expect(root.dataset['wheel']).toBe('idle');
+    k = vp.state.k;
+    expect(wheel()).toBe(false);
+    expect(vp.state.k).toBe(k);
+  });
+
+  it('the programmatic view (zoomTo, fit) is not gated', async () => {
+    const { v, vp } = await setup();
+    v.core.canvas.zoomTo(2);
+    expect(vp.state.k).toBeCloseTo(2);
+  });
+
+  it('idle lets touch scroll the page (touch-action), active takes it', async () => {
+    const { SHELL_CSS } = await import('../../src/view/shell.js');
+    expect(SHELL_CSS).toMatch(/\[data-wheel=idle\] \.mmdx-area svg \{ touch-action: manipulation !important; \}/);
   });
 });
 

@@ -115,3 +115,72 @@ describe('two-finger pinch (Chrome and Android send pointer events only)', () =>
     expect(vp.panning).toBe(false);
   });
 });
+
+describe('the active gate (wheel activation)', () => {
+  const ptr = (el: Element, type: string, id: number, x: number, y: number, pointerType: string): Event => {
+    const ev = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true });
+    Object.assign(ev, { pointerId: id, pointerType });
+    el.dispatchEvent(ev);
+    return ev;
+  };
+  const gated = (): { el: HTMLElement; vp: Viewport; on: { v: boolean }; hints: number[] } => {
+    const el = document.createElement('div');
+    el.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, toJSON: () => ({}) }) as DOMRect;
+    document.body.append(el);
+    const on = { v: false }, hints: number[] = [];
+    const vp = new Viewport(el, { wheel: 'zoom', active: () => on.v, onInactiveZoom: () => hints.push(1) });
+    return { el, vp, on, hints };
+  };
+
+  it('not active: the plain, Shift and ⌘ / Ctrl wheel are left to the page; only a zoom asks for the hint', () => {
+    const { el, vp, hints } = gated();
+    const before = { ...vp.state };
+    expect(wheel(el, { deltaY: -100 }).defaultPrevented).toBe(false);
+    expect(wheel(el, { deltaY: 40, shiftKey: true }).defaultPrevented).toBe(false);
+    expect(hints).toHaveLength(0);
+    expect(wheel(el, { deltaY: -5, ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(wheel(el, { deltaY: -5, metaKey: true }).defaultPrevented).toBe(false);
+    expect(hints).toHaveLength(2);
+    expect(vp.state).toEqual(before);
+  });
+
+  it('active: the wheel follows its mode', () => {
+    const { el, vp, on } = gated();
+    on.v = true;
+    expect(wheel(el, { deltaY: -100 }).defaultPrevented).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(1);
+  });
+
+  it('not active: Safari\'s pinch is left to the page', () => {
+    const { el, vp, hints } = gated();
+    const ev = new Event('gesturestart', { cancelable: true });
+    el.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    const ch = Object.assign(new Event('gesturechange', { cancelable: true }), { scale: 2, clientX: 10, clientY: 10 });
+    el.dispatchEvent(ch);
+    expect(ch.defaultPrevented).toBe(false);
+    expect(vp.state.k).toBe(1);
+    expect(hints).toHaveLength(1);
+  });
+
+  it('not active: a touch drag or pinch is the page\'s; a mouse drag still pans', () => {
+    const { el, vp, on } = gated();
+    vp.set({ k: 1, tx: 0, ty: 0 });
+    expect(ptr(el, 'pointerdown', 1, 100, 100, 'touch').defaultPrevented).toBe(false);
+    ptr(el, 'pointerdown', 2, 200, 100, 'touch');
+    ptr(el, 'pointermove', 1, 50, 130, 'touch');
+    ptr(el, 'pointermove', 2, 250, 130, 'touch');
+    expect(vp.state).toEqual({ k: 1, tx: 0, ty: 0 });
+    ptr(el, 'pointerup', 1, 50, 130, 'touch');
+    ptr(el, 'pointerup', 2, 250, 130, 'touch');
+    ptr(el, 'pointerdown', 3, 100, 100, 'mouse');
+    ptr(el, 'pointermove', 3, 130, 110, 'mouse');
+    expect(vp.state).toEqual({ k: 1, tx: 30, ty: 10 });
+    ptr(el, 'pointerup', 3, 130, 110, 'mouse');
+    // active: one finger pans
+    on.v = true;
+    ptr(el, 'pointerdown', 4, 100, 100, 'touch');
+    ptr(el, 'pointermove', 4, 110, 100, 'touch');
+    expect(vp.state.tx).toBe(40);
+  });
+});
