@@ -12,7 +12,7 @@ type ViewerArgs = {
   interactive: boolean;
   labels: boolean;
   hoverHighlight: boolean;
-  wheel: 'ctrl' | 'always' | 'never';
+  wheel: 'zoom' | 'ctrl' | 'always' | 'never';
   fallback: 'mermaid' | 'source' | 'error';
   ui: 'light' | 'dark' | 'auto';
   height: number;
@@ -74,7 +74,7 @@ const meta: Meta<ViewerArgs> = {
     themeDark: { control: 'select', options: ['', ...THEME_IDS], description: 'Theme used when the page is dark (`theme-dark`).' },
     fit: { control: 'inline-radio', options: ['width', 'contain', 'none'] },
     controls: { control: 'check', options: ['zoom', 'layers', 'pen', 'code', 'export', 'fullscreen'] },
-    wheel: { control: 'inline-radio', options: ['ctrl', 'always', 'never'] },
+    wheel: { control: 'inline-radio', options: ['zoom', 'ctrl', 'always', 'never'] },
     fallback: { control: 'inline-radio', options: ['mermaid', 'source', 'error'], description: 'What to show for diagram types mmdx does not render.' },
     ui: uiArg,
     height: { control: { type: 'number', min: 0, step: 20 }, description: 'Fixed height in px (0 = natural height).' },
@@ -86,7 +86,7 @@ const meta: Meta<ViewerArgs> = {
     interactive: true,
     labels: false,
     hoverHighlight: false,
-    wheel: 'ctrl',
+    wheel: 'zoom',
     fallback: 'mermaid',
     height: 0,
     label: '',
@@ -168,7 +168,7 @@ export const HoverHighlight: Story = {
   args: { source: example('fusion-services'), hoverHighlight: true, labels: true, controls: ['zoom', 'code'] },
 };
 
-export const WheelAlways: Story = { name: 'Wheel zoom without Ctrl', args: { wheel: 'always', height: 400, fit: 'contain' } };
+export const WheelCtrl: Story = { name: 'Page scroll free (wheel="ctrl")', args: { wheel: 'ctrl', height: 400, fit: 'contain' } };
 
 export const DarkChrome: Story = {
   name: 'Dark chrome and theme',

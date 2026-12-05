@@ -42,6 +42,7 @@ export interface ViewerOptions {
   interactive?: boolean;
   lazy?: boolean;
   layers?: readonly string[];
+  /** What the mouse wheel does: `zoom` (default) zooms at the pointer, Shift + wheel pans; `ctrl` leaves page scroll free (only ⌘ / Ctrl + wheel zooms); `always` pans; `never`. */
   wheel?: WheelMode;
   fallback?: FallbackMode;
   label?: string;
@@ -101,7 +102,7 @@ export class DiagramViewer {
       // a group: it holds the controls; the picture alone is the image (BUG-023)
       root: { class: 'root', role: 'group' },
       areaClass: 'stage',
-      canvas: { interaction: o.interactive === false ? 'static' : 'pan-zoom', wheel: o.wheel ?? 'ctrl', panOnDrag: true, svgClass: 'scene', part: 'canvas' },
+      canvas: { interaction: o.interactive === false ? 'static' : 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: true, svgClass: 'scene', part: 'canvas' },
       feature: (name) => this.feature(name),
       loadHistory: () => import('../diff/history.js'),
       ...kernelOptions(o),
@@ -182,7 +183,7 @@ export class DiagramViewer {
     Object.assign(this.o, patch);
     for (const k of Object.keys(patch) as (keyof ViewerOptions)[]) if (patch[k] === undefined) delete this.o[k];
     const core = this.core;
-    applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'ctrl' });
+    applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'zoom' });
     if (changed('themeSource')) core.setThemeSource(this.o.themeSource);
     if (changed('styleSource')) core.setStyleSource(this.o.styleSource);
     if (changed('ctx')) warnOnce('viewer: `ctx` is read when the viewer is created');

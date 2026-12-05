@@ -42,6 +42,17 @@ describe('Viewport wheel modes', () => {
     expect(vp.state).toEqual({ k, tx: tx - 70, ty: ty - 5 });
   });
 
+  it('zoom is the default: the plain wheel zooms, a pinch (Ctrl + wheel) zooms too', () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const vp = new Viewport(el);
+    expect(wheel(el, { deltaY: -100 }).defaultPrevented).toBe(true);
+    const k = vp.state.k;
+    expect(k).toBeGreaterThan(1);
+    wheel(el, { deltaY: -5, ctrlKey: true });
+    expect(vp.state.k).toBeGreaterThan(k);
+  });
+
   it('ctrl leaves the plain wheel to the page; never ignores the wheel', () => {
     const a = setup('ctrl');
     expect(wheel(a.el, { deltaY: 50 }).defaultPrevented).toBe(false);

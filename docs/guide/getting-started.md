@@ -76,7 +76,7 @@ flowchart LR
   a[Start] --> b{Check} --> c[Done]
 ```
 
-The viewer renders lazily when it scrolls near, sizes itself to its width (`fit="width"`) and keeps page scroll free: only ⌘ / Ctrl + wheel zooms. Its `controls` attribute picks the chrome: any of `zoom layers pen code history export theme fullscreen`, or `none`. A full diagram with layers, the pen, the code view and its history:
+The viewer renders lazily when it scrolls near, sizes itself to its width (`fit="width"`) and zooms with the mouse wheel at the pointer (Shift + wheel pans). In a long page, `wheel="ctrl"` leaves page scroll free: only ⌘ / Ctrl + wheel zooms. Its `controls` attribute picks the chrome: any of `zoom layers pen code history export theme fullscreen`, or `none`. A full diagram with layers, the pen, the code view and its history:
 
 <MmdxDemo example="production-microservices" history controls="zoom layers pen code history export theme fullscreen" />
 

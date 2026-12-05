@@ -40,7 +40,7 @@ export interface EditorOptions {
   themeDark?: string;
   /** The `compact` preset (§7.6): the same chrome, smaller and icon-only; automatic below a host size by default. */
   compact?: boolean | 'auto';
-  /** What the mouse wheel does on the canvas: `always` (default) pans and ⌘ / Ctrl + wheel zooms; `zoom` zooms at the pointer and Shift + wheel pans. */
+  /** What the mouse wheel does on the canvas: `zoom` (default) zooms at the pointer and Shift + wheel pans; `always` pans and ⌘ / Ctrl + wheel zooms. */
   wheel?: WheelMode;
   /** Ask before leaving the page with unsaved changes (opt-in; SPAs handle this themselves). */
   guardUnload?: boolean;

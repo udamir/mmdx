@@ -565,6 +565,27 @@ describe('viewer state sync (B19, B20)', () => {
     v.core.canvas.viewport!.panBy(10, 0);
     expect(n).toBeGreaterThan(0);
   });
+
+  it('the wheel zooms by default; wheel "ctrl" leaves it to the page, and unset it zooms again', async () => {
+    const { host, v } = mount({ source: 'flowchart LR\n  a --> b' });
+    await vi.waitFor(() => expect(host.shadowRoot!.querySelector('.el[data-kind="node"]')).not.toBeNull());
+    const vp = v.core.canvas.viewport!;
+    const wheel = (): boolean => {
+      const ev = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+      v.core.canvas.svg.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    let k = vp.state.k;
+    expect(wheel()).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+    v.set({ wheel: 'ctrl' });
+    k = vp.state.k;
+    expect(wheel()).toBe(false);
+    expect(vp.state.k).toBe(k);
+    v.set({ wheel: undefined });
+    expect(wheel()).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+  });
 });
 
 describe('theme menu (B44)', () => {

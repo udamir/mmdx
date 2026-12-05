@@ -290,6 +290,16 @@ describe('the view event in the diff element (B45)', () => {
     d.core.canvas.viewport!.panBy(10, 0);
     expect(n).toBeGreaterThan(0);
   });
+
+  it('the wheel zooms the comparison by default', async () => {
+    const { d } = await mount({ beforeSource: 'flowchart LR\n  A --> B', afterSource: 'flowchart LR\n  A --> C' });
+    const vp = d.core.canvas.viewport!;
+    const k = vp.state.k;
+    const ev = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+    d.core.canvas.svg.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+  });
 });
 
 describe('roles (BUG-023)', () => {

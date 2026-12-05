@@ -107,13 +107,13 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
         case 'themeDark':
         case 'compact':
         case 'wheel':
-          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'always' });
+          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'zoom' });
           break;
         case 'panels':
           core.setPanels({ ...p.panels });
           break;
         case 'storage':
-          applyKernelPatch(core, { storage: p.storage }, { wheel: 'always' });
+          applyKernelPatch(core, { storage: p.storage }, { wheel: 'zoom' });
           break;
         case 'themeSource':
           core.setThemeSource(p.themeSource);

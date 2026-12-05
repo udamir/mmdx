@@ -66,7 +66,7 @@ export interface DiffOptions {
   ui?: 'light' | 'dark' | 'auto';
   /** The `compact` preset (component architecture §7.6): smaller, icon-only chrome; automatic below a host size. */
   compact?: boolean | 'auto';
-  /** `always` (default): wheel pans, ⌘ / Ctrl + wheel and pinch zoom; `zoom`: wheel zooms, Shift + wheel pans; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never`. */
+  /** `zoom` (default): wheel zooms, Shift + wheel pans; `always`: wheel pans, ⌘ / Ctrl + wheel and pinch zoom; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never`. */
   wheel?: WheelMode;
   /** File name stem of exports. */
   name?: string;
@@ -132,7 +132,7 @@ export class DiagramDiff {
       css: [DIFF_TOKENS, DIFF_HOST_CSS, DIFF_CSS],
       root: { class: 'root', role: 'group' },
       areaClass: 'area',
-      canvas: { interaction: 'pan-zoom', wheel: o.wheel ?? 'always', panOnDrag: true, maxK: 8, insets: () => this.scene?.insets() ?? { left: 8, right: 8, top: 8, bottom: 52 } },
+      canvas: { interaction: 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: true, maxK: 8, insets: () => this.scene?.insets() ?? { left: 8, right: 8, top: 8, bottom: 52 } },
       feature: (name) => this.o.features?.[name as DiffFeature] !== false,
       ...kernelOptions(o),
     });
@@ -161,7 +161,7 @@ export class DiagramDiff {
       const D = session.rendered();
       return D ? t('diff.label', { added: D.diff.counts.added, removed: D.diff.counts.removed, changed: D.diff.counts.changed }) : t('diff.empty.nothing');
     });
-    this.scene = new DiffScene(sceneHost(core), session, { reducedMotion, label, canvas: () => ({ wheel: this.o.wheel ?? 'always' }) });
+    this.scene = new DiffScene(sceneHost(core), session, { reducedMotion, label, canvas: () => ({ wheel: this.o.wheel ?? 'zoom' }) });
 
     // what view settings and the export of the version read
     const shown = (): Rendered | null => (session.viewOnly.peek() ? session.plain.peek() : session.rendered.peek()?.after) ?? null;
@@ -216,13 +216,13 @@ export class DiagramDiff {
     if ('panels' in patch) core.setPanels({ ...panelState(patch.panels) });
     // the scheme, the themes, compact, storage and the main canvas's wheel as every product applies them; the wheel
     // reaches the second canvas of Side by side too
-    applyKernelPatch(core, patch, { wheel: 'always' });
+    applyKernelPatch(core, patch, { wheel: 'zoom' });
     if ('themeSource' in patch) core.setThemeSource(patch.themeSource);
     if ('styleSource' in patch) core.setStyleSource(patch.styleSource);
     if ('ctx' in patch && patch.ctx !== ctx) warnOnce('diff: `ctx` is read when the diff is created');
     if ('label' in patch) this.label.set(patch.label ?? null);
     if ('actions' in patch) this.actions.set(patch.actions ?? []);
-    if ('wheel' in patch) for (const c of this.scene.canvases()) c.setOptions({ wheel: patch.wheel ?? 'always' });
+    if ('wheel' in patch) for (const c of this.scene.canvases()) c.setOptions({ wheel: patch.wheel ?? 'zoom' });
     if ('features' in patch || 'actions' in patch) core.refreshModules();
     if (reload) {
       void this.load();

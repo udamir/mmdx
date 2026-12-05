@@ -18,9 +18,10 @@ export interface ViewportOptions {
   /** Margin kept around the content by fit(), in screen px. */
   pad?: number;
   /**
-   * `ctrl`: only ⌘/Ctrl+wheel (and trackpad pinch) zooms; plain scrolling is left to the page, so a docs page never
-   * traps the scroll. `always`: plain wheel pans and ⌘/Ctrl+wheel zooms (editor). `zoom`: plain wheel zooms at the
-   * pointer; Shift+wheel and a sideways scroll pan. `never`: wheel is ignored.
+   * `zoom` (default, every product): plain wheel zooms at the pointer; Shift+wheel and a sideways scroll pan;
+   * ⌘/Ctrl+wheel and a trackpad pinch zoom. `ctrl`: only ⌘/Ctrl+wheel (and trackpad pinch) zooms; plain scrolling is
+   * left to the page, so a docs page never traps the scroll. `always`: plain wheel pans and ⌘/Ctrl+wheel zooms.
+   * `never`: wheel is ignored.
    */
   wheel?: WheelMode;
   /** Primary-button drag on the element pans (viewer, Hand tool). */
@@ -56,7 +57,7 @@ export class Viewport {
       minK: opts.minK ?? 0.1,
       maxK: opts.maxK ?? 4,
       pad: opts.pad ?? 20,
-      wheel: opts.wheel ?? 'ctrl',
+      wheel: opts.wheel ?? 'zoom',
       panOnDrag: opts.panOnDrag ?? true,
       insets: opts.insets,
       onChange: opts.onChange,

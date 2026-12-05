@@ -222,7 +222,7 @@ export interface EditorCoreOptions {
   theme?: string;
   themeDark?: string;
   compact?: boolean | 'auto';
-  /** What the mouse wheel does on the canvas (default `always`). */
+  /** What the mouse wheel does on the canvas (default `zoom`). */
   wheel?: WheelMode;
   /** CSS of the installed modules' that is not in their `css` (adopted after the editor's own). */
   css?: readonly string[];
@@ -413,7 +413,7 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
       areaClass: 'canvas-wrap',
       initialMode: 'edit',
       canvas: {
-        interaction: 'pan-zoom', wheel: o.wheel ?? 'always', panOnDrag: false, minK: 0.05, maxK: 6, pad: 16, svgClass: 'canvas', part: 'canvas',
+        interaction: 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: false, minK: 0.05, maxK: 6, pad: 16, svgClass: 'canvas', part: 'canvas',
         // fit() fills the free part of the canvas: clear of the open panel stacks and the tool dock (the shell measures
         // them), leaving room above the page for its badge
         insets: () => {
