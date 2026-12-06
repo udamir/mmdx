@@ -1,6 +1,6 @@
 # `<mmdx-studio>`
 
-The complete app, **Mermaid Studio**, in one element: the [editor](/components/editor), an examples gallery, opening and dropping files, the [theme editor](/components/theme-editor) and the [style editor](/components/style-editor) in dialogs, and versions you save in the browser. It is the app of the live demo; open it in the [studio](/studio/){target="_self"}.
+The complete app, **Mermaid Studio**, in one element: the [editor](/components/editor), an examples gallery, opening and dropping files, the [theme editor](/components/theme-editor) and the [style editor](/components/style-editor) in one dialog, and versions you save in the browser. It is the app of the live demo; open it in the [studio](/studio/){target="_self"}.
 
 ```ts
 import '@mmdx/studio'; // <mmdx-studio>, DiagramStudio
@@ -67,8 +67,7 @@ The studio dispatches no events of its own; the inner editor's [events](/compone
 | File name | The open document's name, with a dot while it has unsaved changes |
 | **Edit / View / Diff** | The mode switch (below) |
 | **Save version** | Records the current diagram as a version, with a message, in its history |
-| **Edit theme** | Opens `<mmdx-theme-editor>` in a dialog, starting from the theme the diagram is shown in; the shipped themes are read only (editing one starts a copy); saved themes apply to the open diagram |
-| **Edit style** | Opens `<mmdx-style-editor>` in a dialog, starting from the diagram's style, previewed in its theme; saved styles apply to diagrams that use them |
+| **Theme & style** | Opens the theme and style dialog (below) |
 | **Plain Mermaid** | The diagram rendered by stock Mermaid, as GitHub or YouTrack show it (the editor's `plainMermaid()`; a bundled app gives it Mermaid with `configure({ mermaid: () => import('mermaid') })`) |
 
 Opening a document while the current one has unsaved changes asks first.
@@ -131,6 +130,16 @@ Versions without a string `id` and `source` are skipped.
 On start the studio opens, in this order: the last document from browser storage (`persist` with `local`), the `initial` example, the first example, or a new flowchart.
 
 `local` stores the open document with its name, so a reload continues where you were.
+
+## Theme and style dialog
+
+**Theme & style** opens one dialog with two tabs in its header: **Theme** (`<mmdx-theme-editor>`, the colours) and **Style** (`<mmdx-style-editor>`, how diagrams look: hand-drawn, fills, corners, lines, fonts). It opens on Theme; the editor's `mmdx-edit-themes` event opens it on Theme too.
+
+- **Theme** starts from the theme the diagram is shown in, previewed in each style; the shipped themes are read only (editing one starts a copy).
+- **Style** starts from the diagram's style, previewed in each theme.
+- Both stay open while you switch tabs (← / → move between them): each keeps its changes and its undo history. The header shows the open tab's unsaved status and ⋯ menu (import, export…), and a dot on a tab that has unsaved changes.
+- **Save** in the footer, or ⌘S / Ctrl+S, saves the open tab. A saved theme or style applies to the open diagram and appears in the other tab's preview.
+- Closing (×, Esc or a click outside) with unsaved changes in either tab asks once, listing them: save them, drop them or stay.
 
 ## Themes
 

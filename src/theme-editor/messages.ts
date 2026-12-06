@@ -8,6 +8,9 @@ export const THEME_EDITOR_MESSAGES: Messages = {
   'te.unsaved': 'Unsaved changes', 'te.newFrom': 'New, from {name}', 'te.loading': 'Loading…',
   'te.reset': 'Reset', 'te.resetTitle': 'Back to how it was when opened', 'te.saveBtn': 'Save', 'te.saveTitle': 'Save ({keys}); diagrams use it right away',
   'te.undo': 'Undo ({keys})', 'te.redo': 'Redo ({keys})',
+  // ---- the theme and style dialog (the studio's: both editors under two tabs)
+  'te.lookTitle': 'Theme and style', 'te.themeTab': 'The colours diagrams are drawn in', 'te.styleTab': 'How diagrams look: hand-drawn, fills, corners, lines, fonts',
+  'te.unsavedList': 'Save the changes before closing?', 'te.unsavedTheme': 'Theme "{name}"', 'te.unsavedStyle': 'Style "{name}"',
   // ---- the ⋯ menu
   'te.import': 'Import…', 'te.importTitle': 'Load a .theme.json file', 'te.importStyleTitle': 'Load a .style.json file',
   'te.export': 'Export', 'te.exportTitle': 'Download as a .theme.json file', 'te.exportStyleTitle': 'Download as a .style.json file',

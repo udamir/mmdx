@@ -21,7 +21,7 @@ import { h } from '../ui/kit/h.js';
 import { defaultSample } from './constants.js';
 import { ModelHistory } from './history.js';
 import { PreviewPane } from './preview.js';
-import { EditorShell } from './shell.js';
+import { EditorShell, type ShellEmbed } from './shell.js';
 import { styleControls, type StyleState } from './style-controls.js';
 import { StyleLibrary } from './style-library.js';
 import type { StyleEditorEventMap, StyleEditorOptions } from './types.js';
@@ -54,10 +54,11 @@ export class StyleEditor {
   private queued: string | undefined;
   private destroyed = false;
 
-  constructor(private readonly host: HTMLElement, options: StyleEditorOptions = {}) {
+  /** `embed` (internal): mounted in a host's dialog with tabs, as the studio's theme and style dialog does. */
+  constructor(private readonly host: HTMLElement, options: StyleEditorOptions = {}, embed?: ShellEmbed) {
     this.o = { ...options };
     this.ui = new EditorShell(host, {
-      product: 'style-editor', storage: options.storage, ctx: options.ctx, ui: options.ui, title: 'te.styleTitle',
+      product: 'style-editor', storage: options.storage, ctx: options.ctx, ui: options.ui, title: 'te.styleTitle', embed,
       actions: {
         save: () => void this.save(),
         reset: () => this.reset(),

@@ -22,7 +22,7 @@ import { defaultSample } from './constants.js';
 import { ModelHistory } from './history.js';
 import { ThemeLibrary } from './library.js';
 import { PreviewPane } from './preview.js';
-import { EditorShell } from './shell.js';
+import { EditorShell, type ShellEmbed } from './shell.js';
 import { themeControls, type ThemeState } from './theme-controls.js';
 import type { ThemeEditorEventMap, ThemeEditorOptions } from './types.js';
 import { clone, emit, same } from './util.js';
@@ -61,11 +61,12 @@ export class ThemeEditor {
   private queued: string | undefined;
   private destroyed = false;
 
-  constructor(private readonly host: HTMLElement, options: ThemeEditorOptions = {}) {
+  /** `embed` (internal): mounted in a host's dialog with tabs, as the studio's theme and style dialog does. */
+  constructor(private readonly host: HTMLElement, options: ThemeEditorOptions = {}, embed?: ShellEmbed) {
     void ensureBuiltinThemes();
     this.o = { ...options };
     this.ui = new EditorShell(host, {
-      product: 'theme-editor', storage: options.storage, ctx: options.ctx, ui: options.ui, title: 'te.themeTitle',
+      product: 'theme-editor', storage: options.storage, ctx: options.ctx, ui: options.ui, title: 'te.themeTitle', embed,
       actions: {
         save: () => void this.save(),
         reset: () => this.reset(),

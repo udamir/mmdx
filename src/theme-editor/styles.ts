@@ -11,6 +11,7 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-dialog { width: min(1220px, 100%); height: min(760px, calc(100vh - 32px)); background: var(--panel); color: var(--ink); border-radius: 12px;
   box-shadow: var(--mmdx-shadow-card); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; outline: none; position: relative; }
 .ed-dialog.inline { width: 100%; height: 100%; box-shadow: none; }
+.ed-dialog.embedded { border: 0; border-radius: 0; }
 .ed-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--line); min-height: 48px; }
 .ed-title { font-size: 15px; }
 .ed-sp { flex: 1; }

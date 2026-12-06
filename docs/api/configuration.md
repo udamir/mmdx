@@ -1206,9 +1206,9 @@ Registered by the editor (`src/ui/messages/toolbar.ts`, `src/ui/messages/toolbar
 
 :::
 
-::: details Theme and style editors (176 keys)
+::: details Theme and style editors (182 keys)
 
-Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor/messages.ts`): keys `te.*`.
+Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's theme and style dialog (`src/theme-editor/messages.ts`): keys `te.*`.
 
 | Key | English |
 |---|---|
@@ -1226,6 +1226,12 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.saveTitle` | `Save ({keys}); diagrams use it right away` |
 | `te.undo` | `Undo ({keys})` |
 | `te.redo` | `Redo ({keys})` |
+| `te.lookTitle` | Theme and style |
+| `te.themeTab` | The colours diagrams are drawn in |
+| `te.styleTab` | How diagrams look: hand-drawn, fills, corners, lines, fonts |
+| `te.unsavedList` | Save the changes before closing? |
+| `te.unsavedTheme` | `Theme "{name}"` |
+| `te.unsavedStyle` | `Style "{name}"` |
 | `te.import` | Import… |
 | `te.importTitle` | Load a .theme.json file |
 | `te.importStyleTitle` | Load a .style.json file |

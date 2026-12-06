@@ -1,7 +1,8 @@
 // The frame both editors share: the component shell (shadow root, i18n, context, popovers, scheme), the dialog or
 // inline frame, the header (title, unsaved status, the ⋯ menu of import / export / delete, close), the body split in
 // two halves — the controls on the left, the preview on the right — the footer (a note, Reset, Save), the confirm
-// dialogs, toasts, the file input for imports and the keyboard shortcuts (⌘S, ⌘Z, ⇧⌘Z, Esc).
+// dialogs, toasts, the file input for imports and the keyboard shortcuts (⌘S, ⌘Z, ⇧⌘Z, Esc). Embedded in a host's
+// dialog (`embed`, internal: the studio's theme and style dialog), it has no header: the header's tools go to the host.
 import { ComponentShell } from '../view/component-shell.js';
 import type { CoreContext } from '../core/context.js';
 import type { StorageAdapter } from '../ports.js';
@@ -19,6 +20,12 @@ import { ShortcutRegistry } from '../view/keymap.js';
 import { THEME_EDITOR_MESSAGES } from './messages.js';
 import { THEME_EDITOR_CSS } from './styles.js';
 
+/** Embedded in a host's dialog (internal): the host's header shows the tabs and closes; the frame is the body and the footer. */
+export interface ShellEmbed {
+  /** Where the header's tools go (the read-only tag, the unsaved status, the ⋯ menu): an element of the host's header. */
+  tools: HTMLElement;
+}
+
 export interface ShellOptions {
   product: 'theme-editor' | 'style-editor';
   storage?: StorageAdapter | undefined;
@@ -26,6 +33,8 @@ export interface ShellOptions {
   ui?: 'light' | 'dark' | 'auto' | undefined;
   /** The title key (`te.themeTitle`). */
   title: string;
+  /** Embedded in a host's dialog (internal). */
+  embed?: ShellEmbed | undefined;
   /** What the editor does on the shortcuts and the buttons. */
   actions: {
     save(): void;
@@ -63,7 +72,6 @@ export class EditorShell {
   readonly saveBtn: HTMLButtonElement;
   readonly resetBtn: HTMLButtonElement;
   readonly menuBtn: HTMLButtonElement;
-  private readonly head: HTMLElement;
   private readonly closeBtn: HTMLButtonElement;
   private readonly fileInput: HTMLInputElement;
   private readonly keys = new ShortcutRegistry();
@@ -87,7 +95,9 @@ export class EditorShell {
     this.status = h('span', { class: 'ed-status', role: 'status' });
     this.menuBtn = h('button', { type: 'button', class: 'ed-menu', title: t('te.more'), 'aria-label': t('te.more'), 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon(I_more, 16));
     this.closeBtn = h('button', { type: 'button', class: 'ed-close', title: t('te.close'), 'aria-label': t('te.close') }, '×');
-    this.head = h('header', { class: 'ed-head' }, h('b', { id: titleId, class: 'ed-title' }, t(o.title)), this.roTag, h('span', { class: 'ed-sp' }), this.status, this.menuBtn, this.closeBtn);
+    // embedded: the tools go to the host's header, which has the title (its tabs) and the close button
+    if (o.embed) o.embed.tools.append(this.roTag, this.status, this.menuBtn);
+    const head = o.embed ? null : h('header', { class: 'ed-head' }, h('b', { id: titleId, class: 'ed-title' }, t(o.title)), this.roTag, h('span', { class: 'ed-sp' }), this.status, this.menuBtn, this.closeBtn);
     this.controls = h('section', { class: 'ed-controls' });
     this.side = h('div', { class: 'ed-side' });
     this.note = h('span', { class: 'ed-note' });
@@ -95,8 +105,8 @@ export class EditorShell {
     this.saveBtn = h('button', { type: 'button', class: 'ed-save primary', title: t('te.saveTitle', { keys: formatKeys('mod+s') }) }, t('te.saveBtn'));
     const foot = h('footer', { class: 'ed-foot' }, this.note, h('span', { class: 'ed-sp' }), this.resetBtn, this.saveBtn);
     this.fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'ed-file', tabindex: '-1', 'aria-hidden': 'true' });
-    this.dlg = h('div', { class: 'ed-dialog', role: 'region', 'aria-labelledby': titleId, tabindex: '-1', part: 'panel' },
-      this.head, h('div', { class: 'ed-body' }, this.controls, this.side), foot, this.fileInput);
+    this.dlg = h('div', { class: 'ed-dialog', role: 'region', 'aria-labelledby': head && titleId, tabindex: '-1', part: 'panel' },
+      head, h('div', { class: 'ed-body' }, this.controls, this.side), foot, this.fileInput);
     this.frame = h('div', { class: 'ed-overlay' });
     this.shadow.append(this.frame);
     this.dialogs = new Dialogs(this.shadow, t);
@@ -143,10 +153,14 @@ export class EditorShell {
 
   /** Inline: a region filling the host. Dialog: a modal over the page (a closed one stays closed). */
   layout(presentation: 'inline' | 'dialog'): void {
+    // embedded: inline in the host's tab panel, which names it
+    if (this.o.embed) presentation = 'inline';
     this.presentation = presentation;
     const dialog = presentation === 'dialog';
     this.dlg.classList.toggle('inline', !dialog);
-    this.dlg.setAttribute('role', dialog ? 'dialog' : 'region');
+    this.dlg.classList.toggle('embedded', !!this.o.embed);
+    if (this.o.embed) this.dlg.removeAttribute('role');
+    else this.dlg.setAttribute('role', dialog ? 'dialog' : 'region');
     if (dialog) this.dlg.setAttribute('aria-modal', 'true');
     else this.dlg.removeAttribute('aria-modal');
     this.closeBtn.hidden = !dialog;
@@ -183,6 +197,7 @@ export class EditorShell {
     this.toaster.destroy();
     this.shell.destroy();
     this.frame.remove();
+    if (this.o.embed) for (const e of [this.roTag, this.status, this.menuBtn]) e.remove();
   }
 
   private openMenu(): void {
