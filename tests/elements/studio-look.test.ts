@@ -104,6 +104,10 @@ describe('studio: the theme and style dialog', () => {
     expect(tools.map((t) => t.hidden)).toEqual([false, true]);
     expect(tools[0]!.querySelector('.ed-status')!.textContent).toBe('New, from Default Light');
     expect(tools[0]!.querySelector('.ed-menu')).not.toBeNull();
+    // the style editor opens a new draft with stock Mermaid's look; Use style is among its tools
+    expect(s.look()!.style.startedFrom).toBe('mermaid');
+    expect(tools[1]!.querySelector('.ed-status')!.textContent).toBe('New, from Mermaid');
+    expect(tools[1]!.querySelector('.ed-use + .ed-menu')).not.toBeNull();
     expect(head.querySelector('.ed-close')).not.toBeNull();
     // each editor keeps its footer (Save)
     expect(button(editor(lr, 'theme'), 'Save')).toBeDefined();
@@ -181,7 +185,7 @@ describe('studio: the theme and style dialog', () => {
     key(editor(lr, 'style').querySelector('input[type=range]')!, 's', 'KeyS');
     await wait(() => !look.style.dirty);
     expect(saved).toHaveBeenCalledTimes(2);
-    await wait(() => [...editor(lr, 'theme').querySelectorAll('.ed-thumb .ed-cap')].some((c) => c.textContent === 'Clean copy'));
+    await wait(() => [...editor(lr, 'theme').querySelectorAll('.ed-thumb .ed-cap')].some((c) => c.textContent === 'My style'));
   });
 
   it('closing with unsaved changes in either editor asks once, listing them', async () => {
@@ -206,7 +210,7 @@ describe('studio: the theme and style dialog', () => {
     await tick();
     let dlg = lr2.querySelector('.mmdx-dialog')!;
     expect(dlg.querySelector('h2')!.textContent).toBe('Unsaved changes');
-    expect([...dlg.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Style "Clean copy"']);
+    expect([...dlg.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Style "My style"']);
     button(dlg, 'Cancel').click();
     await tick();
     expect(s.root.querySelector('.look')).not.toBeNull();
@@ -215,7 +219,7 @@ describe('studio: the theme and style dialog', () => {
     lr2.querySelector<HTMLButtonElement>('.lk-head .ed-close')!.click();
     await tick();
     dlg = lr2.querySelector('.mmdx-dialog')!;
-    expect([...dlg.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Theme "My theme"', 'Style "Clean copy"']);
+    expect([...dlg.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Theme "My theme"', 'Style "My style"']);
     expect(lr2.querySelectorAll('.mmdx-dialog')).toHaveLength(1);
     button(dlg, 'Save').click();
     await wait(() => !s.root.querySelector('.look'));

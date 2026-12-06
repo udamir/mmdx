@@ -133,11 +133,11 @@ On start the studio opens, in this order: the last document from browser storage
 
 ## Theme and style dialog
 
-**Theme & style** opens one dialog with two tabs in its header: **Theme** (`<mmdx-theme-editor>`, the colours) and **Style** (`<mmdx-style-editor>`, how diagrams look: hand-drawn, fills, corners, lines, fonts — on a Global page for every diagram type, overridden on a page per type; its pages sit under the dialog's header). It opens on Theme; the editor's `mmdx-edit-themes` event opens it on Theme too.
+**Theme & style** opens one dialog with two tabs in its header: **Theme** (`<mmdx-theme-editor>`, the colours) and **Style** (`<mmdx-style-editor>`, how diagrams look: hand-drawn, fills, corners, lines, fonts — on a Global page for every diagram type, and each type's own settings on its page; its pages sit under the dialog's header). It opens on Theme; the editor's `mmdx-edit-themes` event opens it on Theme too.
 
 - **Theme** starts from the theme the diagram is shown in, previewed in each style; the shipped themes are read only (editing one starts a copy).
-- **Style** starts from the diagram's style, previewed in each theme.
-- Both stay open while you switch tabs (← / → move between them): each keeps its changes and its undo history. The header shows the open tab's unsaved status and ⋯ menu (import, export…), and a dot on a tab that has unsaved changes.
+- **Style** opens a new draft with stock Mermaid's look, previewed in each theme (the diagram's theme first); **Use style** in the header loads another style into it — the diagram's, a built-in one or one you saved — and **Import…** a style file. Save stores it as a new style, or back to the saved style you loaded.
+- Both stay open while you switch tabs (← / → move between them): each keeps its changes and its undo history. The header shows the open tab's unsaved status and its menus (the Style tab's Use style; ⋯: import, export…), and a dot on a tab that has unsaved changes.
 - **Save** in the footer, or ⌘S / Ctrl+S, saves the open tab. A saved theme or style applies to the open diagram and appears in the other tab's preview.
 - Closing (×, Esc or a click outside) with unsaved changes in either tab asks once, listing them: save them, drop them or stay.
 

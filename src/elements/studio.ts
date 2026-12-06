@@ -476,7 +476,8 @@ export class DiagramStudio {
       // the shipped themes are read only (the editor starts a copy); themes and styles edited here are kept in this
       // browser, and each editor's preview strip shows the other's (the same stores, the shared registry)
       theme: { ...(this.baseThemes ? { source: this.baseThemes } : {}), store: localStorageThemeStore(this.storage, this.baseThemes), styleSource: styles, ...(theme ? { theme } : {}), ...(style ? { previewStyle: style } : {}) },
-      style: { store: styles, ...(this.themeSource ? { themeSource: this.themeSource } : {}), ...(style ? { style } : {}), ...(theme ? { previewTheme: theme } : {}) },
+      // the style editor opens a new draft with stock Mermaid's look (Use style loads the diagram's or another style)
+      style: { store: styles, ...(this.themeSource ? { themeSource: this.themeSource } : {}), ...(theme ? { previewTheme: theme } : {}) },
       onClose: () => {
         if (this.look === look) this.look = null;
         look.destroy();
