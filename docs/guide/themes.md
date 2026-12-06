@@ -95,7 +95,7 @@ The built-in styles are bundled in every component and are also files in `@mmdx/
 
 ### Hand-drawn and fill styles
 
-`look.handDrawn` (0–100) draws every item's lines by hand: `0` is crisp, Sketch uses `60`. A diagram overrides its style's value with `%%@ canvas {"handDrawn": 40}`. The lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. `look.handFont` is a font used while the diagram is hand-drawn. A diagram type's section can hold its own `look` (`"er": { "look": { "handDrawn": 0 } }`), which wins for that type: see [the style file](/api/theme-file#look).
+`look.handDrawn` (0–100) draws every item's lines by hand: `0` is crisp, Sketch uses `60`. A diagram overrides its style's value with `%%@ canvas {"handDrawn": 40}`. The lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. `look.handFont` is a font used while the diagram is hand-drawn.
 
 `fillStyle` paints a fill `solid`, `hachure`, `cross-hatch`, `dots`, `zigzag` or `none`. The style's `look.fillStyle` is the default; an item, a preset or the diagram's base style overrides it, and the editor shows a **Fill style** field for every item that has a fill:
 

@@ -12,7 +12,6 @@ import { toNumber } from '../validate.js';
 import type { RenderEnv, SubResult, RenderContext, RenderOptions, RenderResult } from './types.js';
 import type { Kinds } from '../kind/types.js';
 import { applyLook } from './look.js';
-import { lookOfType } from '../theme/type-look.js';
 import { effectivePage, fitPage, gridPattern, isClear, pageBounds, pageScene } from './page.js';
 
 
@@ -21,12 +20,10 @@ const empty = (): SubResult => ({ defs: [], body: [], bounds: { x: 0, y: 0, w: 4
 
 export function renderWith(kinds: Kinds, model: DiagramModel, meta: DiagramMeta, styled: ResolvedTheme, ctx: RenderContext, opts: RenderOptions = {}): RenderResult {
   const canvas = effectivePage(meta);
-  // the style's look (design 006), its type section's over it: the diagram's hand-drawn % over the style's; a
-  // hand-drawn picture takes the style's hand-writing font, when it has one, before the text is measured
-  const look = lookOfType(styled, model.type);
-  const handDrawn = toNumber(canvas.handDrawn) ?? look.handDrawn;
-  const font = handDrawn > 0 && look.handFont ? look.handFont : look.font;
-  const theme = font !== styled.font ? { ...styled, font } : styled;
+  // the style's look (design 006): the diagram's hand-drawn % over the style's; a hand-drawn picture takes the
+  // style's hand-writing font, when it has one, before the text is measured
+  const handDrawn = toNumber(canvas.handDrawn) ?? styled.look.handDrawn;
+  const theme = handDrawn > 0 && styled.look.handFont ? { ...styled, font: styled.look.handFont } : styled;
   const bg = ctx.color(canvas.background ?? theme.canvas.background);
   // renderers use this colour behind labels (halo) and inside markers: on a transparent page, the paper colour
   const paper = isClear(bg) ? ctx.color(theme.palette['paper']) ?? '#ffffff' : bg!;
@@ -48,7 +45,7 @@ export function renderWith(kinds: Kinds, model: DiagramModel, meta: DiagramMeta,
   const defs = [...r.defs];
   if (grid) defs.push(gridPattern(ctx, grid));
   const ink = ctx.color(theme.palette['ink']);
-  const body = applyLook(r.body, defs, { handDrawn, fillStyle: look.fillStyle, meta, paper, idPrefix: ctx.idPrefix, ...(ink ? { ink } : {}) });
+  const body = applyLook(r.body, defs, { handDrawn, fillStyle: theme.look.fillStyle, meta, paper, idPrefix: ctx.idPrefix, ...(ink ? { ink } : {}) });
   const out: RenderResult = {
     defs,
     body,

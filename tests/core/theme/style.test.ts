@@ -45,10 +45,10 @@ describe('validateStyle', () => {
     ]);
   });
 
-  it('a type section may hold its own look, cleaned as the style\'s', () => {
-    const r = validateStyle({ id: 'x', flowchart: { look: { handDrawn: 40, fillStyle: 'dots', font: 'Georgia, serif', handFont: '@import url(x)', size: 3 }, node: { radius: 2 } }, er: { look: 'big' } });
-    expect(r.style).toEqual({ id: 'x', flowchart: { node: { radius: 2 }, look: { handDrawn: 40, fillStyle: 'dots', font: 'Georgia, serif' } }, er: {} });
-    expect(r.diagnostics.map((d) => d.params?.['key'])).toEqual(['flowchart.look.handFont', 'flowchart.look.size', 'er.look']);
+  it('a type section\'s own look (a pre-release draft) is dropped with a note; the file still loads', () => {
+    const r = validateStyle({ id: 'x', flowchart: { look: { handDrawn: 40 }, node: { radius: 2 } } });
+    expect(r.style).toEqual({ id: 'x', flowchart: { node: { radius: 2 } } });
+    expect(r.diagnostics.map((d) => [d.severity, d.params?.['key']])).toEqual([['info', 'flowchart.look']]);
   });
 
   it('a style holds no presets: an old file\'s item and page presets are reported and dropped', () => {

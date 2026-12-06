@@ -173,7 +173,7 @@ A diagram uses it with `%%@ canvas {"style":"house"}`. The built-in styles are f
 | `extends` | `string` | Id of the style this one builds on (`clean` when omitted); not its own id |
 | `schemaVersion` | `number` | Version of the style file format (current: `1`) |
 | `description` | `string` | A line about the style, at most 2000 characters |
-| `look` | `LookSettings` | Font, hand-drawn %, fill style and hand-drawn font of every diagram type (a type's section can hold its own `look`) |
+| `look` | `LookSettings` | Font, hand-drawn %, fill style and hand-drawn font of every diagram type |
 | `canvas` | `PageSettings` | Page defaults: padding, background, grid and border |
 | `flowchart` | `FlowchartTheme` | `node`, `group`, `edge` |
 | `sequence` | `SequenceTheme` | `participant`, `lifeline`, `activation`, `message`, `note`, `block`, `box`, `layout` |
@@ -181,7 +181,7 @@ A diagram uses it with `%%@ canvas {"style":"house"}`. The built-in styles are f
 | `mindmap` | `MindmapTheme` | `root`, `node`, `branch`, `sections` |
 | `state` | `StateTheme` | `node`, `start`, `end`, `choice`, `fork`, `composite`, `compositeColors`, `note`, `transition` |
 
-Each section can also hold a [`look`](#look) for that diagram type. A kind plugin's diagram type has a section of its own once the plugin is registered. A style holds no presets and no page presets: a `…Presets` key in a section is reported (`style.no-presets`) and dropped. Nothing is per shape: the `nodeShapes` and `participantShapes` of earlier theme files are gone, and an item's shape is its own, its code's or the style's default for the item type. Any other top-level key is reported (`style.unknown-key`) and dropped.
+A kind plugin's diagram type has a section of its own once the plugin is registered. The look is the style's, for every diagram type: a `look` inside a type's section is ignored (an info note, `style.type-look`). A style holds no presets and no page presets: a `…Presets` key in a section is reported (`style.no-presets`) and dropped. Nothing is per shape: the `nodeShapes` and `participantShapes` of earlier theme files are gone, and an item's shape is its own, its code's or the style's default for the item type. Any other top-level key is reported (`style.unknown-key`) and dropped.
 
 ### `look`
 
@@ -193,16 +193,6 @@ Each section can also hold a [`look`](#look) for that diagram type. A kind plugi
 | `handFont` | `string` | A font family list | The font used while `handDrawn` is above 0 (optional; `font` when not set) |
 
 A font family list is family names, quoted (`'Segoe UI'`, `"Segoe UI"`) or bare (`Roboto`, `sans-serif`), separated by commas, at most 300 characters. URLs, `;`, braces and `<` are not allowed. Style files cannot load fonts: the host page provides them.
-
-A diagram type's section can hold a `look` of its own, with the same keys: they win over the style's `look` for that type only. A style drawn by hand except its ER diagrams, whose state diagrams are also dotted and set in Georgia:
-
-```json
-{
-  "id": "team", "name": "Team", "extends": "sketch",
-  "er": { "look": { "handDrawn": 0, "fillStyle": "solid" } },
-  "state": { "look": { "fillStyle": "dots", "font": "Georgia, serif" } }
-}
-```
 
 A diagram's `%%@ canvas {"handDrawn": …}` overrides the style's `handDrawn`; items, presets and the diagram's base style can set `fillStyle` (see [Style properties](#style-properties)). Hand-drawn lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
 

@@ -5,7 +5,6 @@ import type { DiagramMeta } from '../../../../core/meta/types.js';
 import type { Direction, DiagramType } from '../../../../core/model.js';
 import { cloneMeta } from '../../../../core/ops/meta-util.js';
 import { ratioOf } from '../../../../core/render/page.js';
-import { lookOfType } from '../../../../core/theme/type-look.js';
 import { h, icon } from '../../../../ui/kit/h.js';
 import { I_lock, I_unlock } from '../../../../ui/kit/icons.js';
 import { applyMeta, diagramTypeChoices, FLOW_DIRS, setAutonumberOn, setFlowDirection, switchDiagramType } from '../../../ops/doc.js';
@@ -133,7 +132,7 @@ export function canvasInspector(p: PanelCtx, host: HTMLElement): void {
   const styles = core.ctx.themes.styles();
   if (styles.length > 1)
     selRow(t('page.style'), styles.map((s) => [s.id, s.name] as const), core.result.styleId, (v) => void setDiagramStyle(core, v));
-  field(core.i18n, host, 'handDrawn', canvasTarget(p, { handDrawn: lookOfType(T, M.type).handDrawn }));
+  field(core.i18n, host, 'handDrawn', canvasTarget(p, { handDrawn: T.look.handDrawn }));
   if (!kind?.straight) field(core.i18n, host, 'routing', canvasTarget(p, { routing: 'curved' })); // messages are always straight
   const pageBase = { ...T.canvas };
   for (const f of ['background', 'border']) field(core.i18n, host, f, canvasTarget(p, pageBase));

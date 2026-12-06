@@ -119,10 +119,7 @@ export interface ThemeFile {
 
 export type { FillStyle };
 
-/**
- * The style's drawing settings for every diagram type. A type's section can hold its own (`"flowchart": { "look":
- * { "handDrawn": 40 } }`), which win for that type (core/theme/type-look.ts).
- */
+/** The style's drawing settings for every diagram type. */
 export interface LookSettings {
   /** The font stack of every text, unless an item sets its own. */
   font?: string;
@@ -134,17 +131,14 @@ export interface LookSettings {
   handFont?: string;
 }
 
-/** A diagram type's section of a style: its items, and its own `look`, which wins over the style's for that type. */
-export type StyleSection<T> = T & { look?: LookSettings };
-
 /** The sections a style holds for the diagram types (a kind plugin's type adds its own). */
 export interface StyleSections {
   canvas?: PageSettings;
-  flowchart?: StyleSection<FlowchartTheme>;
-  sequence?: StyleSection<SequenceTheme>;
-  er?: StyleSection<ErTheme>;
-  mindmap?: StyleSection<MindmapTheme>;
-  state?: StyleSection<StateTheme>;
+  flowchart?: FlowchartTheme;
+  sequence?: SequenceTheme;
+  er?: ErTheme;
+  mindmap?: MindmapTheme;
+  state?: StateTheme;
 }
 
 /** A style file: how the standard elements of every diagram type look. Colours are palette names only. */

@@ -32,10 +32,9 @@ const bad = (path: string, why = 'invalid value'): Diagnostic =>
 /** A style id: what `canvas.style` names (identifier-like). */
 const isStyleId = (v: unknown): v is string => typeof v === 'string' && /^[\w.-]{1,100}$/.test(v);
 
-/** The style's `look`, or a type section's own (`path`: `flowchart.look`), which wins for that type. */
-function cleanLook(v: unknown, out: Diagnostic[], path = 'look'): LookSettings | undefined {
+function cleanLook(v: unknown, out: Diagnostic[]): LookSettings | undefined {
   if (!isObj(v)) {
-    out.push(bad(path));
+    out.push(bad('look'));
     return undefined;
   }
   const look: LookSettings = {};
@@ -43,7 +42,7 @@ function cleanLook(v: unknown, out: Diagnostic[], path = 'look'): LookSettings |
     if ((k === 'font' || k === 'handFont') && cleanFontFamily(x) !== undefined) look[k] = x as string;
     else if (k === 'handDrawn' && typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100) look.handDrawn = x;
     else if (k === 'fillStyle' && (FILL_STYLES as readonly unknown[]).includes(x)) look.fillStyle = x as FillStyle;
-    else out.push(bad(`${path}.${k}`));
+    else out.push(bad(`look.${k}`));
   }
   return look;
 }
@@ -112,11 +111,15 @@ export function validateStyle(input: unknown): { style: StyleFile | null; diagno
       default:
         // one section per diagram type (a kind plugin's too, once it is registered)
         if (isDiagramType(k)) {
-          // the type's own look (a section's `look`) is cleaned as the style's
-          const { look, ...items } = isObj(v) ? v : { look: undefined };
-          const c = cleanSection(isObj(v) ? items : v, k, diagnostics);
-          const l = look === undefined ? undefined : cleanLook(look, diagnostics, `${k}.look`);
-          if (c) setOwn(out, k, { ...withoutPresets(c, k, diagnostics), ...(l && Object.keys(l).length ? { look: l } : {}) });
+          // a type's own `look` (a pre-release draft of the format) is not read: dropped quietly, the file still loads
+          let sec = v;
+          if (isObj(v) && 'look' in v) {
+            const { look: _, ...rest } = v;
+            sec = rest;
+            diagnostics.push(diag('info', 'style.type-look', `"${k}.look" is ignored: a style's look is for every diagram type`, undefined, { params: { key: `${k}.look` } }));
+          }
+          const c = cleanSection(sec, k, diagnostics);
+          if (c) setOwn(out, k, withoutPresets(c, k, diagnostics));
         } else diagnostics.push(diag('warning', 'style.unknown-key', `unknown style key "${k}" — ignored`, undefined, { params: { key: k } }));
     }
   }
