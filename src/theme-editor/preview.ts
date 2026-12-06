@@ -1,6 +1,7 @@
-// The preview half of the theme and style editors: diagram-type tabs, one large picture and a strip of the same
-// diagram in every variant (the theme editor: the theme in each style; the style editor: the style in each theme).
-// A thumbnail picks the variant of the large picture. Edits ask for a repaint (`refresh`), done once per animation
+// The preview half of the theme and style editors: diagram-type tabs (the theme editor) or a type the host sets — with
+// previous / next arrows, its name and position dots to go through the types, or alone (the style editor's pages) —,
+// one large picture and a strip of the same diagram in every variant (the theme editor: the theme in each style; the
+// style editor: the style in each theme). A thumbnail picks the variant of the large picture. Edits ask for a repaint (`refresh`), done once per animation
 // frame; a picture is drawn again only when what it shows changed (its type, its variant's look or its sample).
 import { splitSource } from '../core/meta/index.js';
 import { parse } from '../core/parse/index.js';
@@ -40,6 +41,15 @@ export interface PreviewOptions {
   look(variant: string): VariantLook | null;
   /** The sample diagram of a type. */
   sample(type: DiagramType): string;
+  /**
+   * How the type is picked: `tabs` (default) a tab per type; `cycle` the host sets it (`show`), and either previous /
+   * next arrows, its name and position dots (←/→ while the preview has the focus) go through `types`, or it is alone.
+   */
+  nav?: 'tabs' | 'cycle';
+  /** The types `cycle` goes through (default: every type). */
+  types?: readonly DiagramType[];
+  /** The type changed by the arrows, the dots or the keys. */
+  onType?: (type: DiagramType) => void;
 }
 
 interface Tile {
@@ -65,7 +75,9 @@ export class PreviewPane {
   private readonly big: Tile;
   private readonly strip: HTMLElement;
   private readonly thumbs = new Map<string, Tile>();
-  private readonly tabs: ReturnType<typeof createTabs<DiagramType>>;
+  private readonly tabs: ReturnType<typeof createTabs<DiagramType>> | null = null;
+  private readonly cycle: { el: HTMLElement; name: HTMLElement; dots: HTMLElement; arrows: HTMLButtonElement[] } | null = null;
+  private cycling = true;
   private parsed = new Map<string, { doc: ReturnType<typeof splitSource>['doc']; model: ReturnType<typeof parse> }>();
   private queued: (() => void) | null = null;
   private gone = false;
@@ -73,20 +85,103 @@ export class PreviewPane {
 
   constructor(private readonly o: PreviewOptions) {
     const { t } = o;
-    this.tabs = createTabs<DiagramType>({
-      label: t('te.diagramType'), class: 'ed-tabs', value: this.type,
-      tabs: TYPES.map((type) => ({ value: type, label: t(`te.${type}`) === `te.${type}` ? type : t(`te.${type}`) })),
-      onChange: (type) => {
-        this.type.set(type);
-        this.refresh();
-      },
-    });
+    let bar: HTMLElement;
+    if (o.nav === 'cycle') {
+      this.cycle = this.cycleBar();
+      bar = this.cycle.el;
+    } else {
+      this.tabs = createTabs<DiagramType>({
+        label: t('te.diagramType'), class: 'ed-tabs', value: this.type,
+        tabs: TYPES.map((type) => ({ value: type, label: typeName(t, type) })),
+        onChange: (type) => {
+          this.type.set(type);
+          this.refresh();
+        },
+      });
+      bar = this.tabs.el;
+    }
     this.big = this.tile('ed-big', () => o.selected.peek());
     this.big.el.setAttribute('role', 'img');
     this.strip = h('div', { class: 'ed-strip', role: 'group', 'aria-label': o.heading });
+    // cycling: the arrows over the sides of the large picture
+    const stage = this.cycle ? h('div', { class: 'ed-stage' }, this.cycle.arrows[0]!, this.big.el, this.cycle.arrows[1]!) : this.big.el;
     this.el = h('section', { class: 'ed-preview', 'aria-label': t('te.preview') },
-      h('div', { class: 'ed-pbar' }, this.tabs.el), this.big.el, h('div', { class: 'ed-strip-h' }, o.heading), this.strip);
+      h('div', { class: 'ed-pbar' }, bar), stage, h('div', { class: 'ed-strip-h' }, o.heading), this.strip);
+    if (this.cycle) {
+      // ←/→ go through the types while the large picture or the bar has the focus
+      this.big.el.tabIndex = 0;
+      this.el.addEventListener('keydown', (ev) => {
+        if (!this.cycling || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+        if (!(ev.target instanceof Node) || this.strip.contains(ev.target)) return;
+        ev.preventDefault();
+        this.step(ev.key === 'ArrowLeft' ? -1 : 1);
+      });
+      this.syncCycle();
+    }
     this.syncStrip();
+  }
+
+  /** `cycle`: shows `type`, with the arrows and the dots (`cycle`) or alone. */
+  show(type: DiagramType, cycle: boolean): void {
+    this.cycling = cycle;
+    if (this.type.peek() !== type) this.type.set(type);
+    this.syncCycle();
+    this.refresh();
+  }
+
+  /** `cycle`: the previous (-1) or next (1) type. */
+  step(by: number): void {
+    const types = this.cycleTypes();
+    const i = types.indexOf(this.type.peek());
+    this.go(types[(i + by + types.length) % types.length]!);
+  }
+
+  private cycleTypes(): readonly DiagramType[] {
+    return this.o.types ?? TYPES;
+  }
+
+  private go(type: DiagramType): void {
+    this.type.set(type);
+    this.syncCycle();
+    this.refresh();
+    this.o.onType?.(type);
+  }
+
+  private cycleBar(): NonNullable<PreviewPane['cycle']> {
+    const { t } = this.o;
+    const arrow = (by: number): HTMLButtonElement => {
+      const label = t(by < 0 ? 'te.prevType' : 'te.nextType');
+      const b = h('button', { type: 'button', class: `ed-arrow ${by < 0 ? 'prev' : 'next'}`, title: label, 'aria-label': label }, by < 0 ? '\u2039' : '\u203A');
+      b.addEventListener('click', () => this.step(by));
+      return b;
+    };
+    const arrows = [arrow(-1), arrow(1)];
+    const name = h('span', { class: 'ed-ctype', 'aria-live': 'polite' });
+    const dots = h('span', { class: 'ed-cdots', role: 'group', 'aria-label': t('te.diagramType') });
+    const el = h('div', { class: 'ed-cycle' }, name, dots);
+    return { el, name, dots, arrows };
+  }
+
+  /** The cycle bar: the type's name, its dot, the arrows shown while cycling. */
+  private syncCycle(): void {
+    const c = this.cycle;
+    if (!c) return;
+    const { t } = this.o;
+    const types = this.cycleTypes(), cur = this.type.peek();
+    c.name.textContent = typeName(t, cur);
+    c.el.classList.toggle('single', !this.cycling);
+    for (const a of c.arrows) a.hidden = !this.cycling;
+    c.dots.hidden = !this.cycling;
+    if (c.dots.childElementCount !== types.length) c.dots.replaceChildren(...types.map((type) => {
+      const d = h('button', { type: 'button', class: 'ed-cdot', 'data-type': type, title: typeName(t, type), 'aria-label': typeName(t, type) });
+      d.addEventListener('click', () => this.go(type));
+      return d;
+    }));
+    for (const d of Array.from(c.dots.children)) {
+      const on = (d as HTMLElement).dataset['type'] === cur;
+      d.classList.toggle('on', on);
+      d.setAttribute('aria-pressed', String(on));
+    }
   }
 
   /** Rebuilds the thumbnails (the variants changed: styles or themes loaded, one saved). */
@@ -146,7 +241,7 @@ export class PreviewPane {
     this.gone = true;
     this.queued?.();
     this.queued = null;
-    this.tabs.destroy();
+    this.tabs?.destroy();
   }
 
   private tile(cls: string, variant: () => string, tag: 'div' | 'button' = 'div'): Tile {
@@ -207,6 +302,11 @@ export class PreviewPane {
       tile.el.classList.add('err');
     }
   }
+}
+
+/** A type's name in the UI (a kind plugin's type: its id). */
+function typeName(t: Translate, type: DiagramType): string {
+  return t(`te.${type}`) === `te.${type}` ? type : t(`te.${type}`);
 }
 
 /** The page a theme draws on: its canvas colour, else its page colour. */

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// <mmdx-style-editor> (design 006): the controls on the left half, the preview of the style in each theme on the
-// right; a built-in style starts a copy, a saved one is edited in place; saved through the style store and the shared
-// registry.
+// <mmdx-style-editor> (design 006): Start from, the name and the pages (Global, a page per diagram type) across the top,
+// the page's controls on the left half, the preview of the style in each theme on the right — Global's goes through
+// the types, a type's page shows that type; a type's page overrides Global's controls for that type; a built-in style
+// starts a copy, a saved one is edited in place; saved through the style store and the shared registry.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryStyleStore } from '../../src/adapters/themes.js';
 import { memoryStorage } from '../../src/adapters/storage.js';
@@ -38,6 +39,8 @@ const seg = (root: ParentNode, label: string, value: string): void =>
   root.querySelector<HTMLButtonElement>(`.ed-seg[aria-label="${label}"] button[data-value="${value}"]`)!.click();
 const button = (root: ParentNode, text: string): HTMLButtonElement => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)!;
 const flush = (el: MmdxStyleEditorElement): void => (el.instance as unknown as { preview: { flush(): void } }).preview.flush();
+const tab = (root: ParentNode, page: string): HTMLButtonElement => root.querySelector<HTMLButtonElement>(`.ed-pages [role=tab][data-tab="${page}"]`)!;
+const field = (root: ParentNode, key: string): HTMLElement => root.querySelector<HTMLElement>(`.ed-controls [data-key="${key}"]`)!;
 const draft = (el: MmdxStyleEditorElement): Record<string, Record<string, Record<string, unknown>>> => el.instance!.draftStyle as never;
 
 afterEach(() => {
@@ -48,11 +51,26 @@ describe('<mmdx-style-editor>', () => {
   it('two halves: the look controls on the left, the style in each theme on the right', async () => {
     const { el, root } = await mount();
     expect([...root.querySelector('.ed-body')!.children].map((c) => c.className)).toEqual(['ed-controls', 'ed-side']);
+    // Start from, the name and the pages across the top, above both halves
+    expect(root.querySelector('.ed-top + .ed-body')).not.toBeNull();
+    expect(root.querySelector('.ed-top select.ed-start')).not.toBeNull();
+    const pages = root.querySelector('.ed-top [role=tablist]')!;
+    expect(pages.getAttribute('aria-label')).toBe('Style settings');
+    expect([...pages.querySelectorAll('[role=tab]')].map((b) => [b.firstChild!.textContent, b.getAttribute('aria-selected')])).toEqual([
+      ['Global', 'true'], ['Flowchart', 'false'], ['Sequence', 'false'], ['ER', 'false'], ['State', 'false'], ['Mindmap', 'false'],
+    ]);
+    const panel = root.querySelector('.ed-controls')!;
+    expect(panel.getAttribute('role')).toBe('tabpanel');
+    expect(panel.getAttribute('aria-labelledby')).toBe(tab(root, 'global').id);
+    expect(tab(root, 'global').getAttribute('aria-controls')).toBe(panel.id);
     expect(el.styleId).toBe('clean');
     expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Clean copy');
     const start = root.querySelector<HTMLSelectElement>('select.ed-start')!;
     expect([...start.querySelectorAll('optgroup')].map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => o.value)])).toEqual([['Built in', ['clean', 'sketch', 'mermaid']]]);
     expect([...root.querySelectorAll('.ed-slider label')].map((l) => l.textContent)).toEqual(['Hand-drawn', 'Corner radius', 'Line weight']);
+    expect([...root.querySelectorAll<HTMLElement>('.ed-controls [data-key]')].map((f) => f.dataset['key'])).toEqual(['handDrawn', 'fillStyle', 'radius', 'weight', 'font', 'textSize', 'curve', 'arrow', 'handFont']);
+    // Global marks nothing
+    expect(root.querySelector('.ed-controls .ed-mark')).toBeNull();
     expect([...root.querySelectorAll<HTMLElement>('.ed-fillb')].map((b) => b.dataset['value'])).toEqual(['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none']);
     expect(root.querySelector('.ed-fillb.on')!.getAttribute('data-value')).toBe('solid');
     flush(el);
@@ -82,7 +100,9 @@ describe('<mmdx-style-editor>', () => {
     seg(root, 'Connectors', 'straight');
     const d = el.instance!.draftStyle!;
     expect(d.look).toEqual({ handDrawn: 40, fillStyle: 'dots' });
-    expect(d.flowchart?.edge).toMatchObject({ arrow: 'none', curve: 0 });
+    // Clean's flowchart overrides the arrow (open): it keeps it
+    expect(d.flowchart?.edge).toEqual({ curve: 0, labelSize: 14 });
+    expect(d.sequence?.message?.arrow).toBe('none');
     expect(d.flowchart?.node?.fontSize).toBe(21);
     expect(await el.save()).toBe(true);
     const file = await store.get('clean-copy');
@@ -98,28 +118,172 @@ describe('<mmdx-style-editor>', () => {
     expect((await store.list()).map((i) => i.id)).toEqual(['clean-copy']);
   });
 
-  it('Advanced: a few item fields per diagram type, the hand-drawn font; Clear drops the item fields', async () => {
+  it('Global’s preview goes through the types: arrows, dots and ←/→; a type’s page previews that type only', async () => {
     const { el, root } = await mount();
-    const disc = root.querySelector<HTMLDetailsElement>('.ed-disc')!;
-    disc.open = true;
-    disc.dispatchEvent(new Event('toggle'));
+    flush(el);
+    const big = (): HTMLElement => root.querySelector<HTMLElement>('.ed-big')!;
+    const name = (): string | null => root.querySelector('.ed-ctype')!.textContent;
+    expect(big().dataset['type']).toBe('flowchart');
+    expect(name()).toBe('Flowchart');
+    expect([...root.querySelectorAll<HTMLElement>('.ed-cdot')].map((d) => [d.dataset['type'], d.getAttribute('aria-pressed')])).toEqual([
+      ['flowchart', 'true'], ['sequence', 'false'], ['er', 'false'], ['state', 'false'], ['mindmap', 'false'],
+    ]);
+    // no diagram-type tabs in the style editor's preview
+    expect(root.querySelector('.ed-preview [role=tablist]')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.ed-arrow.next')!.click();
+    flush(el);
+    expect(big().dataset['type']).toBe('sequence');
+    expect(name()).toBe('Sequence');
+    expect(root.querySelector<HTMLElement>('.ed-thumb')!.dataset['type']).toBe('sequence');
+    root.querySelector<HTMLButtonElement>('.ed-arrow.prev')!.click();
+    root.querySelector<HTMLButtonElement>('.ed-arrow.prev')!.click();
+    flush(el);
+    expect(big().dataset['type']).toBe('mindmap');
+    // ←/→ while the large picture has the focus
+    expect(big().tabIndex).toBe(0);
+    big().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    flush(el);
+    expect(big().dataset['type']).toBe('flowchart');
+    root.querySelector<HTMLButtonElement>('.ed-cdot[data-type="er"]')!.click();
+    flush(el);
+    expect(big().dataset['type']).toBe('er');
+    // a type's page: that type alone
+    tab(root, 'state').click();
+    flush(el);
+    expect(el.instance!.currentPage).toBe('state');
+    expect(big().dataset['type']).toBe('state');
+    expect(name()).toBe('State');
+    expect(root.querySelector<HTMLElement>('.ed-arrow.next')!.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>('.ed-cdots')!.hidden).toBe(true);
+    big().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    flush(el);
+    expect(big().dataset['type']).toBe('state');
+    // back on Global: the type it showed
+    tab(root, 'global').click();
+    flush(el);
+    expect(big().dataset['type']).toBe('er');
+    expect(root.querySelector<HTMLElement>('.ed-arrow.next')!.hidden).toBe(false);
+  });
+
+  it('a type’s page overrides Global for that type: marked, counted on its tab, reset to Global', async () => {
+    const { el, root } = await mount();
+    tab(root, 'er').click();
+    // ER has no arrow heads; every control follows Global
+    expect([...root.querySelectorAll<HTMLElement>('.ed-ov-f')].map((f) => f.dataset['key'])).toEqual(['handDrawn', 'fillStyle', 'radius', 'weight', 'font', 'textSize', 'curve', 'handFont']);
+    expect(root.querySelectorAll('.ed-ov-f.over').length).toBe(0);
+    expect(field(root, 'radius').querySelector('.ed-mark')!.textContent).toBe('Global');
+    expect(tab(root, 'er').querySelector('.ed-count')).toBeNull();
+    expect(button(root, 'Reset all to Global').disabled).toBe(true);
+    slide(root, 'Corner radius', 4);
+    expect(button(root, 'Reset all to Global').disabled).toBe(false);
+    expect(draft(el)['er']!['entity']!['radius']).toBe(7.2);
+    expect(draft(el)['flowchart']).toBeUndefined();
+    expect(field(root, 'radius').classList.contains('over')).toBe(true);
+    expect(field(root, 'radius').querySelector('.ed-mark')!.textContent).toContain('Overridden');
+    expect(tab(root, 'er').querySelector('.ed-count')!.textContent).toBe('1');
+    expect(tab(root, 'er').getAttribute('aria-label')).toBe('ER, 1 overridden');
+    // the type's look goes to its section
+    slide(root, 'Hand-drawn', 30);
+    root.querySelector<HTMLButtonElement>('.ed-fillb[data-value="hachure"]')!.click();
+    expect(el.instance!.draftStyle!.er).toMatchObject({ look: { handDrawn: 30, fillStyle: 'hachure' } });
+    expect(el.instance!.draftStyle!.look).toBeUndefined();
+    expect(tab(root, 'er').querySelector('.ed-count')!.textContent).toBe('3');
+    // Global: every type that follows it changes, ER keeps its own
+    tab(root, 'global').click();
+    expect(root.querySelector('.ed-controls .ed-mark')).toBeNull();
+    slide(root, 'Corner radius', 20);
+    expect(draft(el)['flowchart']!['node']!['radius']).toBe(20);
+    expect(draft(el)['state']!['node']!['radius']).toBe(20);
+    expect(draft(el)['er']!['entity']!['radius']).toBe(7.2);
+    tab(root, 'state').click();
+    expect(root.querySelector<HTMLInputElement>(`#${[...root.querySelectorAll<HTMLLabelElement>('.ed-slider label')].find((l) => l.textContent === 'Corner radius')!.htmlFor}`)!.value).toBe('20');
+    expect(field(root, 'radius').classList.contains('over')).toBe(false);
+    // reset to Global, one control, then all of a page
+    tab(root, 'er').click();
+    field(root, 'radius').querySelector<HTMLButtonElement>('.ed-unset')!.click();
+    expect(draft(el)['er']!['entity']!['radius']).toBe(36);
+    expect(field(root, 'radius').classList.contains('over')).toBe(false);
+    expect(tab(root, 'er').querySelector('.ed-count')!.textContent).toBe('2');
+    button(root, 'Reset all to Global').click();
+    expect(el.instance!.draftStyle!.er?.look).toBeUndefined();
+    expect(tab(root, 'er').querySelector('.ed-count')).toBeNull();
+    // a type's value equal to Global's is no override
+    slide(root, 'Hand-drawn', 10);
+    slide(root, 'Hand-drawn', 0);
+    expect(field(root, 'handDrawn').classList.contains('over')).toBe(false);
+    expect(el.instance!.draftStyle!.er).toMatchObject({ entity: { radius: 36 } });
+    expect(el.instance!.draftStyle!.er?.look).toBeUndefined();
+  });
+
+  it('a type’s page: its item fields, each with a reset', async () => {
+    const { el, root } = await mount();
+    tab(root, 'flowchart').click();
     expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual(['flowchart.node.fill', 'flowchart.group.fill', 'flowchart.edge.dash']);
     const fill = root.querySelector<HTMLSelectElement>('.ed-adv-f[data-path="flowchart.node.fill"] select')!;
+    const reset = root.querySelector<HTMLButtonElement>('.ed-adv-f[data-path="flowchart.node.fill"] .ed-unset')!;
+    expect(reset.hidden).toBe(true);
     fill.value = '@sky';
     fill.dispatchEvent(new Event('change'));
     expect(el.instance!.draftStyle!.flowchart?.node?.fill).toBe('@sky');
-    seg(root.querySelector('.ed-adv')!, 'Diagram type', 'er');
+    expect(reset.hidden).toBe(false);
+    // Clean's flowchart arrow (open) and the fill
+    expect(tab(root, 'flowchart').querySelector('.ed-count')!.textContent).toBe('2');
+    reset.click();
+    expect(el.instance!.draftStyle!.flowchart).toBeUndefined();
+    tab(root, 'er').click();
+    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toContain('er.rel.dash');
     const types = root.querySelector<HTMLInputElement>('.ed-adv-f[data-path="er.entity.showTypes"] input')!;
     types.checked = true;
     types.dispatchEvent(new Event('change'));
     expect(el.instance!.draftStyle!.er?.entity?.['showTypes']).toBe(true);
+    tab(root, 'sequence').click();
+    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual([
+      'sequence.participant.fill', 'sequence.note.fill', 'sequence.layout.mirror', 'sequence.message.labelOnLine', 'sequence.block.showTag',
+    ]);
+    // the hand-drawn font is Global's, and a type's
+    tab(root, 'global').click();
     const hand = root.querySelector<HTMLSelectElement>('select[aria-label="Hand-drawn font"]')!;
     hand.value = hand.options[1]!.value;
     hand.dispatchEvent(new Event('change'));
     expect(el.instance!.draftStyle!.look?.handFont).toBe(hand.options[1]!.value);
-    button(root, 'Clear item overrides').click();
-    expect(el.instance!.draftStyle!.flowchart).toBeUndefined();
-    expect(root.querySelector<HTMLDetailsElement>('.ed-disc')!.open).toBe(true);
+  });
+
+  it('undo covers every page’s edits; switching pages is no undo step; the dirty state follows any page', async () => {
+    const { el, root } = await mount();
+    const dirty = vi.fn();
+    el.addEventListener('mmdx-style-dirty', (e) => dirty((e as CustomEvent).detail.dirty));
+    tab(root, 'mindmap').click();
+    expect(el.dirty).toBe(false);
+    slide(root, 'Line weight', 2);
+    expect(el.dirty).toBe(true);
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    (el.instance as unknown as { history: { endStep(): void } }).history.endStep();
+    tab(root, 'global').click();
+    slide(root, 'Hand-drawn', 30);
+    el.undo();
+    expect(el.instance!.currentPage).toBe('global');
+    expect(el.instance!.draftStyle!.look).toBeUndefined();
+    expect(el.instance!.draftStyle!.mindmap?.node?.strokeWidth).toBe(3.2);
+    el.undo();
+    expect(el.instance!.draftStyle!.mindmap).toBeUndefined();
+    expect(el.dirty).toBe(false);
+    expect(el.instance!.currentPage).toBe('global');
+    el.redo();
+    tab(root, 'mindmap').click();
+    expect(field(root, 'weight').classList.contains('over')).toBe(true);
+  });
+
+  it('a saved style with a type’s own look opens with that type overridden', async () => {
+    const store = memoryStyleStore([{ id: 'team', name: 'Team', extends: 'clean', look: { handDrawn: 20 }, state: { look: { handDrawn: 60 }, node: { radius: 2 } } } as StyleFile]);
+    const { el, root } = await mount({ store, attrs: { 'style-id': 'team' } });
+    expect(tab(root, 'state').querySelector('.ed-count')!.textContent).toBe('2');
+    tab(root, 'state').click();
+    expect(field(root, 'handDrawn').classList.contains('over')).toBe(true);
+    expect(field(root, 'handDrawn').querySelector('output')!.textContent).toBe('60%');
+    expect(field(root, 'radius').classList.contains('over')).toBe(true);
+    expect(el.dirty).toBe(false);
+    field(root, 'handDrawn').querySelector<HTMLButtonElement>('.ed-unset')!.click();
+    expect(el.instance!.draftStyle!.state).toEqual({ node: { radius: 2 } });
   });
 
   it('the strip shows the style in the built-in themes and the host’s; a thumbnail picks the large one', async () => {

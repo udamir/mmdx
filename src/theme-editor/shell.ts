@@ -3,6 +3,7 @@
 // two halves — the controls on the left, the preview on the right — the footer (a note, Reset, Save), the confirm
 // dialogs, toasts, the file input for imports and the keyboard shortcuts (⌘S, ⌘Z, ⇧⌘Z, Esc). Embedded in a host's
 // dialog (`embed`, internal: the studio's theme and style dialog), it has no header: the header's tools go to the host.
+// An editor with pages (the style editor) has a bar across the top of the body, above both halves (`top`).
 import { ComponentShell } from '../view/component-shell.js';
 import type { CoreContext } from '../core/context.js';
 import type { StorageAdapter } from '../ports.js';
@@ -35,6 +36,8 @@ export interface ShellOptions {
   title: string;
   /** Embedded in a host's dialog (internal). */
   embed?: ShellEmbed | undefined;
+  /** A bar across the top of the body, above both halves (the style editor's pages). */
+  top?: boolean;
   /** What the editor does on the shortcuts and the buttons. */
   actions: {
     save(): void;
@@ -65,6 +68,8 @@ export class EditorShell {
   readonly controls: HTMLElement;
   /** The right half (the preview pane goes in). */
   readonly side: HTMLElement;
+  /** The bar above both halves (`top`; not in the page otherwise). */
+  readonly top: HTMLElement;
   /** The footer's note (contrast badge, a hint). */
   readonly note: HTMLElement;
   readonly status: HTMLElement;
@@ -100,13 +105,14 @@ export class EditorShell {
     const head = o.embed ? null : h('header', { class: 'ed-head' }, h('b', { id: titleId, class: 'ed-title' }, t(o.title)), this.roTag, h('span', { class: 'ed-sp' }), this.status, this.menuBtn, this.closeBtn);
     this.controls = h('section', { class: 'ed-controls' });
     this.side = h('div', { class: 'ed-side' });
+    this.top = h('div', { class: 'ed-top' });
     this.note = h('span', { class: 'ed-note' });
     this.resetBtn = h('button', { type: 'button', class: 'ed-reset', title: t('te.resetTitle') }, t('te.reset'));
     this.saveBtn = h('button', { type: 'button', class: 'ed-save primary', title: t('te.saveTitle', { keys: formatKeys('mod+s') }) }, t('te.saveBtn'));
     const foot = h('footer', { class: 'ed-foot' }, this.note, h('span', { class: 'ed-sp' }), this.resetBtn, this.saveBtn);
     this.fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'ed-file', tabindex: '-1', 'aria-hidden': 'true' });
     this.dlg = h('div', { class: 'ed-dialog', role: 'region', 'aria-labelledby': head && titleId, tabindex: '-1', part: 'panel' },
-      head, h('div', { class: 'ed-body' }, this.controls, this.side), foot, this.fileInput);
+      head, o.top ? this.top : null, h('div', { class: 'ed-body' }, this.controls, this.side), foot, this.fileInput);
     this.frame = h('div', { class: 'ed-overlay' });
     this.shadow.append(this.frame);
     this.dialogs = new Dialogs(this.shadow, t);

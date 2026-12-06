@@ -1,28 +1,30 @@
 // The style editor (design 006): how the items of every diagram type look, simplified to a few controls (the style
-// model, core/theme/style-model.ts), with a few item fields per diagram type and the hand-drawn font under Advanced.
-// The left half holds the controls; the right half previews the style in every theme (preview.ts). "Start from" picks
-// the style: a saved one is edited in place, a built-in or source one starts a copy, saved under a new id. Saved styles
+// model, core/theme/style-model.ts). Pages across the top: Global sets the controls for every diagram type and its
+// preview goes through the types (arrows, dots, ←/→); a type's page (Flowchart, Sequence…) overrides them for that type
+// and has a few item fields of its own, and previews that type only. The left half holds the page's controls; the
+// right half previews the style in every theme (preview.ts). "Start from" (above the pages, with the name) picks the
+// style: a saved one is edited in place, a built-in or source one starts a copy, saved under a new id. Saved styles
 // go through the store and the shared registry, so open diagrams that use them redraw. <mmdx-style-editor> wraps it.
 import { memoryStyleStore } from '../adapters/themes.js';
 import type { CoreContext } from '../core/context.js';
 import { BUILTIN_THEMES } from '../core/theme/builtin.js';
 import { BASELINE } from '../core/theme/registry.js';
 import { BASE_STYLE_ID } from '../core/theme/style.js';
-import { styleFileOf, styleModelOf } from '../core/theme/style-model.js';
+import { clearOverride, ownCount, STYLE_TYPES, styleFileOf, styleModelOf, type StyleType } from '../core/theme/style-model.js';
 import type { ResolvedTheme, StyleFile, ThemeFile } from '../core/theme/types.js';
 import { STYLE_SCHEMA_VERSION } from '../core/theme/types.js';
-import type { DiagramType } from '../core/types.js';
 import { download } from '../dom/export.js';
 import { ensureBuiltinThemes } from '../platform/themes.js';
 import { Owner } from '../reactive/owner.js';
 import { signal } from '../reactive/signal.js';
 import type { MenuEntry } from '../ui/blocks/menu.js';
+import { createTabs } from '../ui/blocks/tabs.js';
 import { h } from '../ui/kit/h.js';
 import { defaultSample } from './constants.js';
 import { ModelHistory } from './history.js';
 import { PreviewPane } from './preview.js';
 import { EditorShell, type ShellEmbed } from './shell.js';
-import { styleControls, type StyleState } from './style-controls.js';
+import { metaRow, pageControls, syncMarks, typeLabel, type StylePage, type StyleState } from './style-controls.js';
 import { StyleLibrary } from './style-library.js';
 import type { StyleEditorEventMap, StyleEditorOptions } from './types.js';
 import { clone, emit, isObj, same } from './util.js';
@@ -50,7 +52,12 @@ export class StyleEditor {
   private readonly resolved = new Map<string, ResolvedTheme>();
   private readonly themeSel = signal(BASELINE);
   private extraThemes: ThemeFile[] = [];
-  private readonly advanced: { open: boolean; type: DiagramType } = { open: false, type: 'flowchart' };
+  /** The page shown (not an undo step). */
+  private readonly page = signal<StylePage>('global');
+  /** The type Global's preview shows. */
+  private globalType: StyleType = 'flowchart';
+  private readonly pages: ReturnType<typeof createTabs<StylePage>>;
+  private readonly meta = h('div', { class: 'ed-meta-box' });
   private queued: string | undefined;
   private destroyed = false;
 
@@ -58,7 +65,7 @@ export class StyleEditor {
   constructor(private readonly host: HTMLElement, options: StyleEditorOptions = {}, embed?: ShellEmbed) {
     this.o = { ...options };
     this.ui = new EditorShell(host, {
-      product: 'style-editor', storage: options.storage, ctx: options.ctx, ui: options.ui, title: 'te.styleTitle', embed,
+      product: 'style-editor', storage: options.storage, ctx: options.ctx, ui: options.ui, title: 'te.styleTitle', embed, top: true,
       actions: {
         save: () => void this.save(),
         reset: () => this.reset(),
@@ -92,8 +99,21 @@ export class StyleEditor {
       variants: () => this.themeList(),
       look: (theme) => this.look(theme),
       sample: (type) => this.o.samples?.[type] ?? defaultSample(type),
+      nav: 'cycle', types: STYLE_TYPES,
+      onType: (type) => void (this.globalType = type as StyleType),
     });
     this.ui.side.append(this.preview.el);
+    // the pages: a tablist across the top, the left half its panel
+    const pid = (p: StylePage): string => `ed-page-${this.ctx.idPrefix}${p}`;
+    this.ui.controls.id = `ed-pages-${this.ctx.idPrefix}panel`;
+    this.ui.controls.setAttribute('role', 'tabpanel');
+    this.pages = createTabs<StylePage>({
+      label: t('te.pages'), class: 'ed-pages', value: this.page,
+      tabs: (['global', ...STYLE_TYPES] as StylePage[]).map((p) => ({ value: p, label: p === 'global' ? t('te.global') : typeLabel(t, p), id: pid(p), controls: this.ui.controls.id })),
+      onChange: (p) => this.showPage(p),
+    });
+    this.ui.top.append(this.meta, this.pages.el);
+    this.showPage('global');
     this.ui.note.replaceChildren(h('span', { class: 'ed-hint' }, t('te.styleNote')));
     this.ui.layout(this.presentation());
     this.ui.controls.append(h('div', { class: 'ed-loading' }, t('te.loading')));
@@ -102,6 +122,21 @@ export class StyleEditor {
   }
 
   // ---- public API -------------------------------------------------------------------------------------------------
+
+  /** The page shown: `global` or a diagram type's. */
+  get currentPage(): StylePage {
+    return this.page.peek();
+  }
+
+  /** Shows a page: Global (its preview goes through the types) or a type's (its preview shows that type only). */
+  showPage(p: StylePage): void {
+    this.history.endStep();
+    if (this.page.peek() !== p) this.page.set(p);
+    this.ui.controls.setAttribute('aria-labelledby', `ed-page-${this.ctx.idPrefix}${p}`);
+    this.preview.show(p === 'global' ? this.globalType : p, p === 'global');
+    this.render();
+    this.ui.controls.scrollTop = 0;
+  }
 
   get options(): Readonly<StyleEditorOptions> {
     return this.o;
@@ -213,6 +248,7 @@ export class StyleEditor {
     this.history.reset();
     this.lib.destroy();
     this.preview.destroy();
+    this.pages.destroy();
     this.owner.dispose();
     this.ui.destroy();
   }
@@ -272,7 +308,7 @@ export class StyleEditor {
     this.editId = this.lib.isReadOnly(id) ? null : id;
     this.start = this.lib.reg.peek().style(id);
     const name = this.editId ? e.file.name || id : this.ui.t('te.copyName', { name: e.file.name || id });
-    this.state = { name, model: styleModelOf(this.start) };
+    this.state = { name, model: styleModelOf(this.start, this.lib.reg.peek().style(BASE_STYLE_ID)) };
     this.initial = clone(this.state);
     this.savedFile = this.build();
     this.history.reset();
@@ -284,7 +320,7 @@ export class StyleEditor {
     this.startId = id;
     this.editId = id;
     this.start = this.lib.reg.peek().style(id);
-    this.state = { name: this.state.name, model: { ...styleModelOf(this.start), items: {} } };
+    this.state = { name: this.state.name, model: styleModelOf(this.start, this.lib.reg.peek().style(BASE_STYLE_ID)) };
     this.initial = clone(this.state);
     this.savedFile = this.build();
     this.history.reset();
@@ -311,8 +347,9 @@ export class StyleEditor {
   private build(): StyleFile {
     const reg = this.lib.reg.peek();
     const e = this.editId ? this.lib.files.peek().get(this.editId) : undefined;
+    // edited in place: what the file keeps is what differs from the style it extends; a copy: from the style it copies
     const file = styleFileOf({
-      start: this.start, clean: reg.style(BASE_STYLE_ID), model: this.state.model, own: e?.file ?? null,
+      start: this.start, clean: reg.style(BASE_STYLE_ID), model: this.state.model, ...(e ? { base: reg.style(e.file.extends || BASE_STYLE_ID) } : {}),
       head: {
         id: this.editId ?? this.lib.uniqueId(this.state.name), name: this.state.name.trim() || this.ui.t('te.styleNameDefault'),
         extends: e ? e.file.extends || BASE_STYLE_ID : this.startId,
@@ -359,6 +396,7 @@ export class StyleEditor {
     const wasDirty = this.isDirty;
     this.isDirty = !same(this.file, this.savedFile);
     if (rebuild) this.render();
+    else this.marks();
     this.status();
     this.preview.refresh();
     if (wasDirty !== this.isDirty) emit<StyleEditorEventMap, 'mmdx-style-dirty'>(this.host, 'mmdx-style-dirty', { id: this.styleId, dirty: this.isDirty });
@@ -369,16 +407,36 @@ export class StyleEditor {
   private render(): void {
     if (!this.file) return;
     const editable = this.lib.canEdit();
-    const controls = styleControls({
-      t: this.ui.t, lib: this.lib, startId: this.startId, state: this.state, canEdit: editable, advanced: this.advanced,
+    const env = { t: this.ui.t, state: this.state, canEdit: editable, edit: (f: (s: StyleState) => void, rebuild?: boolean) => this.edit(f, rebuild) };
+    this.meta.replaceChildren(metaRow({ ...env, lib: this.lib, startId: this.startId, startFrom: (id) => void this.select(id).then((ok) => !ok && this.render()) }));
+    this.ui.controls.replaceChildren(...pageControls({
+      ...env, page: this.page.peek(),
       startValue: (path) => this.startValue(path),
-      edit: (f, rebuild) => this.edit(f, rebuild),
       endStep: () => this.history.endStep(),
-      startFrom: (id) => void this.select(id).then((ok) => !ok && this.render()),
-    });
-    this.ui.controls.replaceChildren(...controls);
-    if (!editable) this.ui.controls.querySelectorAll<HTMLInputElement>('input, button, select:not(.ed-start)').forEach((e) => void (e.disabled = true));
+    }));
+    if (!editable) for (const root of [this.ui.controls, this.meta]) root.querySelectorAll<HTMLInputElement>('input, button, select:not(.ed-start)').forEach((e) => void (e.disabled = true));
     this.ui.roTag.hidden = editable;
+    this.marks();
+  }
+
+  /** The page's controls marked as following Global or overridden; each type's tab with its count of own settings. */
+  private marks(): void {
+    const t = this.ui.t, m = this.state.model;
+    syncMarks(this.ui.controls, m, t, this.lib.canEdit(), (type, k) => this.edit((s) => clearOverride(s.model, type, k), true));
+    for (const type of STYLE_TYPES) {
+      const b = this.pages.el.querySelector<HTMLElement>(`[role=tab][data-tab="${type}"]`);
+      if (!b) continue;
+      const n = ownCount(m, type);
+      let badge = b.querySelector<HTMLElement>('.ed-count');
+      if (!n) badge?.remove();
+      else {
+        badge ??= b.appendChild(h('span', { class: 'ed-count', 'aria-hidden': 'true' }));
+        badge.textContent = String(n);
+      }
+      const name = typeLabel(t, type);
+      b.setAttribute('aria-label', n ? t('te.pageOwn', { name, n }) : name);
+      b.title = n ? t('te.pageOwn', { name, n }) : '';
+    }
   }
 
   private status(): void {

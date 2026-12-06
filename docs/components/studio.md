@@ -133,7 +133,7 @@ On start the studio opens, in this order: the last document from browser storage
 
 ## Theme and style dialog
 
-**Theme & style** opens one dialog with two tabs in its header: **Theme** (`<mmdx-theme-editor>`, the colours) and **Style** (`<mmdx-style-editor>`, how diagrams look: hand-drawn, fills, corners, lines, fonts). It opens on Theme; the editor's `mmdx-edit-themes` event opens it on Theme too.
+**Theme & style** opens one dialog with two tabs in its header: **Theme** (`<mmdx-theme-editor>`, the colours) and **Style** (`<mmdx-style-editor>`, how diagrams look: hand-drawn, fills, corners, lines, fonts — on a Global page for every diagram type, overridden on a page per type; its pages sit under the dialog's header). It opens on Theme; the editor's `mmdx-edit-themes` event opens it on Theme too.
 
 - **Theme** starts from the theme the diagram is shown in, previewed in each style; the shipped themes are read only (editing one starts a copy).
 - **Style** starts from the diagram's style, previewed in each theme.

@@ -1349,12 +1349,22 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.arrow.open` | Open |
 | `te.arrow.filled` | Filled |
 | `te.arrow.none` | None |
-| `te.advancedStyle` | per diagram type overrides |
-| `te.perType` | Per diagram type |
-| `te.perTypeNote` | a few item settings; the rest follow the controls above |
 | `te.handFont` | Hand-drawn font |
 | `te.sameFont` | Same as the font |
-| `te.clearItems` | Clear item overrides |
+| `te.pages` | Style settings |
+| `te.global` | Global |
+| `te.pageOwn` | {name}, {n} overridden |
+| `te.globalNote` | Every diagram type follows these settings, unless its own page overrides them. |
+| `te.overrides` | Overrides |
+| `te.typeNote` | {type} follows Global until you change a setting here. |
+| `te.inherited` | Global |
+| `te.inheritedTitle` | The Global value: change it to override it for {type} only |
+| `te.overridden` | Overridden |
+| `te.useGlobal` | Reset {name} to Global |
+| `te.useGlobalAll` | Reset all to Global |
+| `te.items` | {type} items |
+| `te.itemsNote` | only in {type} diagrams |
+| `te.itemReset` | Reset {name} to the style’s |
 | `te.styleNote` | A style draws with the colours of whatever theme a diagram uses. |
 | `te.if.nodeFill` | Node fill |
 | `te.if.groupFill` | Group fill |
@@ -1369,6 +1379,12 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.if.transitionDash` | Transition line |
 | `te.if.rootFill` | Root fill |
 | `te.if.branchWidth` | Branch width |
+| `te.if.labelOnLine` | Message labels on the line |
+| `te.if.blockTags` | Block tags (loop, alt…) |
+| `te.if.showComments` | Show column comments |
+| `te.if.pkUnderline` | Underline key columns |
+| `te.if.relDash` | Relationship line |
+| `te.if.compositeFill` | Composite state fill |
 | `te.dash.solid` | Solid |
 | `te.dash.dashed` | Dashed |
 | `te.dash.dotted` | Dotted |
@@ -1385,6 +1401,8 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.preview` | Preview |
 | `te.previewOf` | `Preview in {name}` |
 | `te.diagramType` | Diagram type |
+| `te.prevType` | Previous diagram type (←) |
+| `te.nextType` | Next diagram type (→) |
 | `te.flowchart` | Flowchart |
 | `te.sequence` | Sequence |
 | `te.er` | ER |

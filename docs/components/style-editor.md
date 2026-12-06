@@ -1,6 +1,6 @@
 # `<mmdx-style-editor>`
 
-Edits a style: how the items of every diagram type look, whatever theme colours them. The left half holds a few controls — hand-drawn %, fill style, corner radius, line weight, font and text size, connectors — and the right half previews the style in every theme. The built-in styles (Clean, Sketch, Mermaid) and the host's are read only: editing one starts a copy, saved under a new id; a style the store saved is edited in place. Saved styles are validated and registered in the shared registry, so open diagrams that use them redraw. A diagram picks its style with `%%@ canvas {"style": …}` (the editor's page toolbar and Properties). Colours are a theme's: see [`<mmdx-theme-editor>`](/components/theme-editor).
+Edits a style: how the items of every diagram type look, whatever theme colours them. A **Global** page sets a few controls — hand-drawn %, fill style, corner radius, line weight, font and text size, connectors — for every diagram type, and a page per diagram type overrides them for that type; the left half holds the page's controls and the right half previews the style in every theme. The built-in styles (Clean, Sketch, Mermaid) and the host's are read only: editing one starts a copy, saved under a new id; a style the store saved is edited in place. Saved styles are validated and registered in the shared registry, so open diagrams that use them redraw. A diagram picks its style with `%%@ canvas {"style": …}` (the editor's page toolbar and Properties). Colours are a theme's: see [`<mmdx-theme-editor>`](/components/theme-editor).
 
 ```ts
 import '@mmdx/studio/style-editor'; // <mmdx-style-editor>, StyleEditor, style stores
@@ -58,7 +58,7 @@ Read-only properties of the element: `instance` (the `StyleEditor`), `dirty` and
 
 ## Methods
 
-The element has `save()`, `select(id)`, `undo()`, `redo()`, `open()` and `close()`, as the [theme editor](/components/theme-editor#methods). `StyleEditor` also has `set(patch)`, `select(id, { force? })`, `reset()`, `discard()`, `importText(text)`, `options`, `dirty`, `styleId` (the id the style is saved under), `startedFrom` (the style picked in Start from), `draftStyle` (the style being edited, as a file), `ready`, `ctx` and `destroy()`.
+The element has `save()`, `select(id)`, `undo()`, `redo()`, `open()` and `close()`, as the [theme editor](/components/theme-editor#methods). `StyleEditor` also has `showPage(page)` and `currentPage` (`'global'` or a diagram type: `flowchart`, `sequence`, `er`, `state`, `mindmap`), `set(patch)`, `select(id, { force? })`, `reset()`, `discard()`, `importText(text)`, `options`, `dirty`, `styleId` (the id the style is saved under), `startedFrom` (the style picked in Start from), `draftStyle` (the style being edited, as a file), `ready`, `ctx` and `destroy()`.
 
 ## Events
 
@@ -74,22 +74,32 @@ All events bubble and are composed. Types: `StyleEditorEventMap`.
 
 ## Layout
 
-**Left half**, one scrolling column:
+**Across the top**, above both halves: **Start from** — the built-in styles, the host's and the saved ones — and **Name**, then the pages: **Global**, **Flowchart**, **Sequence**, **ER**, **State** and **Mindmap** (a tablist: arrow keys move between them; on a narrow editor it scrolls sideways). A type's tab shows how many settings its page overrides. Switching pages is not an undo step; undo and redo cover the edits of every page.
 
-- **Start from** — the built-in styles, the host's and the saved ones — and **Name**.
+**Global**, the left half: the settings every diagram type follows unless its page overrides them.
+
 - **Hand-drawn**, 0 (crisp) to 100 % (sketchy).
 - **Fill style**: solid, hatched, cross-hatched, dotted, zigzag or none.
 - **Corner radius**: a flowchart node's, in px; every other item follows in Clean's proportions (Clean's group is 1.2 times its node, its ER table 1.8 times).
-- **Line weight**: every line width times 0.5 to 3.
-- **Font** and **Text size** (S, M, L, XL: every text size times 0.85, 1, 1.15 or 1.3).
+- **Line weight**: line widths, 0.5 to 3 times Clean's.
+- **Font** and **Text size** (S, M, L, XL: text sizes 0.85, 1, 1.15 or 1.3 times Clean's; a style with sizes of its own shows them, as `0.89×`).
 - **Connectors** (curved or straight) and **Arrow** (open, filled or none), for flowchart edges, sequence messages, ER relationships and state transitions.
-- **Advanced**: per diagram type a few item fields — node, group, participant, note, table, state and root fills (by role, so each theme recolours them), connector and transition lines, the ER table layout and column types, participants at the bottom too, the mindmap's branch width — the hand-drawn font, and *Clear item overrides*.
+- **Hand-drawn font**: the font while drawn by hand.
 
-**Right half**: the diagram-type tabs, one large picture, and a strip of the same diagram in every theme — the built-in light and dark ones first, then the host's. A thumbnail makes its theme the large picture.
+Global's preview shows one diagram type at a time: the arrows over its sides, the dots under the type's name, or ← / → while the large picture has the focus go through the five types; the strip shows that type in every theme.
+
+**A diagram type's page** (Flowchart, Sequence, ER, State, Mindmap), the left half:
+
+- **Overrides**: the same settings, for that type only — the connectors where the type has them (no arrow heads in ER, no connectors in a mindmap). Each shows the type's value and is marked **Global** while it follows Global or **Overridden** (with a bar on its left) once changed here; ↺ resets it to Global, **Reset all to Global** every one of the page. A value equal to Global's is no override, and changing a Global value changes every type that does not override it.
+- **Items**: a few item settings of that type — flowchart node and group fills and the connector line; sequence participant and note fills, participants at the bottom too, message labels on the line and block tags; the ER table fill, layout (compact or table), column types, column comments, underlined key columns and the relationship line; state and composite state fills and the transition line; the mindmap root fill and branch width. Fills are colours by role, so each theme recolours them; ↺ goes back to the style's value.
+
+A type's page previews that type only: one large picture and the strip of it in every theme.
+
+**Right half**: one large picture and a strip of the same diagram in every theme — the built-in light and dark ones first, then the host's. A thumbnail makes its theme the large picture.
 
 **Footer**: **Reset** and **Save**. **⋯ menu**: Import… and Export (`.style.json` files) and Delete.
 
-Only the controls you change write anything: a copy of Sketch you only rename is Sketch. A saved style stores what differs from the style it extends.
+Only what you change is written: a copy of Sketch you only rename is Sketch. Global's settings go to the style's `look` and to the items of every type that follows them; a type's overrides go to its section — hand-drawn %, fill style and fonts to the section's own [`look`](/api/theme-file#look), the rest to its items. A saved style stores what differs from the style it extends. Opening a style reads its settings back: Global's value of a setting is the one most diagram types share, and a type with another value overrides it (Clean's flowchart, with open arrow heads where sequence and state diagrams have filled ones, opens with its Arrow overridden).
 
 ## Permissions, presentation, keyboard
 
