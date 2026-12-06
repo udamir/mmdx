@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// <mmdx-style-editor> (design 006): Start from, the name and the pages (Global, a page per diagram type) across the top,
-// the page's controls on the left half, the preview of the style in each theme on the right — Global's goes through
-// the types, a type's page shows that type; a type's page overrides Global's controls for that type; a built-in style
-// starts a copy, a saved one is edited in place; saved through the style store and the shared registry.
+// <mmdx-style-editor> (design 006): the pages (Global, a page per diagram type) across the top, the page's controls on
+// the left half, the preview of the style in each theme on the right — Global's goes through the types, a type's page
+// shows that type. Global has the name and the settings of every type; a type's page only that type's own settings.
+// The editor opens a draft with stock Mermaid's look; Use style loads a style into it (a built-in one as a copy, a
+// saved one edited in place), Import a file; saved through the style store and the shared registry.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryStyleStore } from '../../src/adapters/themes.js';
 import { memoryStorage } from '../../src/adapters/storage.js';
@@ -40,7 +41,18 @@ const seg = (root: ParentNode, label: string, value: string): void =>
 const button = (root: ParentNode, text: string): HTMLButtonElement => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)!;
 const flush = (el: MmdxStyleEditorElement): void => (el.instance as unknown as { preview: { flush(): void } }).preview.flush();
 const tab = (root: ParentNode, page: string): HTMLButtonElement => root.querySelector<HTMLButtonElement>(`.ed-pages [role=tab][data-tab="${page}"]`)!;
-const field = (root: ParentNode, key: string): HTMLElement => root.querySelector<HTMLElement>(`.ed-controls [data-key="${key}"]`)!;
+const item = (root: ParentNode, path: string): HTMLElement => root.querySelector<HTMLElement>(`.ed-adv-f[data-path="${path}"]`)!;
+const change = (el: HTMLInputElement | HTMLSelectElement, v: string | boolean): void => {
+  if (typeof v === 'boolean') (el as HTMLInputElement).checked = v;
+  else el.value = v;
+  el.dispatchEvent(new Event('change'));
+};
+/** Opens Use style and returns its items. */
+const useMenu = (root: ParentNode): HTMLButtonElement[] => {
+  root.querySelector<HTMLButtonElement>('.ed-use')!.click();
+  return [...root.querySelectorAll<HTMLButtonElement>('.ed-menu-list [role^=menuitem]')];
+};
+const use = (root: ParentNode, name: string): void => useMenu(root).find((b) => b.textContent!.includes(name))!.click();
 const draft = (el: MmdxStyleEditorElement): Record<string, Record<string, Record<string, unknown>>> => el.instance!.draftStyle as never;
 
 afterEach(() => {
@@ -48,29 +60,39 @@ afterEach(() => {
 });
 
 describe('<mmdx-style-editor>', () => {
-  it('two halves: the look controls on the left, the style in each theme on the right', async () => {
+  it('opens a new draft with stock Mermaid’s look: the name on Global, the pages across the top, Use style in the header', async () => {
     const { el, root } = await mount();
     expect([...root.querySelector('.ed-body')!.children].map((c) => c.className)).toEqual(['ed-controls', 'ed-side']);
-    // Start from, the name and the pages across the top, above both halves
+    // the pages across the top, above both halves; no Start from
     expect(root.querySelector('.ed-top + .ed-body')).not.toBeNull();
-    expect(root.querySelector('.ed-top select.ed-start')).not.toBeNull();
+    expect(root.querySelector('select.ed-start')).toBeNull();
     const pages = root.querySelector('.ed-top [role=tablist]')!;
     expect(pages.getAttribute('aria-label')).toBe('Style settings');
-    expect([...pages.querySelectorAll('[role=tab]')].map((b) => [b.firstChild!.textContent, b.getAttribute('aria-selected')])).toEqual([
+    expect([...pages.querySelectorAll('[role=tab]')].map((b) => [b.textContent, b.getAttribute('aria-selected')])).toEqual([
       ['Global', 'true'], ['Flowchart', 'false'], ['Sequence', 'false'], ['ER', 'false'], ['State', 'false'], ['Mindmap', 'false'],
     ]);
     const panel = root.querySelector('.ed-controls')!;
     expect(panel.getAttribute('role')).toBe('tabpanel');
     expect(panel.getAttribute('aria-labelledby')).toBe(tab(root, 'global').id);
     expect(tab(root, 'global').getAttribute('aria-controls')).toBe(panel.id);
-    expect(el.styleId).toBe('clean');
-    expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Clean copy');
-    const start = root.querySelector<HTMLSelectElement>('select.ed-start')!;
-    expect([...start.querySelectorAll('optgroup')].map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => o.value)])).toEqual([['Built in', ['clean', 'sketch', 'mermaid']]]);
-    expect([...root.querySelectorAll('.ed-slider label')].map((l) => l.textContent)).toEqual(['Hand-drawn', 'Corner radius', 'Line weight']);
+    // Use style before the ⋯ menu
+    const head = root.querySelector('.ed-head')!;
+    expect(head.querySelector('.ed-use + .ed-menu')).not.toBeNull();
+    expect(head.querySelector('.ed-use')!.getAttribute('aria-haspopup')).toBe('menu');
+    // the draft: Mermaid's look, a new style
+    expect(el.styleId).toBe('mermaid');
+    expect(el.instance!.startedFrom).toBe('mermaid');
+    expect(el.dirty).toBe(false);
+    expect(el.instance!.draftStyle).toEqual({ id: 'my-style', name: 'My style', extends: 'mermaid', schemaVersion: 1 });
+    expect(root.querySelector('.ed-status')!.textContent).toBe('New, from Mermaid');
+    expect(root.querySelector<HTMLButtonElement>('.ed-save')!.disabled).toBe(false);
+    // Global: the name first, then the settings of every type
+    expect(panel.firstElementChild!.querySelector<HTMLInputElement>('input.ed-name')!.value).toBe('My style');
+    expect(panel.firstElementChild!.querySelector('label')!.textContent).toBe('Name');
     expect([...root.querySelectorAll<HTMLElement>('.ed-controls [data-key]')].map((f) => f.dataset['key'])).toEqual(['handDrawn', 'fillStyle', 'radius', 'weight', 'font', 'textSize', 'curve', 'arrow', 'handFont']);
-    // Global marks nothing
-    expect(root.querySelector('.ed-controls .ed-mark')).toBeNull();
+    expect([...root.querySelectorAll('.ed-slider label')].map((l) => l.textContent)).toEqual(['Hand-drawn', 'Corner radius', 'Line weight']);
+    expect([...root.querySelectorAll('.ed-slider output')].map((o) => o.textContent)).toEqual(['0%', '0px', '1.0×']);
+    expect(root.querySelector<HTMLSelectElement>('select[aria-label="Font"]')!.value.toLowerCase()).toContain('trebuchet');
     expect([...root.querySelectorAll<HTMLElement>('.ed-fillb')].map((b) => b.dataset['value'])).toEqual(['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none']);
     expect(root.querySelector('.ed-fillb.on')!.getAttribute('data-value')).toBe('solid');
     flush(el);
@@ -78,8 +100,45 @@ describe('<mmdx-style-editor>', () => {
     expect([...root.querySelectorAll('.ed-thumb .ed-cap')].map((c) => c.textContent).slice(0, 2)).toEqual(['Default Light', 'Default Dark']);
   });
 
-  it('controls write only what changed; the preview follows; Save stores a new style and edits it in place', async () => {
-    const { el, store, root } = await mount();
+  it('Use style lists the styles (the draft’s ticked) and Import; picking one loads it, asking first about unsaved changes', async () => {
+    const store = memoryStyleStore([TEAM]);
+    const { el, root } = await mount({ store });
+    const select = vi.fn();
+    el.addEventListener('mmdx-style-select', (e) => select((e as CustomEvent).detail.id));
+    const items = useMenu(root);
+    expect(root.querySelector('.ed-use')!.getAttribute('aria-expanded')).toBe('true');
+    expect([...root.querySelectorAll('.ed-menu-list .mmdx-sect')].map((x) => x.textContent)).toEqual(['Built in', 'Saved']);
+    expect(items.map((b) => [b.querySelector('.mmdx-menu-label')!.textContent, b.getAttribute('aria-checked')])).toEqual([
+      ['Clean', 'false'], ['Sketch', 'false'], ['Mermaid', 'true'], ['Team', 'false'], ['Import…', null],
+    ]);
+    items[1]!.click();
+    await tick();
+    expect(select).toHaveBeenLastCalledWith('sketch');
+    expect(el.styleId).toBe('sketch');
+    expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Sketch copy');
+    expect(root.querySelector('.ed-slider output')!.textContent).toBe('60%');
+    expect(root.querySelector('.ed-fillb.on')!.getAttribute('data-value')).toBe('hachure');
+    expect(el.instance!.draftStyle).toEqual({ id: 'sketch-copy', name: 'Sketch copy', extends: 'sketch', schemaVersion: 1 });
+    expect(el.dirty).toBe(false);
+    // unsaved changes: Cancel stays, Don't save loads the other style
+    slide(root, 'Hand-drawn', 20);
+    use(root, 'Clean');
+    await tick();
+    button(root.querySelector('.mmdx-dialog')!, 'Cancel').click();
+    await tick();
+    expect(el.styleId).toBe('sketch');
+    expect(el.instance!.draftStyle!.look).toEqual({ handDrawn: 20 });
+    use(root, 'Clean');
+    await tick();
+    button(root.querySelector('.mmdx-dialog')!, "Don't save").click();
+    await tick();
+    expect(el.styleId).toBe('clean');
+    expect(el.dirty).toBe(false);
+    expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Clean copy');
+  });
+
+  it('controls write only what changed; Save stores a new style, then edits it in place; Save as new copies it', async () => {
+    const { el, store, root } = await mount({ attrs: { 'style-id': 'clean' } });
     const dirty = vi.fn(), saved = vi.fn();
     el.addEventListener('mmdx-style-dirty', (e) => dirty((e as CustomEvent).detail));
     el.addEventListener('mmdx-style-saved', (e) => saved((e as CustomEvent).detail));
@@ -100,22 +159,34 @@ describe('<mmdx-style-editor>', () => {
     seg(root, 'Connectors', 'straight');
     const d = el.instance!.draftStyle!;
     expect(d.look).toEqual({ handDrawn: 40, fillStyle: 'dots' });
-    // Clean's flowchart overrides the arrow (open): it keeps it
-    expect(d.flowchart?.edge).toEqual({ curve: 0, labelSize: 14 });
+    expect(d.flowchart?.edge).toMatchObject({ arrow: 'none', curve: 0 });
     expect(d.sequence?.message?.arrow).toBe('none');
     expect(d.flowchart?.node?.fontSize).toBe(21);
+    // the name, on Global
+    const name = root.querySelector<HTMLInputElement>('.ed-name')!;
+    name.value = 'Brand';
+    name.dispatchEvent(new Event('input'));
     expect(await el.save()).toBe(true);
-    const file = await store.get('clean-copy');
-    expect(file).toMatchObject({ id: 'clean-copy', name: 'Clean copy', extends: 'clean', schemaVersion: 1, look: { handDrawn: 40, fillStyle: 'dots' } });
+    const file = await store.get('brand');
+    expect(file).toMatchObject({ id: 'brand', name: 'Brand', extends: 'clean', schemaVersion: 1, look: { handDrawn: 40, fillStyle: 'dots' } });
     expect(saved).toHaveBeenCalledTimes(1);
-    expect(getShared().themes.style('clean-copy').flowchart?.node?.radius).toBe(20);
+    expect(getShared().themes.style('brand').flowchart?.node?.radius).toBe(20);
     expect(el.dirty).toBe(false);
-    expect(el.styleId).toBe('clean-copy');
+    expect(el.instance!.styleId).toBe('brand');
+    expect(root.querySelector('.ed-status')!.textContent).toBe('');
     // edited in place: a further change keeps what was saved and adds to it
     slide(root, 'Line weight', 2);
     expect(await el.save()).toBe(true);
-    expect((await store.get('clean-copy')).flowchart?.node).toMatchObject({ radius: 20, strokeWidth: 3.2 });
-    expect((await store.list()).map((i) => i.id)).toEqual(['clean-copy']);
+    expect((await store.get('brand')).flowchart?.node).toMatchObject({ radius: 20, strokeWidth: 3.2 });
+    // Save as new (⋯): a copy, which the draft then edits; the original stays
+    root.querySelector<HTMLButtonElement>('.ed-menu')!.click();
+    expect([...root.querySelectorAll('.ed-menu-list [role=menuitem]')].map((b) => b.textContent)).toEqual(['Save as new', 'Export']);
+    button(root.querySelector('.ed-menu-list')!, 'Save as new').click();
+    await tick(10);
+    expect((await store.list()).map((i) => i.id).sort()).toEqual(['brand', 'brand-copy']);
+    expect(await store.get('brand-copy')).toMatchObject({ name: 'Brand copy', extends: 'clean', look: { handDrawn: 40, fillStyle: 'dots' }, flowchart: { node: { radius: 20, strokeWidth: 3.2 } } });
+    expect(el.instance!.styleId).toBe('brand-copy');
+    expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Brand copy');
   });
 
   it('Global’s preview goes through the types: arrows, dots and ←/→; a type’s page previews that type only', async () => {
@@ -165,87 +236,54 @@ describe('<mmdx-style-editor>', () => {
     expect(root.querySelector<HTMLElement>('.ed-arrow.next')!.hidden).toBe(false);
   });
 
-  it('a type’s page overrides Global for that type: marked, counted on its tab, reset to Global', async () => {
-    const { el, root } = await mount();
-    tab(root, 'er').click();
-    // ER has no arrow heads; every control follows Global
-    expect([...root.querySelectorAll<HTMLElement>('.ed-ov-f')].map((f) => f.dataset['key'])).toEqual(['handDrawn', 'fillStyle', 'radius', 'weight', 'font', 'textSize', 'curve', 'handFont']);
-    expect(root.querySelectorAll('.ed-ov-f.over').length).toBe(0);
-    expect(field(root, 'radius').querySelector('.ed-mark')!.textContent).toBe('Global');
-    expect(tab(root, 'er').querySelector('.ed-count')).toBeNull();
-    expect(button(root, 'Reset all to Global').disabled).toBe(true);
-    slide(root, 'Corner radius', 4);
-    expect(button(root, 'Reset all to Global').disabled).toBe(false);
-    expect(draft(el)['er']!['entity']!['radius']).toBe(7.2);
-    expect(draft(el)['flowchart']).toBeUndefined();
-    expect(field(root, 'radius').classList.contains('over')).toBe(true);
-    expect(field(root, 'radius').querySelector('.ed-mark')!.textContent).toContain('Overridden');
-    expect(tab(root, 'er').querySelector('.ed-count')!.textContent).toBe('1');
-    expect(tab(root, 'er').getAttribute('aria-label')).toBe('ER, 1 overridden');
-    // the type's look goes to its section
-    slide(root, 'Hand-drawn', 30);
-    root.querySelector<HTMLButtonElement>('.ed-fillb[data-value="hachure"]')!.click();
-    expect(el.instance!.draftStyle!.er).toMatchObject({ look: { handDrawn: 30, fillStyle: 'hachure' } });
-    expect(el.instance!.draftStyle!.look).toBeUndefined();
-    expect(tab(root, 'er').querySelector('.ed-count')!.textContent).toBe('3');
-    // Global: every type that follows it changes, ER keeps its own
-    tab(root, 'global').click();
-    expect(root.querySelector('.ed-controls .ed-mark')).toBeNull();
-    slide(root, 'Corner radius', 20);
-    expect(draft(el)['flowchart']!['node']!['radius']).toBe(20);
-    expect(draft(el)['state']!['node']!['radius']).toBe(20);
-    expect(draft(el)['er']!['entity']!['radius']).toBe(7.2);
-    tab(root, 'state').click();
-    expect(root.querySelector<HTMLInputElement>(`#${[...root.querySelectorAll<HTMLLabelElement>('.ed-slider label')].find((l) => l.textContent === 'Corner radius')!.htmlFor}`)!.value).toBe('20');
-    expect(field(root, 'radius').classList.contains('over')).toBe(false);
-    // reset to Global, one control, then all of a page
-    tab(root, 'er').click();
-    field(root, 'radius').querySelector<HTMLButtonElement>('.ed-unset')!.click();
-    expect(draft(el)['er']!['entity']!['radius']).toBe(36);
-    expect(field(root, 'radius').classList.contains('over')).toBe(false);
-    expect(tab(root, 'er').querySelector('.ed-count')!.textContent).toBe('2');
-    button(root, 'Reset all to Global').click();
-    expect(el.instance!.draftStyle!.er?.look).toBeUndefined();
-    expect(tab(root, 'er').querySelector('.ed-count')).toBeNull();
-    // a type's value equal to Global's is no override
-    slide(root, 'Hand-drawn', 10);
-    slide(root, 'Hand-drawn', 0);
-    expect(field(root, 'handDrawn').classList.contains('over')).toBe(false);
-    expect(el.instance!.draftStyle!.er).toMatchObject({ entity: { radius: 36 } });
-    expect(el.instance!.draftStyle!.er?.look).toBeUndefined();
-  });
-
-  it('a type’s page: its item fields, each with a reset', async () => {
-    const { el, root } = await mount();
+  it('a type’s page has only that type’s own settings, by item; each resets; the tab has a dot while one differs', async () => {
+    const { el, root } = await mount({ attrs: { 'style-id': 'clean' } });
     tab(root, 'flowchart').click();
-    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual(['flowchart.node.fill', 'flowchart.group.fill', 'flowchart.edge.dash']);
-    const fill = root.querySelector<HTMLSelectElement>('.ed-adv-f[data-path="flowchart.node.fill"] select')!;
-    const reset = root.querySelector<HTMLButtonElement>('.ed-adv-f[data-path="flowchart.node.fill"] .ed-unset')!;
+    // none of Global's settings
+    expect(root.querySelector('.ed-controls [data-key]')).toBeNull();
+    expect(root.querySelector('.ed-controls .ed-slider')).toBeNull();
+    expect(root.querySelector('.ed-controls .ed-name')).toBeNull();
+    expect([...root.querySelectorAll('.ed-group > .ed-h')].map((x) => x.textContent)).toEqual(['Nodes', 'Groups', 'Connectors']);
+    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual(['flowchart.node.fill', 'flowchart.group.fill', 'flowchart.group.titleAlign', 'flowchart.edge.dash']);
+    const fill = item(root, 'flowchart.node.fill').querySelector('select')!;
+    expect(fill.getAttribute('aria-label')).toBe('Nodes: Fill');
+    expect(fill.value).toBe('@paper');
+    const reset = item(root, 'flowchart.node.fill').querySelector<HTMLButtonElement>('.ed-unset')!;
     expect(reset.hidden).toBe(true);
-    fill.value = '@sky';
-    fill.dispatchEvent(new Event('change'));
-    expect(el.instance!.draftStyle!.flowchart?.node?.fill).toBe('@sky');
+    expect(tab(root, 'flowchart').classList.contains('ed-changed')).toBe(false);
+    change(fill, '@sky');
+    expect(el.instance!.draftStyle!.flowchart).toEqual({ node: { fill: '@sky' } });
     expect(reset.hidden).toBe(false);
-    // Clean's flowchart arrow (open) and the fill
-    expect(tab(root, 'flowchart').querySelector('.ed-count')!.textContent).toBe('2');
+    expect(item(root, 'flowchart.node.fill').classList.contains('over')).toBe(true);
+    expect(tab(root, 'flowchart').classList.contains('ed-changed')).toBe(true);
+    expect(tab(root, 'flowchart').getAttribute('aria-label')).toBe('Flowchart, changed');
     reset.click();
     expect(el.instance!.draftStyle!.flowchart).toBeUndefined();
-    tab(root, 'er').click();
-    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toContain('er.rel.dash');
-    const types = root.querySelector<HTMLInputElement>('.ed-adv-f[data-path="er.entity.showTypes"] input')!;
-    types.checked = true;
-    types.dispatchEvent(new Event('change'));
-    expect(el.instance!.draftStyle!.er?.entity?.['showTypes']).toBe(true);
+    expect(tab(root, 'flowchart').classList.contains('ed-changed')).toBe(false);
+    // the loaded style's value again is no change
+    change(item(root, 'flowchart.group.titleAlign').querySelector('select')!, 'left');
+    expect(el.instance!.draftStyle!.flowchart?.group?.titleAlign).toBe('left');
+    change(item(root, 'flowchart.group.titleAlign').querySelector('select')!, 'center');
+    expect(tab(root, 'flowchart').classList.contains('ed-changed')).toBe(false);
     tab(root, 'sequence').click();
+    expect([...root.querySelectorAll('.ed-group > .ed-h')].map((x) => x.textContent)).toEqual(['Participants', 'Messages', 'Notes', 'Blocks']);
     expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual([
-      'sequence.participant.fill', 'sequence.note.fill', 'sequence.layout.mirror', 'sequence.message.labelOnLine', 'sequence.block.showTag',
+      'sequence.participant.fill', 'sequence.layout.mirror', 'sequence.message.labelOnLine', 'sequence.message.replyDash',
+      'sequence.note.fill', 'sequence.block.fill', 'sequence.block.showTag', 'sequence.layout.blockSpan',
     ]);
-    // the hand-drawn font is Global's, and a type's
-    tab(root, 'global').click();
-    const hand = root.querySelector<HTMLSelectElement>('select[aria-label="Hand-drawn font"]')!;
-    hand.value = hand.options[1]!.value;
-    hand.dispatchEvent(new Event('change'));
-    expect(el.instance!.draftStyle!.look?.handFont).toBe(hand.options[1]!.value);
+    // Clean's reply dash is none of the choices: offered as it is
+    expect(item(root, 'sequence.message.replyDash').querySelector('select')!.value).toBe('4 3');
+    change(item(root, 'sequence.layout.blockSpan').querySelector('select')!, 'touched');
+    expect(el.instance!.draftStyle!.sequence?.layout?.blockSpan).toBe('touched');
+    tab(root, 'er').click();
+    expect([...root.querySelectorAll('.ed-group > .ed-h')].map((x) => x.textContent)).toEqual(['Tables', 'Relationships']);
+    change(item(root, 'er.entity.showTypes').querySelector('input')!, true);
+    expect(el.instance!.draftStyle!.er?.entity?.['showTypes']).toBe(true);
+    tab(root, 'state').click();
+    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual(['state.node.fill', 'state.composite.fill', 'state.transition.dash', 'state.note.fill']);
+    tab(root, 'mindmap').click();
+    expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual(['mindmap.root.fill', 'mindmap.branch.width']);
+    expect([...root.querySelectorAll('.ed-pages .ed-changed')].map((b) => b.getAttribute('data-tab'))).toEqual(['sequence', 'er']);
   });
 
   it('undo covers every page’s edits; switching pages is no undo step; the dirty state follows any page', async () => {
@@ -254,36 +292,23 @@ describe('<mmdx-style-editor>', () => {
     el.addEventListener('mmdx-style-dirty', (e) => dirty((e as CustomEvent).detail.dirty));
     tab(root, 'mindmap').click();
     expect(el.dirty).toBe(false);
-    slide(root, 'Line weight', 2);
+    change(item(root, 'mindmap.root.fill').querySelector('select')!, '@sky');
     expect(el.dirty).toBe(true);
     expect(dirty).toHaveBeenLastCalledWith(true);
-    (el.instance as unknown as { history: { endStep(): void } }).history.endStep();
     tab(root, 'global').click();
     slide(root, 'Hand-drawn', 30);
     el.undo();
     expect(el.instance!.currentPage).toBe('global');
     expect(el.instance!.draftStyle!.look).toBeUndefined();
-    expect(el.instance!.draftStyle!.mindmap?.node?.strokeWidth).toBe(3.2);
+    expect(el.instance!.draftStyle!.mindmap?.root?.fill).toBe('@sky');
     el.undo();
     expect(el.instance!.draftStyle!.mindmap).toBeUndefined();
     expect(el.dirty).toBe(false);
     expect(el.instance!.currentPage).toBe('global');
     el.redo();
     tab(root, 'mindmap').click();
-    expect(field(root, 'weight').classList.contains('over')).toBe(true);
-  });
-
-  it('a saved style with a type’s own look opens with that type overridden', async () => {
-    const store = memoryStyleStore([{ id: 'team', name: 'Team', extends: 'clean', look: { handDrawn: 20 }, state: { look: { handDrawn: 60 }, node: { radius: 2 } } } as StyleFile]);
-    const { el, root } = await mount({ store, attrs: { 'style-id': 'team' } });
-    expect(tab(root, 'state').querySelector('.ed-count')!.textContent).toBe('2');
-    tab(root, 'state').click();
-    expect(field(root, 'handDrawn').classList.contains('over')).toBe(true);
-    expect(field(root, 'handDrawn').querySelector('output')!.textContent).toBe('60%');
-    expect(field(root, 'radius').classList.contains('over')).toBe(true);
-    expect(el.dirty).toBe(false);
-    field(root, 'handDrawn').querySelector<HTMLButtonElement>('.ed-unset')!.click();
-    expect(el.instance!.draftStyle!.state).toEqual({ node: { radius: 2 } });
+    expect(item(root, 'mindmap.root.fill').classList.contains('over')).toBe(true);
+    expect(tab(root, 'mindmap').classList.contains('ed-changed')).toBe(true);
   });
 
   it('the strip shows the style in the built-in themes and the host’s; a thumbnail picks the large one', async () => {
@@ -302,32 +327,49 @@ describe('<mmdx-style-editor>', () => {
     expect(root.querySelector('.ed-big')!.getAttribute('data-variant')).toBe('ocean');
   });
 
-  it('a saved style opens for editing; can-delete deletes it from the menu', async () => {
+  it('style-id loads a saved style for editing; can-delete deletes it from the menu, back to a new draft', async () => {
     const store = memoryStyleStore([TEAM]);
     const { el, root } = await mount({ store, attrs: { 'style-id': 'team', 'can-delete': '' } });
     expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Team');
     expect(root.querySelector('.ed-slider output')!.textContent).toBe('20%');
     expect(el.instance!.draftStyle).toEqual({ id: 'team', name: 'Team', extends: 'clean', look: { handDrawn: 20 }, schemaVersion: 1 });
+    expect(root.querySelector('.ed-status')!.textContent).toBe('');
+    expect(root.querySelector<HTMLButtonElement>('.ed-save')!.disabled).toBe(true);
     root.querySelector<HTMLButtonElement>('.ed-menu')!.click();
-    expect([...root.querySelectorAll('.ed-menu-list [role=menuitem]')].map((b) => b.textContent)).toEqual(['Import…', 'Export', 'Delete']);
+    expect([...root.querySelectorAll('.ed-menu-list [role=menuitem]')].map((b) => b.textContent)).toEqual(['Save as new', 'Export', 'Delete']);
     button(root.querySelector('.ed-menu-list')!, 'Delete').click();
     await tick();
     button(root.querySelector('.mmdx-dialog')!, 'Delete').click();
     await tick(10);
     expect(await store.list()).toEqual([]);
-    expect(el.styleId).toBe('clean');
+    expect(el.styleId).toBe('mermaid');
+    expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('My style');
+    // an unknown style-id: a new draft
+    const other = await mount({ attrs: { 'style-id': 'nope' } });
+    expect(other.el.instance!.startedFrom).toBe('mermaid');
   });
 
-  it('import: a built-in id or an invalid file is refused; a valid one is saved and opened', async () => {
+  it('import: a built-in id or an invalid file is refused; a valid one loads into the draft, and Save stores it under its id', async () => {
     const { el, store, root } = await mount();
     const p = el.instance!.importText(JSON.stringify({ id: 'clean', name: 'Mine' }));
     await tick(10);
     expect(root.querySelector('.mmdx-dialog')!.textContent).toContain('A built-in style is called "clean"');
     root.querySelector<HTMLButtonElement>('.mmdx-dialog button.primary')!.click();
     expect(await p).toBe(false);
-    expect(await el.instance!.importText(JSON.stringify({ id: 'mine', name: 'Mine', look: { handDrawn: 50 } }))).toBe(true);
-    expect(await store.get('mine')).toMatchObject({ extends: 'clean', schemaVersion: 1 });
-    expect(el.styleId).toBe('mine');
+    expect(await el.instance!.importText(JSON.stringify({ id: 'mine', name: 'Mine', look: { handDrawn: 50 }, er: { entity: { mode: 'table' } } }))).toBe(true);
+    expect(await store.list()).toEqual([]);
+    expect(el.dirty).toBe(true);
+    expect(el.instance!.startedFrom).toBe('mine');
+    expect(root.querySelector<HTMLInputElement>('.ed-name')!.value).toBe('Mine');
+    expect(root.querySelector('.ed-slider output')!.textContent).toBe('50%');
+    // nothing of the list is ticked
+    expect(useMenu(root).filter((b) => b.getAttribute('aria-checked') === 'true')).toEqual([]);
+    tab(root, 'er').click();
+    expect(item(root, 'er.entity.mode').querySelector('select')!.value).toBe('table');
+    expect(await el.save()).toBe(true);
+    expect(await store.get('mine')).toMatchObject({ id: 'mine', name: 'Mine', extends: 'clean', schemaVersion: 1, look: { handDrawn: 50 }, er: { entity: { mode: 'table' } } });
+    expect(el.instance!.styleId).toBe('mine');
+    expect(el.dirty).toBe(false);
   });
 
   it('mmdx-style-save is cancelable; undo / redo; can-edit="false" is read only', async () => {
@@ -343,7 +385,10 @@ describe('<mmdx-style-editor>', () => {
     el.setAttribute('can-edit', 'false');
     await tick();
     expect(root.querySelector<HTMLInputElement>('.ed-slider input')!.disabled).toBe(true);
-    expect(root.querySelector<HTMLSelectElement>('select.ed-start')!.disabled).toBe(false);
+    expect(root.querySelector<HTMLInputElement>('.ed-name')!.disabled).toBe(true);
+    // Use style still loads a style to look at; Import is off
+    expect(root.querySelector<HTMLButtonElement>('.ed-use')!.disabled).toBe(false);
+    expect(useMenu(root).find((b) => b.textContent === 'Import…')!.disabled).toBe(true);
     expect(await el.save()).toBe(false);
   });
 });

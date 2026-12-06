@@ -22,8 +22,8 @@ type StyleEditorArgs = {
 /** The shipped themes besides the built-ins, as a host's theme source (the strip shows the style in each). */
 const SHIPPED = THEME_FILES.filter((t) => !BUILTIN_THEMES.some((b) => b.id === t.id));
 const themeSource = { list: async () => SHIPPED.map((t) => ({ id: t.id, name: t.name ?? t.id, appearance: t.appearance === 'dark' ? ('dark' as const) : ('light' as const), extends: t.extends ?? null })), get: async (id: string) => SHIPPED.find((t) => t.id === id)! };
-/** A saved style with overrides: its flowchart nodes square, its ER diagrams crisp and solid (a type's own look). */
-const TEAM = { id: 'team', name: 'Team', extends: 'clean', look: { handDrawn: 25, fillStyle: 'dots' }, flowchart: { node: { radius: 2 } }, er: { look: { handDrawn: 0, fillStyle: 'solid' } } } as StyleFile;
+/** A saved style with settings of its own: hand-drawn and dotted, square flowchart nodes, ER tables as tables with column types. */
+const TEAM: StyleFile = { id: 'team', name: 'Team', extends: 'clean', look: { handDrawn: 25, fillStyle: 'dots' }, flowchart: { node: { radius: 2 } }, er: { entity: { mode: 'table', showTypes: true, fill: '@sky' } } };
 
 function styleEditor(a: Partial<StyleEditorArgs>): HTMLElement {
   const el = document.createElement('mmdx-style-editor') as MmdxStyleEditorElement;
@@ -54,19 +54,21 @@ const meta: Meta<StyleEditorArgs> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          '`<mmdx-style-editor>` edits a style, how the items of every diagram type look. Start from and the name sit above ' +
-          'the pages: **Global** sets hand-drawn %, fill style, corner radius, line weight, font and text size, connectors, ' +
-          'arrow heads and the hand-drawn font for every diagram type, its preview going through the types (arrows, dots, ' +
-          '←/→); a page per diagram type overrides them for that type (each marked Global or Overridden, with a reset to ' +
-          'Global; the tab counts the overrides), has a few item fields of its own and previews that type only. The right ' +
-          'half previews the style in every theme; a thumbnail makes its theme the large one. A built-in style starts a ' +
-          'copy, a saved one is edited in place. Import `@mmdx/studio/style-editor`.',
+          '`<mmdx-style-editor>` edits a style, how the items of every diagram type look. It opens a draft with stock ' +
+          'Mermaid’s look; **Use style** (in the header) loads a built-in, host or saved style into it, or **Import…** a ' +
+          'file, then you edit and **Save** (a saved style is edited in place, anything else saved as a new style; **Save ' +
+          'as new** in the ⋯ menu copies a saved one). **Global** has the name, then hand-drawn %, fill style, corner ' +
+          'radius, line weight, font and text size, connectors, arrow heads and the hand-drawn font for every diagram ' +
+          'type, its preview going through the types (arrows, dots, ←/→); a page per diagram type holds only that type’s ' +
+          'own settings by item (fills, lines, layout options; a dot on its tab once one differs) and previews that type ' +
+          'only. The right half previews the style in every theme; a thumbnail makes its theme the large one. Import ' +
+          '`@mmdx/studio/style-editor`.',
       },
     },
   },
   render: (a) => styleEditor(a),
   argTypes: {
-    style: { control: 'select', options: ['clean', 'sketch', 'mermaid', 'team'] },
+    style: { control: 'select', options: ['', 'clean', 'sketch', 'mermaid', 'team'], description: 'A style loaded into the draft (`style-id`); empty: a new draft with stock Mermaid’s look.' },
     previewTheme: { control: 'select', options: THEME_FILES.map((t) => t.id) },
     presentation: { control: 'inline-radio', options: ['inline', 'dialog'] },
     ui: uiArg,
@@ -82,14 +84,14 @@ type Story = StoryObj<StyleEditorArgs>;
 
 export const Default: Story = {};
 
-export const Sketch: Story = { name: 'Starting from Sketch, previewed in Dracula', args: { style: 'sketch', previewTheme: 'dracula', ui: 'dark' } };
+export const Sketch: Story = { name: 'Sketch loaded (style-id), previewed in Dracula', args: { style: 'sketch', previewTheme: 'dracula', ui: 'dark' } };
 
 export const SavedStyle: Story = { name: 'A saved style, edited in place', args: { savedStyle: true, style: 'team' } };
 
 export const TypePage: Story = {
-  name: 'A diagram type’s page, with overrides',
+  name: 'A diagram type’s page',
   args: { savedStyle: true, style: 'team', page: 'er' },
-  parameters: { docs: { description: { story: 'The ER page of a saved style whose ER diagrams are crisp and solid while the rest is hand-drawn and dotted: its overridden settings are marked, the others follow Global; the preview shows ER diagrams only.' } } },
+  parameters: { docs: { description: { story: 'The ER page of a saved style: only the settings of ER diagrams — tables (fill, layout, column types and comments, underlined keys) and the relationship line; the preview shows ER diagrams only.' } } },
 };
 
 export const ReadOnly: Story = { name: 'Read-only (can-edit=false)', args: { canEdit: false, canDelete: false } };

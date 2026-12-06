@@ -86,33 +86,28 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-dots { display: flex; flex-wrap: wrap; gap: 5px; }
 .ed-adv-fields { display: grid; gap: 6px; }
 .ed-adv-f { display: grid; grid-template-columns: 1fr minmax(120px, 160px); gap: 10px; align-items: center; font-size: 12.5px; }
-/* the style editor's pages: Start from and the name, then a tab per page, across both halves */
-.ed-top { display: grid; gap: 6px; padding: 10px 18px 0; border-bottom: 1px solid var(--line); min-width: 0; }
-.ed-meta { display: flex; gap: 8px 18px; flex-wrap: wrap; }
-.ed-meta .ed-f { flex: 0 1 300px; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+/* the style editor's pages: a tab per page across both halves (a type's has a dot while its settings differ from
+   the style the draft was loaded from) */
+.ed-top { display: grid; padding: 6px 18px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .ed-pages { gap: 2px; overflow-x: auto; scrollbar-width: thin; margin-bottom: -1px; }
 .ed-pages [role=tab] { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0;
   background: none; padding: 7px 12px 6px; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .ed-pages [role=tab]:hover { color: var(--ink); background: var(--surface-2); }
 .ed-pages [role=tab][aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
 .ed-pages [role=tab][data-tab=global] { margin-right: 10px; }
-.ed-count { min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent-2); color: var(--accent); font-size: 10.5px; line-height: 16px; text-align: center; }
+.ed-pages [role=tab].ed-changed::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .ed-pnote { margin: 0; font-size: 12.5px; color: var(--muted); }
-.ed-ph { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.ed-ph .ed-h { margin: 0; }
-/* a type's control: following Global or overridden (a bar on its left, a reset to Global) */
-.ed-ov-h { display: flex; align-items: center; gap: 8px; min-height: 18px; }
-.ed-ov-f { padding-left: 10px; border-left: 2px solid transparent; }
-.ed-ov-f.over { border-left-color: var(--accent); }
-.ed-ov-f .ed-slider-h { justify-content: flex-start; align-items: center; gap: 8px; }
-.ed-ov-f .ed-slider-h output { margin-left: auto; }
-.ed-mark { display: inline-flex; align-items: center; gap: 2px; }
-.ed-tag { font-size: 10.5px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 8px; color: var(--muted); background: var(--surface-2); white-space: nowrap; }
-.ed-mark.over .ed-tag { color: var(--accent); background: var(--accent-2); }
+.ed-name-f { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+/* Use style, before the ⋯ menu */
+.ed-use { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 4px 8px 4px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; }
+.ed-use:hover, .ed-use[aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
+/* a type's own settings, by item */
+.ed-group { display: grid; gap: 6px; max-width: 520px; }
+.ed-group .ed-h { margin: 4px 0 0; }
 .ed-unset { border: 0; background: none; color: var(--ink-2); padding: 0 5px; border-radius: 5px; font-size: 14px; line-height: 18px; }
 .ed-unset:hover { background: var(--surface-2); color: var(--accent); }
 .ed-unset[hidden] { display: none; }
-.ed-items .ed-adv-f { grid-template-columns: 1fr minmax(120px, 160px) 22px; padding-left: 10px; border-left: 2px solid transparent; }
+.ed-items .ed-adv-f { grid-template-columns: 1fr minmax(120px, 180px) 22px; padding-left: 10px; border-left: 2px solid transparent; }
 .ed-items .ed-adv-f.over { border-left-color: var(--accent); }
 .ed-check { justify-self: start; accent-color: var(--accent); width: 16px; height: 16px; }
 /* fill styles */
@@ -161,8 +156,7 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
   .ed-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; overflow-y: auto; }
   .ed-side { order: -1; border-left: 0; border-bottom: 1px solid var(--line); height: 56vh; min-height: 360px; }
   .ed-controls { overflow: visible; }
-  .ed-top { padding: 8px 12px 0; }
-  .ed-meta .ed-f { flex: 1 1 220px; }
+  .ed-top { padding: 4px 12px 0; }
   .ed-swatches { grid-template-columns: 1fr; }
   .ed-fills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ed-strip { height: 92px; }

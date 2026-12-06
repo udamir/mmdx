@@ -3,7 +3,8 @@
 // two halves — the controls on the left, the preview on the right — the footer (a note, Reset, Save), the confirm
 // dialogs, toasts, the file input for imports and the keyboard shortcuts (⌘S, ⌘Z, ⇧⌘Z, Esc). Embedded in a host's
 // dialog (`embed`, internal: the studio's theme and style dialog), it has no header: the header's tools go to the host.
-// An editor with pages (the style editor) has a bar across the top of the body, above both halves (`top`).
+// An editor with pages (the style editor) has a bar across the top of the body, above both halves (`top`), and can put
+// a menu button of its own before the ⋯ menu (`openMenu`).
 import { ComponentShell } from '../view/component-shell.js';
 import type { CoreContext } from '../core/context.js';
 import type { StorageAdapter } from '../ports.js';
@@ -206,16 +207,17 @@ export class EditorShell {
     if (this.o.embed) for (const e of [this.roTag, this.status, this.menuBtn]) e.remove();
   }
 
-  private openMenu(): void {
-    if (this.pops.isOpenFor(this.menuBtn)) return this.pops.close();
-    const entries = this.o.actions.menu();
-    if (!entries.length) return;
-    const menu = createMenu({ label: this.t('te.more'), entries, class: 'ed-menu-list', onPick: () => this.pops.close(true) });
+  /** A menu under a header button (the ⋯ menu, the style editor's Use style); a second click closes it. */
+  openMenu(btn: HTMLElement = this.menuBtn, entries: () => MenuEntry[] = () => this.o.actions.menu(), label = this.t('te.more')): void {
+    if (this.pops.isOpenFor(btn)) return this.pops.close();
+    const list = entries();
+    if (!list.length) return;
+    const menu = createMenu({ label, entries: list, class: 'ed-menu-list', onPick: () => this.pops.close(true) });
     // fixed beside the button: the header sits in an inline frame or a dialog overlay alike
     menu.el.style.position = 'fixed';
-    this.pops.open(menu.el, this.menuBtn, { onClose: () => menu.destroy() });
+    this.pops.open(menu.el, btn, { onClose: () => menu.destroy() });
     // under the button, its right edge at the button's
-    const r = this.menuBtn.getBoundingClientRect();
+    const r = btn.getBoundingClientRect();
     placeFixed(menu.el, new DOMRect(r.right - (menu.el.offsetWidth || 210), r.top, r.width, r.height));
   }
 }

@@ -1,8 +1,8 @@
 // The style library of the style editor (design 006, no DOM): the built-in styles, the host's source and the store,
-// and what is done with them — load, save (validated, conflict-checked), import, export and delete. Built-in and
-// source styles are read only: the editor starts a copy of them. A saved style is registered in the editor's registry
-// and in the components' shared one, so open diagrams that name it redraw. The registry also holds the themes the
-// preview shows the style in.
+// and what is done with them — load, save (validated, conflict-checked), read an imported file, export and delete.
+// Built-in and source styles are read only: the editor starts a copy of them. A saved style is registered in the
+// editor's registry and in the components' shared one, so open diagrams that name it redraw. The registry also holds
+// the themes the preview shows the style in.
 import type { StyleStore } from '../ports.js';
 import type { CoreContext } from '../core/context.js';
 import { BUILTIN_THEMES } from '../core/theme/builtin.js';
@@ -193,10 +193,6 @@ export class StyleLibrary {
     if (!style.extends) style.extends = BASE_STYLE_ID;
     style.schemaVersion = STYLE_SCHEMA_VERSION;
     return style;
-  }
-
-  importFile(file: StyleFile): Promise<boolean> {
-    return this.canEdit() ? this.persist(file, true) : Promise.resolve(false);
   }
 
   exportFile(file: StyleFile): void {

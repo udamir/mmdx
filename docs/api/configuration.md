@@ -1353,38 +1353,46 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.sameFont` | Same as the font |
 | `te.pages` | Style settings |
 | `te.global` | Global |
-| `te.pageOwn` | {name}, {n} overridden |
-| `te.globalNote` | Every diagram type follows these settings, unless its own page overrides them. |
-| `te.overrides` | Overrides |
-| `te.typeNote` | {type} follows Global until you change a setting here. |
-| `te.inherited` | Global |
-| `te.inheritedTitle` | The Global value: change it to override it for {type} only |
-| `te.overridden` | Overridden |
-| `te.useGlobal` | Reset {name} to Global |
-| `te.useGlobalAll` | Reset all to Global |
-| `te.items` | {type} items |
-| `te.itemsNote` | only in {type} diagrams |
-| `te.itemReset` | Reset {name} to the style’s |
+| `te.pageChanged` | `{name}, changed` |
+| `te.globalNote` | Every diagram type follows these settings. |
+| `te.typeNote` | `Settings of {type} diagrams only; the rest is on Global.` |
+| `te.itemReset` | `Reset {name}` |
 | `te.styleNote` | A style draws with the colours of whatever theme a diagram uses. |
-| `te.if.nodeFill` | Node fill |
-| `te.if.groupFill` | Group fill |
-| `te.if.edgeDash` | Connector line |
-| `te.if.participantFill` | Participant fill |
-| `te.if.noteFill` | Note fill |
-| `te.if.mirror` | Participants at the bottom too |
-| `te.if.entityFill` | Table fill |
-| `te.if.entityMode` | Table layout |
-| `te.if.showTypes` | Show column types |
-| `te.if.stateFill` | State fill |
-| `te.if.transitionDash` | Transition line |
-| `te.if.rootFill` | Root fill |
-| `te.if.branchWidth` | Branch width |
-| `te.if.labelOnLine` | Message labels on the line |
-| `te.if.blockTags` | Block tags (loop, alt…) |
-| `te.if.showComments` | Show column comments |
-| `te.if.pkUnderline` | Underline key columns |
-| `te.if.relDash` | Relationship line |
-| `te.if.compositeFill` | Composite state fill |
+| `te.useStyle` | Use style |
+| `te.useStyleTitle` | Load the settings of a style, or of a style file, into the draft |
+| `te.saveAsNew` | Save as new |
+| `te.saveAsNewTitle` | Save the draft as a new style; the one it was loaded from stays as it was |
+| `te.ig.nodes` | Nodes |
+| `te.ig.groups` | Groups |
+| `te.ig.connectors` | Connectors |
+| `te.ig.participants` | Participants |
+| `te.ig.messages` | Messages |
+| `te.ig.notes` | Notes |
+| `te.ig.blocks` | Blocks |
+| `te.ig.tables` | Tables |
+| `te.ig.relationships` | Relationships |
+| `te.ig.states` | States |
+| `te.ig.composites` | Composite states |
+| `te.ig.transitions` | Transitions |
+| `te.ig.root` | Root |
+| `te.ig.branches` | Branches |
+| `te.if.fill` | Fill |
+| `te.if.line` | Line |
+| `te.if.titleAlign` | Title |
+| `te.align.center` | Centred |
+| `te.align.left` | Left |
+| `te.if.mirror` | Repeat at the bottom |
+| `te.if.labelOnLine` | Labels on the line |
+| `te.if.replyLine` | Reply line |
+| `te.if.blockTags` | Tag (loop, alt…) |
+| `te.if.blockSpan` | Width |
+| `te.span.full` | All participants |
+| `te.span.touched` | Its participants |
+| `te.if.entityMode` | Layout |
+| `te.if.showTypes` | Column types |
+| `te.if.showComments` | Column comments |
+| `te.if.pkUnderline` | Underline keys |
+| `te.if.branchWidth` | Width |
 | `te.dash.solid` | Solid |
 | `te.dash.dashed` | Dashed |
 | `te.dash.dotted` | Dotted |

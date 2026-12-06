@@ -213,7 +213,7 @@ Theme and style files are untrusted input. They are validated when loaded, regis
 Two components edit them, each with its controls on the left half and a preview on the right half:
 
 - [`<mmdx-theme-editor>`](/components/theme-editor) edits a theme's colours: four base colours (background, surface, text, lines) and six accents, from which every named colour is derived, plus the role colours and every named colour under Advanced. The preview shows the theme in each style.
-- [`<mmdx-style-editor>`](/components/style-editor) edits a style: on its Global page hand-drawn %, fill style, corner radius, line weight, font and text size and connectors for every diagram type, and on a page per diagram type the same settings overridden for that type, with a few item fields of its own. The preview shows the style in each theme.
+- [`<mmdx-style-editor>`](/components/style-editor) edits a style: on its Global page the name, hand-drawn %, fill style, corner radius, line weight, font and text size and connectors for every diagram type, and on a page per diagram type that type's own settings (fills, lines, layout options). It opens a draft with stock Mermaid's look; Use style loads another style into it, Import a file. The preview shows the style in each theme.
 
 Built-in and shipped themes and styles are read only: editing one starts a copy, saved under a new id. Themes are saved through a `ThemeStore`, styles through a `StyleStore`; both are validated and registered in the shared registry, so open viewers and editors redraw with them:
 

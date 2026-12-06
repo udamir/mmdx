@@ -38,7 +38,10 @@ export interface StyleEditorOptions extends LookEditorOptions {
   store?: StyleStore;
   /** Read-only styles to start from (the host's), besides the built-in ones. */
   source?: StyleSource;
-  /** The style opened on start: a saved style opens for editing, a built-in or source one starts a copy (default: Clean). */
+  /**
+   * A style loaded into the draft on start (Use style): a saved style is edited in place, a built-in or source one
+   * starts a copy. Without it the draft has stock Mermaid's look (the built-in `mermaid` style) and saves as a new style.
+   */
   style?: string;
   /** Themes the preview shows the style in, besides the built-in ones and those registered in the shared registry. */
   themeSource?: ThemeSource;
@@ -64,7 +67,7 @@ export interface StyleEditorEventMap {
   'mmdx-style-saved': CustomEvent<{ style: StyleFile; version: string }>;
   /** The draft became dirty or clean. */
   'mmdx-style-dirty': CustomEvent<{ id: string; dirty: boolean }>;
-  /** Another style was opened or started from. */
+  /** A style (or an imported file) was loaded into the draft, or a new draft opened (`mermaid`). */
   'mmdx-style-select': CustomEvent<{ id: string }>;
   /** Dialog presentation closed. */
   'mmdx-style-close': CustomEvent<{ id: string }>;

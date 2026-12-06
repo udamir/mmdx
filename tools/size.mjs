@@ -205,7 +205,10 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // theme-editor 163.8, style-editor 163.2, editor 218.1 and diff 101.2 kB (163.4, 162.8, 217.7 and 100.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
 // editor 218.7 and diff 101.8 kB (218.3 and 101.4 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
 // theme-editor 165.8 and style-editor 167.2 kB (165.4 and 166.8 measured): the style editor's pages (Global and a page per diagram type with overrides, the style model's per-type overrides and section looks, the preview's type arrows and dots; the editors share the messages, the CSS, the shell and the preview), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 156.1], ['theme-editor', 165.8], ['style-editor', 167.2], ['editor', 218.7], ['diff', 101.8]]) {
+// style-editor 166.1 kB (165.7 measured): the style editor's type pages hold only the type's own settings, the style
+// model back to Global's controls only (no per-type overrides or section looks), Use style and Import load a draft;
+// tightened to measured + 0.4 kB
+for (const [entry, budget] of [['core', 156.1], ['theme-editor', 165.8], ['style-editor', 166.1], ['editor', 218.7], ['diff', 101.8]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {
