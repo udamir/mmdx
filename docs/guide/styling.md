@@ -128,7 +128,7 @@ mmdx-diff::part(diff-bar) { box-shadow: none; border: 1px solid var(--mmdx-borde
 
 ## Size
 
-The viewer sizes itself: with `fit="width"` (the default) it takes the width of its container and a height that follows the diagram's aspect ratio, reserved before it renders, so the page does not jump. `fit="contain"` fits the diagram into a box you size, `fit="none"` shows it at its natural size. The editor, the diff, the theme editor and the studio fill their box: give them a height.
+The viewer sizes itself: with `fit="width"` (the default) it takes the width of its container and a height that follows the diagram's aspect ratio, reserved before it renders, so the page does not jump. `fit="contain"` fits the diagram into a box you size, `fit="none"` shows it at its natural size. The editor, the diff, the theme and style editors and the studio fill their box: give them a height.
 
 ```css
 mmdx-editor { display: block; height: 640px; }

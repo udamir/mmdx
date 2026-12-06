@@ -138,6 +138,7 @@ export default defineConfig({
             { text: 'Browser support and limits', link: '/guide/browser-support' },
             { text: 'Architecture', link: '/guide/architecture' },
             { text: 'Extending the editor', link: '/guide/editor-modules' },
+            { text: 'Migrating to 0.6', link: '/guide/migration-0.6' },
             { text: 'Contributing', link: '/guide/contributing' },
           ],
         },

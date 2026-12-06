@@ -139,7 +139,8 @@ A style is how the standard items of every diagram type look: a `look` for every
   "extends": "clean",
   "schemaVersion": 1,
   "description": "Clean, drawn by hand: wobbly lines and hatched fills.",
-  "look": { "handDrawn": 60, "fillStyle": "hachure" }
+  "look": { "handDrawn": 60, "fillStyle": "hachure" },
+  "mindmap": { "root": { "strokeWidth": 2 } }
 }
 ```
 
@@ -556,6 +557,8 @@ The `theme.bad-value` message reads `invalid value for "<path>" — ignored`, an
 | Invalid `name`, `description`, `extends`, `schemaVersion`, a `look` value | Dropped (`style.bad-value`, warning) |
 | A section, an item default or `canvas` that is not an object, or a style value that fails its check | Dropped (`style.bad-value`, path such as `flowchart.node.fill`) |
 | A `…Presets` key in a section | Dropped (`style.no-presets`, warning: presets are saved in each diagram) |
+| A `…Shapes` key in a section (`nodeShapes`, `participantShapes`) | Dropped (`style.no-shapes`, warning: a style has one look per item type, whatever its shape) |
+| A `look` inside a diagram type's section | Dropped (`style.type-look`, info): a style's look is for every diagram type |
 | A literal colour (not a palette reference, `none` or `transparent`) | Kept, with `style.literal-colour` (info): it is the same in every theme |
 | An unknown top-level key | Dropped (`style.unknown-key`, warning) |
 | `schemaVersion` above the current version | Loaded, with `style.newer-version` (info) |

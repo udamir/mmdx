@@ -1,6 +1,6 @@
 # Components
 
-Mermaid Studio ships five custom elements. Each one renders in shadow DOM, needs no global CSS and works in plain HTML or any framework that renders custom elements. Behind every element is an imperative class with the same features, for hosts where `customElements.define` is not allowed.
+Mermaid Studio ships six custom elements. Each one renders in shadow DOM, needs no global CSS and works in plain HTML or any framework that renders custom elements. Behind every element is an imperative class with the same features, for hosts where `customElements.define` is not allowed.
 
 | Element | Import | Class | What it is for |
 |---|---|---|---|
@@ -24,7 +24,7 @@ import '@mmdx/studio/viewer'; // defines <mmdx-viewer>
 import '@mmdx/studio/editor'; // defines <mmdx-editor>
 ```
 
-Each entry also exports a `define…` function that registers the element under another tag name (it does nothing when the name is taken or outside a browser): `defineViewer(name?)`, `defineEditor(name?)`, `defineDiff(name?)`, `defineThemeEditor(name?)`, `defineStudio(name?)`. The element classes are exported too: `MmdxViewerElement`, `MmdxEditorElement`, `MmdxDiffElement`, `MmdxThemeEditorElement`, `MmdxStudioElement`.
+Each entry also exports a `define…` function that registers the element under another tag name (it does nothing when the name is taken or outside a browser): `defineViewer(name?)`, `defineEditor(name?)`, `defineDiff(name?)`, `defineThemeEditor(name?)`, `defineStyleEditor(name?)`, `defineStudio(name?)`. The element classes are exported too: `MmdxViewerElement`, `MmdxEditorElement`, `MmdxDiffElement`, `MmdxThemeEditorElement`, `MmdxStyleEditorElement`, `MmdxStudioElement`.
 
 ### Attributes and properties
 
@@ -52,7 +52,7 @@ Moving an element in the DOM (re-parenting, a framework reordering a list) keeps
 
 ### `element.instance`
 
-`element.instance` is the component behind the element (`DiagramViewer`, `DiagramEditor`, `DiagramDiff`, `ThemeEditor` or `DiagramStudio`), and `null` while the element is not connected. Use it for what the element does not expose itself, such as `editor.instance.markSaved()` or `diff.instance.session`.
+`element.instance` is the component behind the element (`DiagramViewer`, `DiagramEditor`, `DiagramDiff`, `ThemeEditor`, `StyleEditor` or `DiagramStudio`), and `null` while the element is not connected. Use it for what the element does not expose itself, such as `editor.instance.markSaved()` or `diff.instance.session`.
 
 ### `ctx`
 
@@ -76,6 +76,7 @@ viewer.destroy();
 | `DiagramEditor` | `new DiagramEditor(host, options?: EditorOptions)` | The setters (`adapter`, `history`, `readOnly`, `fileName`), `setSource()`, `setMode()`, `setUi()` |
 | `DiagramDiff` | `new DiagramDiff(host, options?: DiffOptions)` | `set(patch)`, `compare()`, `setHistory()` |
 | `ThemeEditor` | `new ThemeEditor(host, options?: ThemeEditorOptions)` | `set(patch)` (resolves with the id of the theme the draft was loaded from) |
+| `StyleEditor` | `new StyleEditor(host, options?: StyleEditorOptions)` | `set(patch)` (resolves with the id of the style the draft was loaded from) |
 | `DiagramStudio` | `new DiagramStudio(host, options?: StudioOptions)` | Options are read when it is created; `setImages()` changes the image store |
 
 `DiagramViewer`, `DiagramEditor` and `DiagramDiff` expose their view kernel as `core` (a `ViewCore`; for the editor, the editor core, which a module sees as `EditorModuleApi`) for modules and advanced integrations; see [Architecture](/guide/architecture).
@@ -90,8 +91,10 @@ The viewer, the editor and the diff share these attributes:
 | `theme-dark` | a theme id, or `auto` | — | The theme used while the chrome is dark; `auto` picks the dark theme linked to `theme` (its `counterpart`) |
 | `ui` | `light`, `dark`, `auto` | `auto` | The chrome's colour scheme; `auto` follows the user's remembered choice (the light / dark toggle), else the page (`data-theme` or `data-ui` on `<html>`), else the OS |
 | `compact` | `true`, `false`, `auto` | `auto` | The compact chrome: the same pieces, smaller and icon-only. `auto` turns it on for small hosts |
+| `wheel` | `zoom`, `ctrl`, `always`, `never` | `zoom` | What the mouse wheel does once it reaches the diagram: `zoom` zooms at the pointer (Shift + wheel pans); `ctrl`: only ⌘ / Ctrl + wheel zooms; `always`: the wheel pans and ⌘ / Ctrl + wheel zooms; `never`: the wheel is ignored |
+| `wheel-activation` | `focus`, `always` | `focus` | When the wheel, a pinch and touch reach the diagram. `focus`: once the component is clicked, tapped or focused with Tab (a thin ring shows it is active) until the focus leaves it or Esc; till then it scrolls with the page, and ⌘ / Ctrl + wheel shows a "Click to zoom" hint. `always`: at once, for a component that fills the page |
 
-`<mmdx-theme-editor>` and `<mmdx-style-editor>` have `ui` too; the theme editor's `theme` attribute is the theme being edited, the style editor's `style-id` the style. `<mmdx-studio>` keeps the user's light / dark choice itself. See [Themes](/guide/themes) and [Styling](/guide/styling).
+`<mmdx-theme-editor>` and `<mmdx-style-editor>` have `ui` too; the theme editor's `theme` attribute is the theme being edited, the style editor's `style-id` the style. `<mmdx-studio>` has `wheel` and `wheel-activation` for its editor and keeps the user's light / dark choice itself. See [Themes](/guide/themes) and [Styling](/guide/styling).
 
 ## Events
 
@@ -99,8 +102,8 @@ Every component reports what happens through DOM events:
 
 - Names start with `mmdx-` (`mmdx-render`, `mmdx-change`, `mmdx-theme-saved`, `mmdx-history-open`…).
 - Each is a `CustomEvent` dispatched on the element (or on the host of an imperative class), with `bubbles: true` and `composed: true`, so it crosses shadow roots and can be handled further up the page.
-- The `detail` carries the data; the types are `ViewerEventMap`, `EditorEventMap`, `DiffEventMap` and `ThemeEditorEventMap`.
-- Some are cancelable: `preventDefault()` stops what would happen next. `mmdx-link` (open a link: route it yourself), `mmdx-fullscreen-request`, `mmdx-save` (save yourself), `mmdx-op` (veto an edit), `mmdx-export` (upload instead of downloading), `mmdx-theme-save`, `mmdx-history-export` and `mmdx-history-restore`.
+- The `detail` carries the data; the types are `ViewerEventMap`, `EditorEventMap`, `DiffEventMap`, `ThemeEditorEventMap` and `StyleEditorEventMap`.
+- Some are cancelable: `preventDefault()` stops what would happen next. `mmdx-link` (open a link: route it yourself), `mmdx-fullscreen-request`, `mmdx-save` (save yourself), `mmdx-op` (veto an edit), `mmdx-export` (upload instead of downloading), `mmdx-theme-save`, `mmdx-style-save`, `mmdx-history-export` and `mmdx-history-restore`.
 
 ```ts
 viewer.addEventListener('mmdx-link', (e) => {

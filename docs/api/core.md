@@ -463,6 +463,7 @@ class ThemeRegistry {
   composed(theme: string | null | undefined, style?: string | null): ComposedTheme;
   get(theme: string | null | undefined, style?: string | null): ResolvedTheme;
   mergeDraft(file: ThemeFile): ThemeFile;
+  mergeStyleDraft(file: StyleFile): StyleFile;
   resolveDraft(theme: ThemeFile | null, style?: StyleFile | string | null): ResolvedTheme;
   onChange(cb: () => void): () => void;
 }
@@ -486,6 +487,7 @@ Holds theme and style files for one context: no module state, no storage, no net
 | `composed(theme, style)` | The theme composed with the style, before colour references are resolved: the style's sections, font and look, the theme's identity and palette |
 | `get(theme, style?)` | The `ResolvedTheme`, ready for rendering: the theme composed with the style (Clean when omitted), every colour reference resolved, every section present. Unknown ids → the base theme and the base style. Cached per theme and style pair until the registry changes |
 | `mergeDraft(file)` | The same as `merged` for a theme being edited and not registered |
+| `mergeStyleDraft(file)` | The same as `style` for a style being edited and not registered |
 | `resolveDraft(theme, style?)` | A theme and / or a style being edited, composed and resolved (the theme and style editors' previews); `null` or a missing one uses the registered one |
 | `onChange(cb)` | Called after every `register` / `unregister` / `registerStyle` / `unregisterStyle`; returns the unsubscribe function |
 
@@ -529,7 +531,7 @@ Validates and cleans a theme file. `theme` is null when the input cannot be a th
 function validateStyle(input: unknown): { style: StyleFile | null; diagnostics: Diagnostic[] }
 ```
 
-Validates and cleans a style file. `style` is null when the input cannot be a style at all (`style.not-object`, `style.missing-id`); otherwise it is a deep copy without the values that failed (`style.bad-value`). Every style value goes through the same validators as `%%@` metadata and fonts must be family names; `…Presets` keys are dropped (`style.no-presets`), unknown top-level keys too (`style.unknown-key`), and a literal colour is kept with an info diagnostic (`style.literal-colour`). See [Style validation](/api/theme-file#style-validation).
+Validates and cleans a style file. `style` is null when the input cannot be a style at all (`style.not-object`, `style.missing-id`); otherwise it is a deep copy without the values that failed (`style.bad-value`). Every style value goes through the same validators as `%%@` metadata and fonts must be family names; `…Presets` and `…Shapes` keys are dropped (`style.no-presets`, `style.no-shapes`), unknown top-level keys too (`style.unknown-key`), a `look` inside a diagram type's section is dropped with an info diagnostic (`style.type-look`), and a literal colour is kept with an info diagnostic (`style.literal-colour`). See [Style validation](/api/theme-file#style-validation).
 
 ### `BASE_STYLE_ID`, `BUILTIN_STYLES`, `FILL_STYLES`
 
@@ -601,7 +603,7 @@ The colour resolver of one rendering: `@name` / `@name~…` against the theme pa
 function safeUrl(raw: unknown, policy?: LinkPolicy): SafeUrl | null
 ```
 
-Returns the URL if its protocol is allowed by the policy or it is relative (a path, query or fragment), else null. Protocol-relative URLs (`//host`), URLs over 2 048 characters, and URLs with control characters, whitespace or backslashes (which browsers strip before the scheme, as in `java\tscript:`) are rejected outright. Renderers pass every diagram link (`click A href "…"`, `link` metadata) through it.
+Returns the URL if its protocol is allowed by the policy or it is relative (a path, query or fragment), else null. Protocol-relative URLs (`//host`), URLs over 2 048 characters, and URLs with control characters, whitespace or backslashes (which browsers strip before the scheme, as in `java\tscript:`) are rejected outright. Renderers pass every diagram link (`click A href "…"`, `link` metadata, an `<a href="…">` or a markdown `[text](url)` in label text) through it.
 
 ```ts
 safeUrl('https://example.com/a');  // 'https://example.com/a'

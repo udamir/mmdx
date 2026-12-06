@@ -22,7 +22,7 @@ Every component reports what happens through DOM `CustomEvent`s named `mmdx-*`, 
 ## Dispatch rules
 
 - **Bubbles, composed**: every `mmdx-*` event is created as `new CustomEvent(type, { detail, bubbles: true, composed: true, cancelable })`. `cancelable` is `false` unless the tables below say otherwise.
-- **Target**: the custom element itself. `DiagramViewer`, `DiagramEditor`, `DiagramDiff` and `ThemeEditor` used without the element dispatch on the `host` element passed to their constructor. `DiffSession` dispatches nothing itself: it calls the `emit(type, detail, cancelable)` function of its options.
+- **Target**: the custom element itself. `DiagramViewer`, `DiagramEditor`, `DiagramDiff`, `ThemeEditor` and `StyleEditor` used without the element dispatch on the `host` element passed to their constructor. `DiffSession` dispatches nothing itself: it calls the `emit(type, detail, cancelable)` function of its options.
 - **Return value**: the components check the result of `dispatchEvent()`; when a cancelable event was prevented they stop the action, as listed below.
 - **Destroyed components**: the viewer, the editor and the diff emit nothing while they are being destroyed (an element removed from the page), so modules closing on the way out send no events.
 - **Inside other components**: an editor inside `<mmdx-studio>` dispatches inside the studio's shadow root; listeners outside see the event retargeted to `<mmdx-studio>`, and `e.composedPath()[0]` is the inner element.

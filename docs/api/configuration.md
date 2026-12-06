@@ -46,7 +46,7 @@ Call it before creating elements. Most values are copied into a component when i
 | `mermaid` | On the first render with stock Mermaid; a later call replaces it from the next such render (the icon packs are registered with it again) |
 | `fonts` | On each PNG export |
 
-A component can override the shared values for itself: the `ctx` option of the viewer, editor, theme and style editors and diff takes a `Partial<CoreContext>` (`themes`, `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons`, `locale`, `idPrefix`), the `iconPacks` option of the viewer, editor and diff adds icon packs of the component's own over the shared ones, and the `themeSource` property of `<mmdx-viewer>` and `<mmdx-diff>` takes precedence over the shared `themeSource`. `ctx` is read only when the component is created.
+A component can override the shared values for itself: the `ctx` option of the viewer, editor, theme and style editors and diff takes a `Partial<CoreContext>` (`themes`, `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons`, `locale`, `idPrefix`), the `iconPacks` option of the viewer, editor and diff adds icon packs of the component's own over the shared ones, and the `themeSource` property of `<mmdx-viewer>`, `<mmdx-editor>` and `<mmdx-diff>` takes precedence over the shared `themeSource`. `ctx` is read only when the component is created.
 
 ### `Config`
 
@@ -184,7 +184,7 @@ const diagnostics = registerStyles([house]);
 function registerBuiltinThemes(): Promise<void>;
 ```
 
-Registers every built-in theme into the shared registry and resolves once they are there. Default Light (`default-light`) is part of every component; Default Dark (`default-dark`) loads as a chunk of the library on first use. The components call the same function themselves: the editor, theme editor and studio when they start (they list themes), the viewer when a diagram names a built-in theme that is not registered yet (it waits for it instead of showing the base theme first). So a page of viewers that only use Default Light never downloads Default Dark.
+Registers every built-in theme into the shared registry and resolves once they are there. Default Light (`default-light`) is part of every component; Default Dark (`default-dark`) loads as a chunk of the library on first use. The components call the same function themselves: the editor, the theme and style editors and the studio when they start (they list themes), the viewer when a diagram names a built-in theme that is not registered yet (it waits for it instead of showing the base theme first). So a page of viewers that only use Default Light never downloads Default Dark.
 
 Nothing loads when both built-in themes are registered already (for example after `registerThemes(BUILTIN_THEMES)`); the promise then resolves at once. The load runs once per page: later calls return the same promise, and a theme registered under a built-in id before the chunk arrives is not replaced.
 
@@ -363,12 +363,12 @@ Registered by every component with a canvas (`src/view/messages.ts`): the tool d
 | `viewParams.title` | View |
 | `export.failed` | `{kind} export failed: {msg}` |
 | `export.imagesMissing` | `{n} of the images could not be included (blocked by the image host)` |
-| `panel.close` | Close |
 | `view.links` | Links |
+| `view.clickToZoom` | Click to zoom |
 
 :::
 
-::: details UI blocks (81 keys)
+::: details UI blocks (82 keys)
 
 Registered by each block when it is created (`src/ui/messages/blocks.ts`, `blocks-panels.ts`, `blocks-diff.ts`): pen options, zoom bar, help popup, theme menu, export menu, panels, layer list, code view, version list, change list and filter toggles.
 
@@ -394,6 +394,7 @@ Registered by each block when it is created (`src/ui/messages/blocks.ts`, `block
 | `theme.edit` | Edit theme… |
 | `theme.editStyle` | Edit style… |
 | `export.tip` | Export the diagram |
+| `panel.close` | Close |
 | `panes.resize` | Drag to resize · double-click to reset |
 | `layers.rename` | Layer name |
 | `layers.countLabel` | `{n} items` |
@@ -746,7 +747,7 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `page.colorBy` | Colours |
 | `page.colorByBranch` | by branch |
 | `page.colorByDepth` | by depth |
-| `page.badgeTip` | `{type} — click for the page settings (type, preset, background, size…)` |
+| `page.badgeTip` | `{type} — click for the page settings (type, style, background, size…)` |
 | `presets.default` | default |
 | `presets.autoArrow` | `auto → {name}` |
 | `presets.tip` | `Style preset "{name}" of this diagram` |
@@ -1206,7 +1207,7 @@ Registered by the editor (`src/ui/messages/toolbar.ts`, `src/ui/messages/toolbar
 
 :::
 
-::: details Theme and style editors (182 keys)
+::: details Theme and style editors (210 keys)
 
 Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's theme and style dialog (`src/theme-editor/messages.ts`): keys `te.*`.
 

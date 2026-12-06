@@ -49,7 +49,7 @@ A live `<mmdx-viewer>` with the example's version history — pan, zoom, open th
 
 <MmdxDemo example="fusion-services" history controls="zoom layers code history export theme fullscreen" />
 
-## The five components
+## The six components
 
 | Element | Class | What it is |
 |---|---|---|
