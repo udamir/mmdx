@@ -80,7 +80,7 @@ export function pickTheme(ctx: CoreContext, doc: DiagramDocument, forced?: strin
   const want = forced ?? BASELINE;
   const diagnostics: Diagnostic[] = [];
   if (!ctx.themes.has(want))
-    diagnostics.push({ severity: 'info', code: 'theme.missing', message: `Theme "${want}" is not available; using Baseline`, source: 'meta', params: { theme: want } });
+    diagnostics.push({ severity: 'info', code: 'theme.missing', message: `Theme "${want}" is not available; using Default Light`, source: 'meta', params: { theme: want } });
   const id = ctx.themes.has(want) ? want : BASELINE;
   const wantStyle = typeof doc.meta.canvas.style === 'string' && doc.meta.canvas.style ? doc.meta.canvas.style : BASE_STYLE_ID;
   if (!ctx.themes.hasStyle(wantStyle))
