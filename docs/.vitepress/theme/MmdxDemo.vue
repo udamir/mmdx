@@ -7,7 +7,7 @@
 //   <MmdxDemo example="simple-flow" />      a viewer of a shipped example (examples/<id>.mmdx); `history` adds its versions
 //   <MmdxDemo kind="editor" example="…" />  an editor on an in-memory document
 //   <MmdxDemo kind="diff" sample="flow-few" />  a diff of a sample pair (apps/studio-site/diff-samples), or `example` + `history`
-//   <MmdxDemo kind="theme-editor" />        the theme editor on an in-memory store
+//   <MmdxDemo kind="theme-editor" />        the theme editor on an in-memory store, the shipped themes as its source
 //   <MmdxDemo kind="style-editor" />        the style editor on an in-memory store
 import { onMounted, ref, useAttrs } from 'vue';
 
@@ -103,6 +103,8 @@ async function create(): Promise<HTMLElement> {
       const { memoryThemeStore } = await import('../../../src/theme-editor.js');
       const el = document.createElement('mmdx-theme-editor') as HTMLElement & Record<string, unknown>;
       el['store'] = memoryThemeStore();
+      // the shipped themes, read only: Use theme lists them, and the new draft has Mermaid Default's colours
+      el['source'] = memoryThemeStore((await Promise.all(Object.values(themeFiles).map((f) => f()))) as never);
       return el;
     }
     case 'style-editor': {

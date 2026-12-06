@@ -69,16 +69,7 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-accents { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .ed-acc { display: grid; justify-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .ed-pale { display: block; width: 26px; height: 9px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--mmdx-swatch-ring); }
-/* advanced */
-.ed-disc { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.ed-disc > summary { cursor: pointer; padding: 9px 12px; display: flex; gap: 8px; align-items: baseline; list-style: none; font-weight: 600; }
-.ed-disc > summary::-webkit-details-marker { display: none; }
-.ed-disc > summary::before { content: '\\25B8'; color: var(--muted); font-size: 11px; transition: transform .15s; }
-.ed-disc[open] > summary::before { transform: rotate(90deg); }
-.ed-disc > summary small { color: var(--muted); font-weight: 400; font-size: 12px; }
-.ed-adv { padding: 2px 12px 12px; display: grid; gap: 8px; }
-.ed-adv-h { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-top: 4px; }
-.ed-adv-h small { font-weight: 400; color: var(--muted); }
+/* all colours: the role colours and every named colour */
 .ed-roles { display: grid; gap: 4px; }
 .ed-role { display: grid; grid-template-columns: 22px 70px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
 .ed-role small { color: var(--muted); font-size: 11.5px; }
@@ -86,8 +77,8 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-dots { display: flex; flex-wrap: wrap; gap: 5px; }
 .ed-adv-fields { display: grid; gap: 6px; }
 .ed-adv-f { display: grid; grid-template-columns: 1fr minmax(120px, 160px); gap: 10px; align-items: center; font-size: 12.5px; }
-/* the style editor's pages: a tab per page across both halves (a type's has a dot while its settings differ from
-   the style the draft was loaded from) */
+/* the pages: a tab per page across both halves (the style editor's type pages, and the theme editor's All colours,
+   have a dot while they differ from what the draft was loaded from) */
 .ed-top { display: grid; padding: 6px 18px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .ed-pages { gap: 2px; overflow-x: auto; scrollbar-width: thin; margin-bottom: -1px; }
 .ed-pages [role=tab] { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0;
@@ -98,7 +89,7 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-pages [role=tab].ed-changed::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .ed-pnote { margin: 0; font-size: 12.5px; color: var(--muted); }
 .ed-name-f { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-/* Use style, before the ⋯ menu */
+/* Use style / Use theme, before the ⋯ menu */
 .ed-use { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 4px 8px 4px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; }
 .ed-use:hover, .ed-use[aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
 /* a type's own settings, by item */
@@ -126,7 +117,7 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-tile-svg svg { width: 100%; height: 100%; display: block; }
 .ed-tile-err { color: var(--mmdx-danger); font-size: 12px; padding: 8px; }
 .ed-big { flex: 1; }
-/* the style editor's preview: the type's name and position dots, arrows over the sides of the large picture */
+/* the preview's type: its name and position dots, arrows over the sides of the large picture */
 .ed-cycle { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 26px; }
 .ed-cycle.single { justify-content: flex-start; }
 .ed-ctype { font-weight: 600; font-size: 13px; }

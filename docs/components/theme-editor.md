@@ -1,6 +1,6 @@
 # `<mmdx-theme-editor>`
 
-Edits a theme: the colours diagrams are drawn in. The left half holds the controls — four base colours and six accents, from which every named colour of the palette is derived — and the right half previews the theme in every style. A built-in or shipped theme is read only: editing it starts a copy, saved under a new id; a theme the store saved is edited in place. Saved themes are validated and registered in the shared registry, so open viewers and editors redraw with them. How diagrams look (hand-drawn, fills, corners, fonts) is a style: see [`<mmdx-style-editor>`](/components/style-editor).
+Edits a theme: the colours diagrams are drawn in. A **Colours** page names the theme and sets four base colours and six accents, from which every named colour of the palette is derived, and an **All colours** page has the role colours and every named colour; the left half holds the page's controls and the right half previews the theme in every style. The editor opens a draft with stock Mermaid's colours (Mermaid Default, or Mermaid Dark while the UI is dark); **Use theme** loads the colours of another theme into it — the built-in themes (Default Light, Default Dark) and the site's are read only, so the draft is a copy of them, saved under a new id; a theme the store saved is edited in place — or of a theme file (**Import…**). Then you edit and **Save**. Saved themes are validated and registered in the shared registry, so open viewers and editors redraw with them. How diagrams look (hand-drawn, fills, corners, fonts) is a style: see [`<mmdx-style-editor>`](/components/style-editor).
 
 ```ts
 import '@mmdx/studio/theme-editor'; // <mmdx-theme-editor>, ThemeEditor, theme stores and sources
@@ -10,13 +10,13 @@ import '@mmdx/studio/theme-editor'; // <mmdx-theme-editor>, ThemeEditor, theme s
 
 ## Usage
 
-Give it a store to save themes in, and optionally a source of read-only themes to start from:
+Give it a store to save themes in, and optionally a source of read-only themes to load into the draft:
 
 ```ts
 import '@mmdx/studio/theme-editor';
 import { fetchThemeSource, localStorageAdapter, localStorageThemeStore } from '@mmdx/studio/theme-editor';
 
-const base = fetchThemeSource('/themes/index.json');  // read-only themes to start from
+const base = fetchThemeSource('/themes/index.json');  // the shipped themes, read only (Mermaid Default among them)
 const te = document.querySelector('mmdx-theme-editor')!;
 te.source = base;
 te.store = localStorageThemeStore(localStorageAdapter(), base); // or your own ThemeStore
@@ -26,7 +26,7 @@ te.store = localStorageThemeStore(localStorageAdapter(), base); // or your own T
 <mmdx-theme-editor theme="ocean" can-publish style="height: 720px"></mmdx-theme-editor>
 ```
 
-Without a store it saves themes in memory. Without custom elements, mount `ThemeEditor`:
+Without `theme` the editor opens a new draft with stock Mermaid's colours: Mermaid Default (`mermaid-default`), or Mermaid Dark (`mermaid-dark`) while the UI is dark — two of the shipped theme files, so the source has to have them; without them the draft starts from Default Light / Default Dark. An untouched new draft follows the UI's light / dark switch. `theme` loads a theme into the draft instead, as Use theme does. Without a store it saves themes in memory. Without custom elements, mount `ThemeEditor`:
 
 ```ts
 import { ThemeEditor, memoryThemeStore } from '@mmdx/studio/theme-editor';
@@ -59,9 +59,9 @@ Each attribute sets the `ThemeEditorOptions` option of the same name in camelCas
 | Attribute | Property | Type | Default | Description |
 |---|---|---|---|---|
 | — | `store` | `ThemeStore` | in memory | Where themes are read and saved: `{ list, get, save, delete?, publish?, usage?, listWithUsage?, subscribe? }` |
-| — | `source` | `ThemeSource` | — | Read-only themes to start from (e.g. the shipped theme files): `{ list, get, subscribe? }` |
+| — | `source` | `ThemeSource` | — | Read-only themes to load into the draft (e.g. the shipped theme files), besides the built-in ones: `{ list, get, subscribe? }` |
 | — | `styleSource` | `StyleSource` | — | Styles the preview shows the theme in, besides the built-in ones (Clean, Sketch, Mermaid) and the styles registered in the shared registry |
-| `theme` | `theme` | `string` | `default-light` | The theme opened: a saved one is edited in place, a built-in or source one starts a copy. Setting it later switches (asking about unsaved changes; if the user stays, the attribute follows the open theme). The property returns the theme picked in Start from |
+| `theme` | `theme` | `string` | `mermaid-default` (a new draft) | The theme loaded into the draft (Use theme): a saved one is edited in place, a built-in or source one starts a copy; an unknown id opens a new draft. Setting it later loads that theme (asking about unsaved changes; if the user stays, the attribute follows the draft). The property reads the theme the draft was loaded from |
 | `preview-style` | — | `string` | `clean` | The style of the large preview |
 | `can-edit` | — | `boolean` | `true` | `false`: browse and export only |
 | `can-publish` | — | `boolean` | `false` | Offer Publish (when the store has `publish`) |
@@ -72,14 +72,14 @@ Each attribute sets the `ThemeEditorOptions` option of the same name in camelCas
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | UI preferences (the colour scheme picked) |
 | — | — | `ctx: Partial<CoreContext>` | the shared context | `ThemeEditor` option, read when it is created |
 
-Read-only properties of the element: `instance` (the `ThemeEditor`, `null` while not connected), `dirty` (the theme has unsaved changes) and `ready` (a promise that resolves when the theme list is loaded).
+Read-only properties of the element: `instance` (the `ThemeEditor`, `null` while not connected), `dirty` (the draft has unsaved changes) and `ready` (a promise that resolves when the theme list is loaded and the draft is open).
 
 ## Methods
 
 | Method | Description |
 |---|---|
-| `save(): Promise<boolean>` | Validates and saves the theme (a copy under a new id, from its name); resolves `false` when nothing was saved |
-| `select(id: string): Promise<boolean>` | Opens another theme (asks about unsaved changes); resolves `false` when the user stays |
+| `save(): Promise<boolean>` | Validates and saves the draft (see **Saving** below); resolves `false` when nothing was saved |
+| `select(id: string): Promise<boolean>` | Use theme: loads a theme into the draft (asks about unsaved changes); resolves `false` when the user stays or there is no such theme |
 | `undo(): void`, `redo(): void` | Undo and redo edits |
 | `open(): void` | Shows the dialog (`presentation="dialog"`) |
 | `close(): Promise<boolean>` | Closes the dialog after asking about unsaved changes; resolves `false` when the user stays. Inline, it resolves `true` and does nothing |
@@ -88,18 +88,22 @@ Read-only properties of the element: `instance` (the `ThemeEditor`, `null` while
 
 | Member | Description |
 |---|---|
-| `set(patch: Partial<ThemeEditorOptions>): Promise<string>` | Changes options; resolves with the theme open once the change is done (a `theme` asked for before the list loaded opens when it is in) |
-| `select(id, { force? })` | `force: true` switches without asking |
-| `reset(): void`, `discard(): void` | Back to the theme as it was opened (one undo step) |
-| `importText(text: string): Promise<boolean>` | Imports a theme file's text; an invalid file is reported and nothing is saved |
+| `set(patch: Partial<ThemeEditorOptions>): Promise<string>` | Changes options; resolves with the theme the draft was loaded from once the change is done (a `theme` asked for before the list loaded loads when it is in) |
+| `select(id, { force? })` | `force: true` loads without asking |
+| `saveAsNew(): Promise<boolean>` | Saves the draft as a new theme (see **Saving**) |
+| `showPage(page)`, `currentPage` | The page shown: `'colours'` or `'all'` (All colours) |
+| `reset(): void`, `discard(): void` | Back to the draft as it was loaded (one undo step) |
+| `importText(text: string): Promise<boolean>` | Import: loads a theme file's text into the draft (Save stores it); an invalid file is reported and the draft stays |
 | `options: Readonly<ThemeEditorOptions>` | The current options |
 | `dirty: boolean` | Unsaved changes |
-| `themeId: string` | The id the theme is saved under: the theme edited in place, or the new copy's (from its name) |
-| `startedFrom: string` | The theme picked in Start from |
-| `draftTheme: ThemeFile \| null` | The theme being edited, as a file |
-| `ready: Promise<void>` | Resolves when the theme list is loaded and the first theme is open |
+| `themeId: string` | The id the draft is saved under: the saved theme it edits, or the new theme's (from its name) |
+| `startedFrom: string` | The theme the draft was loaded from: `mermaid-default` / `mermaid-dark` for a new draft (`default-light` / `default-dark` without the shipped themes), an imported file's id |
+| `draftTheme: ThemeFile \| null` | The draft, as a file |
+| `ready: Promise<void>` | Resolves when the theme list is loaded and the draft is open |
 | `ctx: CoreContext` | The core context |
 | `destroy(): void` | Cancels open dialogs, stops listeners and timers, removes the DOM |
+
+**Saving.** Save writes the draft back to the saved theme it was loaded from; a new draft, a copy of a built-in or site theme and an imported file are saved as a new theme — an imported file under its own id when no theme has it, otherwise under an id made from the name. The draft then edits the saved theme. **Save as new** (⋯ menu, for a saved theme) saves a copy instead — named "… copy" when you kept the name — and leaves the original as it was (a linked theme that links back to the original stays the original's). Built-in and site themes are never written.
 
 ## Events
 
@@ -109,27 +113,28 @@ All events bubble and are composed. Types: `ThemeEditorEventMap`.
 |---|---|---|---|
 | `mmdx-theme-save` | `{ theme: ThemeFile }` | yes | Before a validated theme is written to the store. Cancel it to stop the save |
 | `mmdx-theme-saved` | `{ theme: ThemeFile, version: string }` | no | The store saved the theme; it is registered in the shared registry |
-| `mmdx-theme-dirty` | `{ id: string, dirty: boolean }` | no | The theme became dirty or clean |
-| `mmdx-theme-select` | `{ id: string }` | no | A theme was opened (picked in Start from) |
+| `mmdx-theme-dirty` | `{ id: string, dirty: boolean }` | no | The draft became dirty or clean |
+| `mmdx-theme-select` | `{ id: string }` | no | A theme was loaded into the draft (Use theme, `theme`, Import: the file's id), or a new draft opened (`mermaid-default`, `mermaid-dark`…) |
 | `mmdx-theme-close` | `{ id: string }` | no | The dialog was closed |
 
 ## Layout
 
-The dialog has a header (the title, the unsaved status and the ⋯ menu), two halves of the same width and a footer.
+**Header**: the title, the unsaved status, **Use theme ▾** and the **⋯ menu**. **Use theme** lists the built-in themes, the site's (`source`) and the saved ones (the one the draft was loaded from is ticked) and, under them, **Import…** (a `.theme.json` file); picking one loads its colours into the draft, asking first about unsaved changes. The ⋯ menu has **Save as new** (for a saved theme), **Export** (the draft as a `.theme.json` file), **Revert to file** (when the draft is a copy of a built-in or site theme this store holds earlier changes of, and the store has `delete`), **Publish** (with `can-publish`, for a saved theme, when the store has `publish`) and **Delete** (with `can-delete`, for a saved theme; the editor then opens a new draft).
 
-**Left half**, one scrolling column:
+**Across the top**, above both halves, the pages **Colours** and **All colours** (a tablist: arrow keys move between them). All colours' tab has a dot while a colour is pinned. Switching pages is not an undo step; undo and redo cover the edits of both pages.
 
-- **Start from** — every theme, grouped Light and Dark — and **Name**.
+**Colours**, the left half:
+
+- The theme's **Name**.
 - **Appearance** (Light or Dark: a label for the theme pickers) and the **linked theme** of the other appearance (shown instead when the UI switches light / dark; saving keeps the link mutual between saved themes).
-- **Colours**: Background (the page), Surface (the fill of nodes, tables, participants), Text and Lines.
+- **Base colours**: Background (the page), Surface (the fill of nodes, tables, participants), Text and Lines.
 - **Accents**: blue, orange, green, purple, red and yellow, each with the pale fill derived from it.
-- **Advanced**: the [role colours](/api/theme-file#role-colours) (`page`, `canvas`, `grid`, `border`, `lifeline`), one row each, and every named colour of the palette. Picking one pins it: it keeps its colour whatever the swatches derive. *Clear pinned colours* unpins them all.
 
-**Right half**: the diagram-type tabs (Flowchart, Sequence, ER, Mindmap, State and the kind plugins' types), one large picture, and a strip of the same diagram in every style — Clean, Sketch, Mermaid, the styles of `styleSource` and those registered in the shared registry. A thumbnail makes its style the large picture.
+**All colours**, the left half: the [role colours](/api/theme-file#role-colours) (`page`, `canvas`, `grid`, `border`, `lifeline`), one row each, and every named colour of the palette. Picking one pins it: it keeps its colour whatever the swatches derive. *Clear pinned colours* unpins them all.
 
-**Footer**: the contrast of text on the surface (WCAG AA needs 4.5:1), **Reset** (back to the theme as opened) and **Save**.
+**Right half**: the preview shows one diagram type at a time (Flowchart, Sequence, ER, State, Mindmap and the kind plugins' types): the arrows over the sides of the large picture, the dots under the type's name, or ← / → while the large picture has the focus go through them. Under it, a strip of the same diagram in every style — Clean, Sketch, Mermaid, the styles of `styleSource` and those registered in the shared registry. A thumbnail makes its style the large picture.
 
-**⋯ menu**: Import… and Export (`.theme.json` files), Revert to file (a source theme this store changed, when the store has `delete`), Publish and Delete, as the permissions and the store allow.
+**Footer**: the contrast of text on the surface (WCAG AA needs 4.5:1), **Reset** (back to the draft as it was loaded) and **Save**.
 
 ### How the colours are derived
 
@@ -137,7 +142,7 @@ Each named colour of the palette has a rule: pale fills mix the accent into the 
 
 ## Store and source
 
-The `store` reads, saves and optionally deletes and publishes themes; the `source` adds read-only themes to start from. Built-in helpers (also in `@mmdx/studio/adapters`):
+The `store` reads, saves and optionally deletes and publishes themes; the `source` adds read-only themes to load into the draft. Built-in helpers (also in `@mmdx/studio/adapters`):
 
 | Helper | What it is |
 |---|---|
@@ -151,7 +156,7 @@ The `store` reads, saves and optionally deletes and publishes themes; the `sourc
 
 | Attribute | Off (default for publish and delete) |
 |---|---|
-| `can-edit` | Read-only: no edits, Import or Save; Start from and Export still work |
+| `can-edit` | Read-only: no edits, Import or Save; Use theme (to look at a theme) and Export still work |
 | `can-publish` | No Publish. On, Publish saves the theme first, then calls `store.publish(id)` |
 | `can-delete` | No Delete. On, Delete is offered for a saved theme the editor edits in place (not a built-in or source one) when the store has `delete` |
 

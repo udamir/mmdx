@@ -177,7 +177,7 @@ Typed by `ThemeEditorEventMap` (`@mmdx/studio/theme-editor`, which also exports 
 | `mmdx-theme-save` | `{ theme: ThemeFile }` | yes | yes | A validated theme is about to be written to the store (`detail.theme` is a copy) |
 | `mmdx-theme-saved` | `{ theme: ThemeFile; version: string }` | no | yes | The store saved the theme (`version` from the store); it is registered in the shared registry, so open viewers and editors redraw with it |
 | `mmdx-theme-dirty` | `{ id: string; dirty: boolean }` | no | yes | The draft became dirty or clean |
-| `mmdx-theme-select` | `{ id: string }` | no | yes | A theme was opened (picked in Start from), including the first one when the library loads |
+| `mmdx-theme-select` | `{ id: string }` | no | yes | A theme was loaded into the draft (Use theme, `theme`, Import: the file's id) or a new draft opened (`mermaid-default`, `mermaid-dark`…), including the first one when the library loads |
 | `mmdx-theme-close` | `{ id: string }` | no | yes | The dialog presentation closed (after the unsaved-changes question) |
 
 A store conflict on save opens a dialog (Cancel, Load theirs, Overwrite) instead of an event.
@@ -191,7 +191,7 @@ Typed by `StyleEditorEventMap` (`@mmdx/studio/style-editor`, which also exports 
 | `mmdx-style-save` | `{ style: StyleFile }` | yes | yes | A validated style is about to be written to the store (`detail.style` is a copy) |
 | `mmdx-style-saved` | `{ style: StyleFile; version: string }` | no | yes | The store saved the style; it is registered in the shared registry, so open diagrams that use it redraw |
 | `mmdx-style-dirty` | `{ id: string; dirty: boolean }` | no | yes | The draft became dirty or clean |
-| `mmdx-style-select` | `{ id: string }` | no | yes | A style was opened (picked in Start from), including the first one |
+| `mmdx-style-select` | `{ id: string }` | no | yes | A style was loaded into the draft (Use style, `style-id`, Import: the file's id) or a new draft opened (`mermaid`), including the first one |
 | `mmdx-style-close` | `{ id: string }` | no | yes | The dialog presentation closed (after the unsaved-changes question) |
 
 ## `<mmdx-studio>`

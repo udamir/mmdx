@@ -92,7 +92,10 @@ describe('<mmdx-style-editor>', () => {
     expect([...root.querySelectorAll<HTMLElement>('.ed-controls [data-key]')].map((f) => f.dataset['key'])).toEqual(['handDrawn', 'fillStyle', 'radius', 'weight', 'font', 'textSize', 'curve', 'arrow', 'handFont']);
     expect([...root.querySelectorAll('.ed-slider label')].map((l) => l.textContent)).toEqual(['Hand-drawn', 'Corner radius', 'Line weight']);
     expect([...root.querySelectorAll('.ed-slider output')].map((o) => o.textContent)).toEqual(['0%', '0px', '1.0×']);
-    expect(root.querySelector<HTMLSelectElement>('select[aria-label="Font"]')!.value.toLowerCase()).toContain('trebuchet');
+    // stock Mermaid's font, by its name
+    const font = root.querySelector<HTMLSelectElement>('select[aria-label="Font"]')!;
+    expect(font.value.toLowerCase()).toContain('trebuchet');
+    expect(font.selectedOptions[0]!.textContent).toBe('Trebuchet');
     expect([...root.querySelectorAll<HTMLElement>('.ed-fillb')].map((b) => b.dataset['value'])).toEqual(['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none']);
     expect(root.querySelector('.ed-fillb.on')!.getAttribute('data-value')).toBe('solid');
     flush(el);

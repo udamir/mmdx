@@ -75,7 +75,7 @@ viewer.destroy();
 | `DiagramViewer` | `new DiagramViewer(host, options?: ViewerOptions)` | `set(patch)`; an option set to `undefined` goes back to its default |
 | `DiagramEditor` | `new DiagramEditor(host, options?: EditorOptions)` | The setters (`adapter`, `history`, `readOnly`, `fileName`), `setSource()`, `setMode()`, `setUi()` |
 | `DiagramDiff` | `new DiagramDiff(host, options?: DiffOptions)` | `set(patch)`, `compare()`, `setHistory()` |
-| `ThemeEditor` | `new ThemeEditor(host, options?: ThemeEditorOptions)` | `set(patch)` (resolves with the id of the open theme) |
+| `ThemeEditor` | `new ThemeEditor(host, options?: ThemeEditorOptions)` | `set(patch)` (resolves with the id of the theme the draft was loaded from) |
 | `DiagramStudio` | `new DiagramStudio(host, options?: StudioOptions)` | Options are read when it is created; `setImages()` changes the image store |
 
 `DiagramViewer`, `DiagramEditor` and `DiagramDiff` expose their view kernel as `core` (a `ViewCore`; for the editor, the editor core, which a module sees as `EditorModuleApi`) for modules and advanced integrations; see [Architecture](/guide/architecture).

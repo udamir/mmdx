@@ -1,5 +1,6 @@
-// <mmdx-theme-editor> (§8.3, UC3; design 006): edits a theme's colours — four base colours, six accents, the role
-// colours and every named colour under Advanced — with the preview of the theme in every style on the right half.
+// <mmdx-theme-editor> (§8.3, UC3; design 006): edits a theme's colours — four base colours and six accents (Colours),
+// the role colours and every named colour (All colours) — with the preview of the theme in every style on the right
+// half. It opens a draft with stock Mermaid's colours; Use theme (or `theme`) loads a theme into it, Import a file.
 // Saving validates the draft, writes it through the ThemeStore and registers it in the shared ThemeRegistry so open
 // viewers and editors pick it up. Behind the element is the ThemeEditor class (theme-editor/editor.ts), which can also
 // be mounted into any element.
@@ -70,7 +71,11 @@ export class MmdxThemeEditorElement extends MmdxElement<ThemeEditorOptions, Them
   set samples(v: ThemeSamples | undefined) {
     this.setOpt({ samples: v });
   }
-  /** The theme opened (picked in Start from). */
+  /**
+   * The theme the draft was loaded from: setting it loads that theme into the draft, like Use theme. Without it the
+   * editor opens a new draft with stock Mermaid's colours (`mermaid-default`, or `mermaid-dark` while the UI is dark,
+   * when the source has them; else `default-light` / `default-dark`).
+   */
   get theme(): string {
     return this.live?.startedFrom ?? this.getAttribute('theme') ?? BASELINE;
   }
@@ -88,6 +93,7 @@ export class MmdxThemeEditorElement extends MmdxElement<ThemeEditorOptions, Them
   save(): Promise<boolean> {
     return this.live?.save() ?? Promise.resolve(false);
   }
+  /** Loads a theme into the draft (Use theme). */
   select(id: string): Promise<boolean> {
     return this.live?.select(id) ?? Promise.resolve(false);
   }

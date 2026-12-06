@@ -5,6 +5,7 @@
 import { ARROW_HEADS, CONTROL_KEYS, TEXT_SIZES, type ControlKey, type StyleModel, type StyleType } from '../core/theme/style-model.js';
 import { FILL_STYLES } from '../core/style.js';
 import type { Translate } from '../ui/blocks/block.js';
+import { fontLabel } from '../ui/diagram/font-label.js';
 import { h } from '../ui/kit/h.js';
 import { FONTS } from './constants.js';
 import { field, fillIcon, row, seg, select, slider, type SelectOption } from './controls.js';
@@ -74,7 +75,6 @@ const LABELS: Readonly<Record<ControlKey, string>> = {
 };
 
 const fontKey = (f: string): string => f.split(',')[0]!.replace(/["']/g, '').trim().toLowerCase();
-const fontName = (f: string): string => f.split(',')[0]!.replace(/["']/g, '').trim();
 /** A palette name as a label: `@pale-lime` → Pale lime. */
 const colourName = (v: string): string => {
   const n = v.replace(/^@/, '').replace(/-/g, ' ');
@@ -119,11 +119,11 @@ function control(t: Translate, k: ControlKey, v: StyleModel[ControlKey], set: (v
     }
     case 'font':
     case 'handFont': {
-      // the pickers' fonts, and the style's own when it is none of them
+      // the pickers' fonts, and the style's own when it is none of them (by its name: Trebuchet, not "trebuchet ms")
       const cur = v as string;
       const opts: SelectOption[] = k === 'handFont' ? [['', t('te.sameFont')], ...FONTS] : [...FONTS];
       const pick = FONTS.find(([x]) => cur && fontKey(x) === fontKey(cur))?.[0] ?? cur;
-      if (pick && !opts.some(([x]) => x === pick)) opts.unshift([pick, fontName(pick)]);
+      if (pick && !opts.some(([x]) => x === pick)) opts.unshift([pick, fontLabel(pick)]);
       return field(label, select(label, opts, pick, set));
     }
     case 'textSize':

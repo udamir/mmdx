@@ -1,7 +1,8 @@
 // The style toolbar's shared theme half and its token vocabulary (A14): one themeStyleTarget for every host, and the
 // toolbar CSS on the --mmdx-* tokens only (not the prototype's names through ALIASES).
 import { describe, expect, it } from 'vitest';
-import { fontFamilyName, themeStyleTarget } from '../../src/ui/diagram/style-toolbar/theme-target.js';
+import { fontLabel } from '../../src/ui/diagram/font-label.js';
+import { themeStyleTarget } from '../../src/ui/diagram/style-toolbar/theme-target.js';
 import * as styles from '../../src/ui/diagram/toolbar-styles.js';
 
 describe('themeStyleTarget', () => {
@@ -16,7 +17,13 @@ describe('themeStyleTarget', () => {
     theme = { palette: { lime: '#000000', sky: '#bfe0ff' }, font: '"Roboto", system-ui' };
     expect(t.palette()[0]!.value).toBe('#000000');
     expect(t.themeFontName()).toBe('Roboto');
-    expect(fontFamilyName('Inter')).toBe('Inter');
+    // a known font by the name people know (stock Mermaid's stack), any other with its words capitalised
+    theme = { ...theme, font: '"trebuchet ms", verdana, arial, sans-serif' };
+    expect(t.themeFontName()).toBe('Trebuchet');
+    expect(fontLabel('Inter')).toBe('Inter');
+    expect(fontLabel("'Helvetica Neue', Arial, sans-serif")).toBe('Helvetica');
+    expect(fontLabel('verdana, arial')).toBe('Verdana');
+    expect(fontLabel('fira code, monospace')).toBe('Fira Code');
   });
 });
 

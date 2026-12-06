@@ -208,7 +208,10 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // style-editor 166.1 kB (165.7 measured): the style editor's type pages hold only the type's own settings, the style
 // model back to Global's controls only (no per-type overrides or section looks), Use style and Import load a draft;
 // tightened to measured + 0.4 kB
-for (const [entry, budget] of [['core', 156.1], ['theme-editor', 165.8], ['style-editor', 166.1], ['editor', 218.7], ['diff', 101.8]]) {
+// theme-editor 166.4 kB (166.0 measured): the theme editor edits a draft as the style editor does (Use theme and its
+// menu, Import into the draft, Save as new, the Colours / All colours pages in place of Start from and Advanced, the
+// preview's type arrows and dots in place of its tabs), re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 156.1], ['theme-editor', 166.4], ['style-editor', 166.1], ['editor', 218.7], ['diff', 101.8]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {

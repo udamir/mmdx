@@ -102,12 +102,19 @@ describe('studio: the theme and style dialog', () => {
     expect(editor(lr, 'style').querySelector('.ed-head')).toBeNull();
     const tools = [...head.querySelectorAll<HTMLElement>('.lk-tools')];
     expect(tools.map((t) => t.hidden)).toEqual([false, true]);
+    // the theme editor opens a new draft (stock Mermaid's colours when the site ships them, here Default Light), the
+    // style editor one with stock Mermaid's look; Use theme / Use style sit in the same place among their tools
+    expect(s.look()!.theme.startedFrom).toBe('default-light');
     expect(tools[0]!.querySelector('.ed-status')!.textContent).toBe('New, from Default Light');
-    expect(tools[0]!.querySelector('.ed-menu')).not.toBeNull();
-    // the style editor opens a new draft with stock Mermaid's look; Use style is among its tools
     expect(s.look()!.style.startedFrom).toBe('mermaid');
     expect(tools[1]!.querySelector('.ed-status')!.textContent).toBe('New, from Mermaid');
-    expect(tools[1]!.querySelector('.ed-use + .ed-menu')).not.toBeNull();
+    expect(tools.map((t) => [...t.children].map((c) => c.className))).toEqual([
+      ['ed-ro', 'ed-status', 'ed-use', 'ed-menu'], ['ed-ro', 'ed-status', 'ed-use', 'ed-menu'],
+    ]);
+    expect(tools.map((t) => t.querySelector('.ed-use')!.textContent)).toEqual(['Use theme', 'Use style']);
+    // both editors have their pages under the dialog's header
+    expect(editor(lr, 'theme').querySelector('.ed-top [role=tablist]')!.textContent).toBe('ColoursAll colours');
+    expect(editor(lr, 'style').querySelector('.ed-top [role=tablist]')).not.toBeNull();
     expect(head.querySelector('.ed-close')).not.toBeNull();
     // each editor keeps its footer (Save)
     expect(button(editor(lr, 'theme'), 'Save')).toBeDefined();

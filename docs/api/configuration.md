@@ -1276,21 +1276,26 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.saved` | `Saved "{name}"` |
 | `te.saveFailed` | `Could not save: {msg}` |
 | `te.saveCancelled` | Saving was cancelled |
-| `te.startFrom` | Start from |
 | `te.name` | Name |
-| `te.advanced` | Advanced |
-| `te.group.light` | Light |
-| `te.group.dark` | Dark |
 | `te.group.builtin` | Built in |
 | `te.group.host` | From this site |
 | `te.group.yours` | Saved |
+| `te.saveAsNew` | Save as new |
 | `te.appearance` | Appearance |
 | `te.light` | Light |
 | `te.dark` | Dark |
 | `te.darkVersion` | Dark version |
 | `te.lightVersion` | Light version |
 | `te.counterpartNone` | None (Default Light / Default Dark) |
+| `te.themePages` | Theme settings |
 | `te.colours` | Colours |
+| `te.allPage` | All colours |
+| `te.coloursNote` | Every named colour of the theme is derived from these. |
+| `te.allNote` | Every named colour, derived from the Colours page; pick one to pin it. |
+| `te.useTheme` | Use theme |
+| `te.useThemeTitle` | Load the colours of a theme, or of a theme file, into the draft |
+| `te.saveAsNewThemeTitle` | Save the draft as a new theme; the one it was loaded from stays as it was |
+| `te.baseColours` | Base colours |
 | `te.accents` | Accents |
 | `te.accentsNote` | pale fills and strong strokes are derived |
 | `te.sw.bg` | Background |
@@ -1308,7 +1313,6 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.sw.red` | Red |
 | `te.sw.yellow` | Yellow |
 | `te.paleOf` | `{name}: pale fill @{pale} (derived)` |
-| `te.advancedTheme` | role colours, every named colour |
 | `te.roles` | Role colours |
 | `te.roleUnset` | not set |
 | `te.role.page` | Page colour of page settings |
@@ -1317,7 +1321,6 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.role.border` | Outlines of nodes, notes, tables |
 | `te.role.lifeline` | Sequence lifelines |
 | `te.allColours` | `All {n} named colours` |
-| `te.allColoursNote` | derived from the swatches above; pick one to pin it |
 | `te.colorTitle` | `@{name}: {value}` |
 | `te.pinnedTitle` | `@{name}: {value} (pinned)` |
 | `te.clearPinned` | Clear pinned colours |
@@ -1360,7 +1363,6 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.styleNote` | A style draws with the colours of whatever theme a diagram uses. |
 | `te.useStyle` | Use style |
 | `te.useStyleTitle` | Load the settings of a style, or of a style file, into the draft |
-| `te.saveAsNew` | Save as new |
 | `te.saveAsNewTitle` | Save the draft as a new style; the one it was loaded from stays as it was |
 | `te.ig.nodes` | Nodes |
 | `te.ig.groups` | Groups |
