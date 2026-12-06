@@ -56,7 +56,7 @@ export function codeIssues(core: EditorCore): Issue[] {
 }
 
 /**
- * Items naming a preset the diagram does not define (design 006: themes and styles hold no presets, so a file of mmdx
+ * Items naming a preset the diagram does not define (themes and styles hold no presets, so a file of mmdx
  * 0.4 naming `core` or `sync` draws those items with the standard look). One issue per preset name; its fix writes the
  * preset as it was in earlier versions (the kind's `legacyPresets`), else removes the name from the items.
  */

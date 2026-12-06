@@ -5,7 +5,7 @@ import type { DiagramModel } from '../core/model.js';
 import type { RenderResult } from '../core/render/types.js';
 import type { StyleFile, ThemeFile } from '../core/theme/types.js';
 
-/** What a worker builds its registry from: the themes and the styles (design 006). */
+/** What a worker builds its registry from: the themes and the styles. */
 export interface ThemeBundle {
   themes: readonly ThemeFile[];
   styles: readonly StyleFile[];

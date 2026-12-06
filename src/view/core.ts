@@ -60,7 +60,7 @@ export interface ViewCoreOptions {
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })` (T04). */
   iconPacks?: readonly IconPack[];
   themeSource?: ThemeSource;
-  /** Styles a diagram may name besides the built-in ones (design 006): all registered when given. */
+  /** Styles a diagram may name besides the built-in ones: all registered when given. */
   styleSource?: StyleSource;
   /** Chrome scheme: `light` | `dark` | `auto` (the remembered toggle, else the page). */
   ui?: UiOption;
@@ -497,7 +497,7 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     void this.ensureTheme(this.shownTheme());
   }
 
-  /** Registers a style source's styles (design 006); the diagram draws again once they are in. */
+  /** Registers a style source's styles; the diagram draws again once they are in. */
   setStyleSource(s: StyleSource | undefined): void {
     if (s) void loadStyleSource(this.ctx.themes, s, () => !this.destroyed);
   }

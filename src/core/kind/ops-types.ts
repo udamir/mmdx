@@ -64,7 +64,7 @@ export interface OpsKind<M extends SupportedModel = SupportedModel, G extends Ge
   /** Where the type's item kinds take their theme styles. */
   readonly theme: ThemeSection;
   /**
-   * Loads the presets this type's items and page had in mmdx 0.4 and earlier, when themes held presets (design 006):
+   * Loads the presets this type's items and page had in mmdx 0.4 and earlier, when themes held presets:
    * only the Problems list's fixes read them, to write a preset a diagram still names into it (a lazy chunk).
    */
   readonly legacyPresets?: () => Promise<LegacyPresets>;

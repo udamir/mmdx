@@ -64,7 +64,7 @@ export interface DiffOptions {
   theme?: string;
   themeDark?: string;
   ui?: 'light' | 'dark' | 'auto';
-  /** The `compact` preset (component architecture §7.6): smaller, icon-only chrome; automatic below a host size. */
+  /** The `compact` preset: smaller, icon-only chrome; automatic below a host size. */
   compact?: boolean | 'auto';
   /** `zoom` (default): wheel zooms, Shift + wheel pans; `always`: wheel pans, ⌘ / Ctrl + wheel and pinch zoom; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never`. */
   wheel?: WheelMode;
@@ -80,7 +80,7 @@ export interface DiffOptions {
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })`; read when it is created. */
   iconPacks?: readonly IconPack[];
   themeSource?: ThemeSource;
-  /** Styles the versions may name besides the built-in ones (design 006). */
+  /** Styles the versions may name besides the built-in ones. */
   styleSource?: StyleSource;
   /** Host actions shown as buttons in the top right corner (e.g. the editor's Restore and Back). */
   actions?: readonly DiffAction[];

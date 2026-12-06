@@ -74,7 +74,7 @@ export const words = (v: string): string[] => (v === 'none' ? [] : v.split(/[\s,
 const oneOf = <T extends string>(known: readonly T[]) => (v: string | null): T | undefined => (v !== null && (known as readonly string[]).includes(v) ? (v as T) : undefined);
 
 /**
- * The attribute parsers the elements share (X12), so an attribute reads the same on every element (`wheel` and `ui`
+ * The attribute parsers the elements share, so an attribute reads the same on every element (`wheel` and `ui`
  * were validated on some only): an absent attribute (`null`) is the option's default (`undefined`), and so is a value
  * the option does not take.
  */

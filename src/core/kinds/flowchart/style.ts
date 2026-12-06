@@ -14,7 +14,7 @@ type Layer = StyleProps | object | undefined;
 type Flow = ResolvedTheme['flowchart'];
 
 
-/** The catalogue shape a node is drawn as: its metadata's, its code's, else the style's (never a preset's, design 006). */
+/** The catalogue shape a node is drawn as: its metadata's, its code's, else the style's (never a preset's). */
 export const flowNodeShape = (n: FlowNode, nm: ItemMeta, F: Flow): string => shapeDef(str(nm.shape) || (n.shape !== 'rect' ? n.shape : F.node.shape || 'rect')).id;
 
 /** A node's layers: the style's node, `_base`, the preset. */

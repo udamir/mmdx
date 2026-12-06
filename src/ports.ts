@@ -41,7 +41,7 @@ export type DocumentSaveResult = { version?: string } | { conflict: { source: st
 
 export interface DocumentAdapter {
   load(): Promise<LoadResult>;
-  /** Always `.mmdx` content (§5.1). */
+  /** Always `.mmdx` content. */
   save(source: string, ctx: { version?: string }): Promise<DocumentSaveResult>;
   /** Live updates from the host (another tab or user). Returns an unsubscribe function. */
   subscribe?(cb: (source: string, version: string) => void): () => void;

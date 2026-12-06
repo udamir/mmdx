@@ -31,7 +31,7 @@ export interface EditorOptions {
   autosave?: number | false;
   storage?: StorageAdapter;
   themeSource?: ThemeSource;
-  /** Styles the diagram may name besides the built-in ones (design 006). */
+  /** Styles the diagram may name besides the built-in ones. */
   styleSource?: StyleSource;
   ui?: 'light' | 'dark' | 'auto';
   /** The diagram theme the host sets (the user's pick in the theme menu wins; component architecture §7.5). */

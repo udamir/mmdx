@@ -9,7 +9,7 @@ export const THEME_SCHEMA_VERSION = 2;
 export const STYLE_SCHEMA_VERSION = 1;
 
 /**
- * Palette names the styles draw with that a theme sets for its own page (design 006): `page` the page presets'
+ * Palette names the styles draw with that a theme sets for its own page: `page` the page presets'
  * background, `canvas` the default background of every diagram (absent: none), `grid` the page grid, `border` the
  * outlines of nodes, participants, notes and tables, `lifeline` the sequence lifelines.
  */
@@ -28,7 +28,7 @@ export const STYLE_COLOUR_NAMES: ReadonlySet<string> = new Set<string>([...PALET
 export type Presets = Record<string, StyleProps>;
 
 /**
- * The item slots of each built-in theme section (A11a): a slot holds an item kind's defaults (`<slot>`); presets are the diagram's (design 006). The kinds' theme declarations (OpsKind.theme.slots) can name only these (kind/ops-types.ts ThemeSlot), and each section type below takes its slot keys from here (SlotSection), so a declaration and its section cannot drift apart; tests/core/theme/sections.test.ts checks the theme files against the declarations.
+ * The item slots of each built-in theme section: a slot holds an item kind's defaults (`<slot>`); presets are the diagram's. The kinds' theme declarations (OpsKind.theme.slots) can name only these (kind/ops-types.ts ThemeSlot), and each section type below takes its slot keys from here (SlotSection), so a declaration and its section cannot drift apart; tests/core/theme/sections.test.ts checks the theme files against the declarations.
  */
 export interface ThemeSlots {
   flowchart: 'node' | 'group' | 'edge';
@@ -38,7 +38,7 @@ export interface ThemeSlots {
   state: 'node' | 'composite' | 'transition' | 'note';
 }
 
-/** A section's slot keys: each slot's defaults (design 006: styles hold no presets, a diagram does). */
+/** A section's slot keys: each slot's defaults (styles hold no presets, a diagram does). */
 export type SlotSection<S extends keyof ThemeSlots> = { [K in ThemeSlots[S]]?: StyleProps };
 
 export type FlowchartTheme = SlotSection<'flowchart'>;

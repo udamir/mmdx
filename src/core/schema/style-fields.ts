@@ -102,7 +102,7 @@ export interface ThemeSectionItem {
   preview?: string;
 }
 
-/** A section of the theme editor's Style part (design 006): its title and item types, one tile each. */
+/** A section of the theme editor's Style part: its title and item types, one tile each. */
 export interface ThemeSection {
   title: string;
   items: readonly ThemeSectionItem[];

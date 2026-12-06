@@ -47,7 +47,7 @@ export interface ExportFormat {
 }
 
 /**
- * The diagram's style as the theme menu of the view params offers it (design 006: the style is the document's), claimed
+ * The diagram's style as the theme menu of the view params offers it (the style is the document's), claimed
  * by a product that can write it (the editor). Without it the menu lists the themes only.
  */
 export interface StyleChoice {

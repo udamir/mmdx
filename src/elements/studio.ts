@@ -42,7 +42,7 @@ export type { ExampleInfo } from './studio-gallery.js';
 export interface StudioOptions {
   /** Examples manifest URL: `{ examples: [{ id, title, file, thumbnail?, tags? }] }`. */
   examples?: string;
-  /** Theme manifest URL (`themes/index.json`). `?themes=<url>` on the page overrides it (A.8 row 70). */
+  /** Theme manifest URL (`themes/index.json`). `?themes=<url>` on the page overrides it. */
   themes?: string;
   /** `local`: keep the last document in storage. */
   persist?: readonly 'local'[];
@@ -385,7 +385,7 @@ export class DiagramStudio {
   }
 
   /**
-   * `.mmdx`, `.mmd`, `.md` (first ```mermaid block), `.txt`; a `.json` sidecar is merged (A.8 row 79). The one path for
+   * `.mmdx`, `.mmd`, `.md` (first ```mermaid block), `.txt`; a `.json` sidecar is merged. The one path for
    * files in the studio: its Open button, drops anywhere (the editor's canvas included) and the editor's ⋯ menu.
    */
   async openFiles(files: FileList | File[]): Promise<void> {

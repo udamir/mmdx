@@ -36,7 +36,7 @@ export const BASE_STYLE = '_base';
 const slotOf = (env: StyleEnv, kind: ItemKind): ThemeSlot | undefined => (env.model.type ? withOps(env.model, (k) => k.theme.slots[kind]) : undefined);
 
 /**
- * The diagram's own presets of an item kind of its type (design 006: themes and styles hold none; undefined: the kind
+ * The diagram's own presets of an item kind of its type (themes and styles hold none; undefined: the kind
  * takes no presets); the base style is not one of them.
  */
 export function presetsFor(env: StyleEnv, kind: ItemKind): Presets | undefined {

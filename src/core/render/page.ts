@@ -11,7 +11,7 @@ export const MIN_PAGE = { w: 720, h: 420 } as const;
 export const isClear = (c: string | null | undefined): boolean => !c || c === 'none' || c === 'transparent';
 
 /**
- * The diagram's own page settings in effect (design 006: there are no page presets; an old file's `canvas.preset` is
+ * The diagram's own page settings in effect (there are no page presets; an old file's `canvas.preset` is
  * ignored and the Problems list offers its settings). The style's canvas defaults are under them where it is drawn.
  */
 export function effectivePage(meta: DiagramMeta): CanvasMeta {

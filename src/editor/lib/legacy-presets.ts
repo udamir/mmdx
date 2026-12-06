@@ -82,7 +82,7 @@ export function legacyPageFix(core: EditorCore, name: string): Fix | undefined {
 }
 
 /**
- * A preset's shape moved onto the items drawn with it (design 006: a preset never draws a shape): each item that has
+ * A preset's shape moved onto the items drawn with it (a preset never draws a shape): each item that has
  * no shape of its own and is drawn in another one gets the preset's, in its Mermaid code where the type holds shapes
  * there, else in its metadata. `meta`: the metadata to start from (a fix may have changed it). The document; the
  * preset is left as it is.

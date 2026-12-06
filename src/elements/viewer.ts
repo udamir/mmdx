@@ -54,10 +54,10 @@ export interface ViewerOptions {
   ui?: 'light' | 'dark' | 'auto';
   /** With the `theme` control: the light / dark toggle next to the theme menu (default on). Off when the host sets `ui`. */
   schemeToggle?: boolean;
-  /** The `compact` preset (§7.6): smaller, icon-only chrome; automatic below a host size by default. */
+  /** The `compact` preset: smaller, icon-only chrome; automatic below a host size by default. */
   compact?: boolean | 'auto';
   themeSource?: ThemeSource;
-  /** Styles the diagrams may name besides the built-in ones (design 006). */
+  /** Styles the diagrams may name besides the built-in ones. */
   styleSource?: StyleSource;
   storage?: StorageAdapter;
   ctx?: Partial<CoreContext>;
@@ -216,7 +216,7 @@ export class DiagramViewer {
     this.core.canvas.zoomTo(k);
   }
 
-  /** Re-fetches `src` (after an edit, §11.5). */
+  /** Re-fetches `src` (after an edit). */
   reload(): Promise<void> {
     return this.load();
   }
@@ -330,7 +330,7 @@ export class DiagramViewer {
     this.core.root.classList.toggle('pinned', Object.values(panels).some(Boolean));
   }
 
-  /** The picture's accessible name (the root's too): the host's `label`, else the diagram's `accTitle`, else the generated summary (B20). */
+  /** The picture's accessible name (the root's too): the host's `label`, else the diagram's `accTitle`, else the generated summary. */
   private syncLabel(): void {
     const r = this.scene.rendered;
     if (!r) return;
