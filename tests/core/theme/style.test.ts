@@ -45,6 +45,12 @@ describe('validateStyle', () => {
     ]);
   });
 
+  it('a type section may hold its own look, cleaned as the style\'s', () => {
+    const r = validateStyle({ id: 'x', flowchart: { look: { handDrawn: 40, fillStyle: 'dots', font: 'Georgia, serif', handFont: '@import url(x)', size: 3 }, node: { radius: 2 } }, er: { look: 'big' } });
+    expect(r.style).toEqual({ id: 'x', flowchart: { node: { radius: 2 }, look: { handDrawn: 40, fillStyle: 'dots', font: 'Georgia, serif' } }, er: {} });
+    expect(r.diagnostics.map((d) => d.params?.['key'])).toEqual(['flowchart.look.handFont', 'flowchart.look.size', 'er.look']);
+  });
+
   it('a style holds no presets: an old file\'s item and page presets are reported and dropped', () => {
     const r = validateStyle({ id: 'old', flowchart: { node: { radius: 2 }, nodePresets: { core: { fill: '@lime' } }, pagePresets: { p: { pad: 4 } }, nodeShapes: { cylinder: { fill: '@sky' } } } });
     expect(r.style).toEqual({ id: 'old', flowchart: { node: { radius: 2 } } });

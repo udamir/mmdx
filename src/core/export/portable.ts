@@ -18,6 +18,7 @@ import type { DiagramMeta, ItemMeta } from '../meta/types.js';
 import type { DiagramModel } from '../model.js';
 import type { ItemRef } from '../types.js';
 import type { RenderContext } from '../render/types.js';
+import { lookOfType } from '../theme/type-look.js';
 import { createStaticMeasurer } from '../text/measure.js';
 import type { ResolvedTheme } from '../theme/types.js';
 import { DEFAULT_IMAGE_POLICY, DEFAULT_LINK_POLICY } from '../validate.js';
@@ -74,7 +75,7 @@ function withMermaidLook(code: string, handDrawn: number): string {
 }
 
 export function toPortableMermaid(code: string, meta: DiagramMeta, model: DiagramModel, theme: ResolvedTheme, color: ColorResolver): string {
-  const hand = typeof meta.canvas.handDrawn === 'number' ? meta.canvas.handDrawn : theme.look.handDrawn;
+  const hand = typeof meta.canvas.handDrawn === 'number' ? meta.canvas.handDrawn : lookOfType(theme, model.type).handDrawn;
   const base = withMermaidLook(stripMetaLines(code), hand);
   // the type's extras kind gives the style lines (core registers every type's; the editor and the diff load the type's first)
   const styles = extrasKind(model.type)?.portableStyles;

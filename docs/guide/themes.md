@@ -95,7 +95,7 @@ The built-in styles are bundled in every component and are also files in `@mmdx/
 
 ### Hand-drawn and fill styles
 
-`look.handDrawn` (0–100) draws every item's lines by hand: `0` is crisp, Sketch uses `60`. A diagram overrides its style's value with `%%@ canvas {"handDrawn": 40}`. The lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. `look.handFont` is a font used while the diagram is hand-drawn.
+`look.handDrawn` (0–100) draws every item's lines by hand: `0` is crisp, Sketch uses `60`. A diagram overrides its style's value with `%%@ canvas {"handDrawn": 40}`. The lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. `look.handFont` is a font used while the diagram is hand-drawn. A diagram type's section can hold its own `look` (`"er": { "look": { "handDrawn": 0 } }`), which wins for that type: see [the style file](/api/theme-file#look).
 
 `fillStyle` paints a fill `solid`, `hachure`, `cross-hatch`, `dots`, `zigzag` or `none`. The style's `look.fillStyle` is the default; an item, a preset or the diagram's base style overrides it, and the editor shows a **Fill style** field for every item that has a fill:
 
@@ -213,7 +213,7 @@ Theme and style files are untrusted input. They are validated when loaded, regis
 Two components edit them, each with its controls on the left half and a preview on the right half:
 
 - [`<mmdx-theme-editor>`](/components/theme-editor) edits a theme's colours: four base colours (background, surface, text, lines) and six accents, from which every named colour is derived, plus the role colours and every named colour under Advanced. The preview shows the theme in each style.
-- [`<mmdx-style-editor>`](/components/style-editor) edits a style: hand-drawn %, fill style, corner radius, line weight, font and text size, connectors, and a few item fields per diagram type. The preview shows the style in each theme.
+- [`<mmdx-style-editor>`](/components/style-editor) edits a style: on its Global page hand-drawn %, fill style, corner radius, line weight, font and text size and connectors for every diagram type, and on a page per diagram type the same settings overridden for that type, with a few item fields of its own. The preview shows the style in each theme.
 
 Built-in and shipped themes and styles are read only: editing one starts a copy, saved under a new id. Themes are saved through a `ThemeStore`, styles through a `StyleStore`; both are validated and registered in the shared registry, so open viewers and editors redraw with them:
 

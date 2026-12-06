@@ -18,7 +18,7 @@ function draw(src: string, themeId = 'default-light', idPrefix = 't-'): { svg: s
   const theme = registry.get(themeId, typeof doc.meta.canvas.style === 'string' ? doc.meta.canvas.style : undefined);
   const ctx = makeCtx(theme, doc.meta, { idPrefix });
   const result = render(model, doc.meta, theme, ctx);
-  const geom = JSON.stringify([...(result.geom as unknown as { nodes: Map<string, unknown> }).nodes]);
+  const geom = JSON.stringify([...((result.geom as unknown as { nodes?: Map<string, unknown> }).nodes ?? [])]);
   return { svg: renderSvgString(result, ctx), geom, result };
 }
 
@@ -42,6 +42,20 @@ describe('hand-drawn look', () => {
   it('the diagram\'s handDrawn overrides its style\'s', () => {
     expect(draw(`${FLOW}%%@ canvas {"style":"sketch","handDrawn":0}\n`).svg).not.toMatch(/data-id="A"[^>]*>[^]*? Q/);
     expect(draw(`${FLOW}%%@ canvas {"handDrawn":50}\n`).svg).toMatch(/ Q[\d.-]+,[\d.-]+ /);
+  });
+
+  it('a type section\'s look wins over the style\'s for that type only', () => {
+    registry.registerStyle({ id: 'per-type', name: 'Per type', extends: 'sketch', flowchart: { look: { handDrawn: 0, fillStyle: 'dots', font: 'Georgia, serif' } } } as never);
+    const flow = draw(`${FLOW}%%@ canvas {"style":"per-type"}\n`).svg;
+    expect(flow).not.toMatch(/data-id="A"[^>]*>[^]*? Q/);
+    expect(flow).toContain('fs-dots');
+    expect(flow).toContain('Georgia');
+    // the diagram's own handDrawn still wins
+    expect(draw(`${FLOW}%%@ canvas {"style":"per-type","handDrawn":40}\n`).svg).toMatch(/ Q[\d.-]+,[\d.-]+ /);
+    // another type draws with the style's look (Sketch's)
+    const seq = draw('sequenceDiagram\n  A->>B: hi\n%%@ canvas {"style":"per-type"}\n').svg;
+    expect(seq).toMatch(/ Q[\d.-]+,[\d.-]+ /);
+    expect(seq).not.toContain('Georgia');
   });
 });
 
@@ -87,5 +101,8 @@ describe('Mermaid export of the look', () => {
     expect(portable(`${FLOW}%%@ canvas {"style":"sketch"}\n`)).toMatch(/^---\nconfig:\n {2}look: handDrawn\n---\nflowchart LR/);
     expect(portable(`---\ntitle: T\nconfig:\n  theme: neutral\n---\n${FLOW}%%@ canvas {"handDrawn":30}\n`)).toMatch(/^---\ntitle: T\nconfig:\n {2}look: handDrawn\n {2}theme: neutral\n---\n/);
     expect(portable(FLOW)).not.toContain('look:');
+    registry.registerStyle({ id: 'flow-hand', name: 'Flow by hand', extends: 'clean', flowchart: { look: { handDrawn: 30 } } } as never);
+    expect(portable(`${FLOW}%%@ canvas {"style":"flow-hand"}\n`)).toContain('look: handDrawn');
+    expect(portable('sequenceDiagram\n  A->>B: hi\n%%@ canvas {"style":"flow-hand"}\n')).not.toContain('look:');
   });
 });
