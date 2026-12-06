@@ -134,3 +134,18 @@ describe('the Markdown mermaid block', () => {
     expect(extractMermaid('no block', 'a.md')).toBe('no block');
   });
 });
+
+describe('studio: wheel options', () => {
+  beforeEach(() => vi.stubGlobal('fetch', async () => new Response('', { status: 404 })));
+
+  it('the editor is gated by default (wheel-activation focus); wheel and wheel-activation reach it', async () => {
+    const plain = mount();
+    await wait(() => plain.studio.editor?.getSource().startsWith('flowchart'));
+    expect(plain.studio.editor!.core.root.dataset['wheel']).toBe('idle');
+    const set = mount({ wheel: 'ctrl', wheelActivation: 'always' });
+    await wait(() => set.studio.editor?.getSource().startsWith('flowchart'));
+    const el = set.studio.editor!.core.host;
+    expect([el.getAttribute('wheel'), el.getAttribute('wheel-activation')]).toEqual(['ctrl', 'always']);
+    expect(set.studio.editor!.core.root.dataset['wheel']).toBeUndefined();
+  });
+});
