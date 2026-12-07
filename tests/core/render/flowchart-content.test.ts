@@ -50,7 +50,7 @@ describe('icon nodes (goldens)', () => {
     const n = g.nodes.get('n1')!;
     expect(n.asset).toEqual({ x: n.x, y: n.y - n.h / 2 + 28, w: 40, h: 40 });
     expect(n.w).toBeGreaterThan(56);
-    expect(n.h).toBeCloseTo(56 + 8 + 18 * 1.3, 0);
+    expect(n.h).toBeCloseTo(56 + 8 + 16 * 1.3, 0);
     // into the top of the frame, out of the bottom of the caption
     expect(g.edges.get('A->n1')!.b.y).toBeCloseTo(n.y - n.h / 2, 5);
     expect(g.edges.get('n1->B')!.a.y).toBeCloseTo(n.y + n.h / 2, 5);

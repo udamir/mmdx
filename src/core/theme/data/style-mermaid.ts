@@ -69,7 +69,8 @@ export const STYLE_MERMAID: StyleFile = {
       "fill": "@mermaid-note",
       "stroke": "@mermaid-cluster-border",
       "strokeWidth": 1,
-      "text": "@mermaid-text"
+      "text": "@mermaid-text",
+      "fontSize": 16
     },
     "activation": {
       "fill": "@mermaid-activation",
@@ -77,7 +78,11 @@ export const STYLE_MERMAID: StyleFile = {
       "strokeWidth": 1
     },
     "block": {
-      "labelColor": "@mermaid-text"
+      "labelColor": "@mermaid-text",
+      "labelSize": 16
+    },
+    "box": {
+      "labelSize": 16
     }
   },
   "er": {
@@ -87,12 +92,15 @@ export const STYLE_MERMAID: StyleFile = {
       "strokeWidth": 1,
       "radius": 0,
       "text": "@mermaid-text",
-      "attrColor": "@mermaid-text"
+      "attrColor": "@mermaid-text",
+      "titleSize": 16,
+      "attrSize": 16
     },
     "rel": {
       "color": "@mermaid-line",
       "width": 1,
-      "labelColor": "@mermaid-text"
+      "labelColor": "@mermaid-text",
+      "labelSize": 16
     }
   },
   "state": {
@@ -108,17 +116,20 @@ export const STYLE_MERMAID: StyleFile = {
       "fill": "@paper",
       "stroke": "@mermaid-border",
       "strokeWidth": 1,
-      "titleColor": "@mermaid-text"
+      "titleColor": "@mermaid-text",
+      "titleSize": 16
     },
     "note": {
       "fill": "@mermaid-note",
       "stroke": "@mermaid-cluster-border",
-      "text": "@mermaid-text"
+      "text": "@mermaid-text",
+      "fontSize": 16
     },
     "transition": {
       "color": "@mermaid-line",
       "width": 1,
-      "labelColor": "@mermaid-text"
+      "labelColor": "@mermaid-text",
+      "labelSize": 16
     },
     "start": {
       "fill": "@mermaid-line"

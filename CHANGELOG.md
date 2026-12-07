@@ -4,6 +4,10 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 
 ## Unreleased
 
+### Changes
+
+- The built-in styles use one text scale per diagram type, so labels next to each other no longer differ much in size. Clean and Sketch: node and state labels 16 px (was 18 and 15), subgraph and composite titles 15, edge and transition labels 14 (was 12), sequence participants 18 (was 30) with smaller boxes, block labels 16 (was 20), ER table titles 17 and attributes 15 (was 19 and 18), relationship labels 14. Mermaid: every label 16 px, as stock Mermaid draws it. Diagrams without stored sizes come out a little smaller.
+
 ### Fixes
 
 - Connectors are drawn on the layer of the items they join: a flowchart link, a state transition or an ER relationship is never hidden under a subgraph that holds one of its ends, and a link across another subgraph is drawn over that subgraph's nodes instead of under them. A subgraph (composite state, ER subgraph) is drawn with everything in it, and the pointer hits what is drawn on top.
