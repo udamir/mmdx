@@ -41,7 +41,8 @@ export const canvasInlineEditModule: EditorModule = {
       if (!main && !part) return false;
       // where the text is: an edge label, the item's first text line, or (no text yet) the item itself
       const own = (part ?? main)!;
-      const text = own.querySelector('text');
+      // (a sequence block's texts are a part drawn apart from its frame, with no data-part: the first of its texts)
+      const text = own.querySelector('text') ?? els.map((e) => e.querySelector('text')).find((t) => t) ?? null;
       const shape = item.kind === 'node' || item.kind === 'participant' || item.kind === 'note' ? main?.querySelector('rect, path, polygon, ellipse, circle') ?? null : null;
       const wr = wrap.getBoundingClientRect();
       const tb = text?.getBoundingClientRect();

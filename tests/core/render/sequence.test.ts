@@ -36,11 +36,15 @@ const geomOf = (src: string): SequenceGeometry => {
 };
 
 /** The `<g>` of an item in the SVG. */
+/** The markup of an item (every part of it: a block's frame and its labels are drawn apart). */
 const groupOf = (svg: string, kind: string, id: string): string => {
-  const at = svg.indexOf(`data-kind="${kind}" data-id="${id}"`);
-  if (at < 0) return '';
-  const end = svg.indexOf('data-kind=', at + 20);
-  return svg.slice(at, end < 0 ? undefined : end);
+  const key = `data-kind="${kind}" data-id="${id}"`;
+  let out = '';
+  for (let at = svg.indexOf(key); at >= 0; at = svg.indexOf(key, at + key.length)) {
+    const end = svg.indexOf('data-kind=', at + 20);
+    out += svg.slice(at, end < 0 ? undefined : end);
+  }
+  return out;
 };
 
 describe('sequence rendering: Mermaid features', () => {

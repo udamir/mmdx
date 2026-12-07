@@ -124,6 +124,8 @@ interface BlockOut {
   parts: Set<number>;
   elses: { y: number; label: string }[];
   depth: number;
+  /** The block it is drawn in (its fill is behind this one's labels when this one has none). */
+  parent: BlockOut | undefined;
   hidden: boolean;
 }
 
@@ -221,12 +223,15 @@ export function renderSequence(model: SequenceModel, env: RenderEnv): SubResult 
     W = m + L.margin / 2;
   }
 
-  // ---- draw: boxes, blocks (outer first), lifelines, processes, notes, messages, heads (and mirrored feet)
+  // ---- draw: boxes, block frames (outer first), lifelines, processes, the blocks' tags, conditions and section labels
+  // (over the lifelines and processes, which cross them), notes, messages, heads (and mirrored feet)
   const body: SceneNode[] = [];
   const boxGeom = drawBoxes(r, parts, idx, cx, bottom, body);
-  const blockGeom = drawBlocks(r, rows.blocks, cx, W, body);
+  const blockLabels: SceneNode[] = [];
+  const blockGeom = drawBlocks(r, rows.blocks, cx, W, body, blockLabels);
   const lifelines = drawLifelines(r, parts, cx, bottom, body);
   const actGeom = drawActs(r, rows.acts, parts, idx, cx, body);
+  body.push(...blockLabels);
   const noteGeom = drawNotes(r, rows.notes, body);
   const msgGeom = drawMessages(r, defs, msgs, body);
   const { partGeom, footGeom } = drawHeads(r, parts, cx, bottom, body);
@@ -536,7 +541,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const fill = it.color ? it.color : undefined;
       const st = mergeStyle(ctx, S.block, L.blockTags ? null : { showTag: false }, baseStyle(meta, 'block'), fill ? { fill } : null, presetOf(P.block, str(m.preset)), pickStyle(m, ['showTag']));
       y += metaNum(m.dy) || 0;
-      const b: BlockOut = { it, m, st, y0: y, y1: y, parts: new Set(), elses: [], depth: blockStack.length, hidden: hidden.block.has(it.id) || inHiddenBlock() };
+      const b: BlockOut = { it, m, st, y0: y, y1: y, parts: new Set(), elses: [], depth: blockStack.length, parent: blockStack[blockStack.length - 1], hidden: hidden.block.has(it.id) || inHiddenBlock() };
       blockStack.push(b);
       y += L.blockGapTop * (it.label || st.showTag ? 1 : 0.5);
     } else if (it.kind === 'blockElse') {
@@ -631,8 +636,13 @@ function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, n
   return boxGeom;
 }
 
-/** The blocks, outer first: the page's width (or around their participants), the kind tag, the label, the sections' dashed lines. */
-function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[], W: number, body: SceneNode[]): Map<string, BoxGeom & { y0: number; y1: number }> {
+/**
+ * The blocks, outer first: the frame (the page's width, or around their participants) and the sections' dashed lines
+ * into `body`; the kind tag, the condition and the sections' labels into `labels`, a part of the block drawn over the
+ * lifelines and processes that cross it (each text on a backdrop of the colour behind it, so a lifeline or a process
+ * never runs through the letters).
+ */
+function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[], W: number, body: SceneNode[], labels: SceneNode[]): Map<string, BoxGeom & { y0: number; y1: number }> {
   const { env, L, family } = r;
   const { ctx } = env;
   const blockGeom = new Map<string, BoxGeom & { y0: number; y1: number }>();
@@ -657,10 +667,20 @@ function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[
     }
     const tag = st.showTag && b.it.block !== 'rect' ? b.it.block : '';
     const inner: SceneNode[] = shapeNodes('rect', { x: (x0 + x1) / 2, y: (b.y0 + b.y1) / 2, w: x1 - x0, h: b.y1 - b.y0 }, st);
+    const caption: SceneNode[] = [];
+    const bg = labelGround(r, b);
+    // a text on its backdrop (solid: the look leaves it as it is)
+    const backed = (text: string, x: number, y: number, o: TextOpts): SceneNode => {
+      const w = ctx.measure.width(text, font(o.size, o.weight ?? 400, o.family ?? family));
+      return g({ class: 'look-solid' }, [
+        el('rect', { x: x - 4, y: y - o.size * 0.7, width: w + 8, height: o.size * 1.4, fill: bg }),
+        textBlock([text], x, y, o),
+      ]);
+    };
     let lx = x0 + 12;
     if (tag) {
       const tw = ctx.measure.width(tag, font(labelSize * 0.8, 700, family)) + 16;
-      inner.push(g({ class: 'look-solid' }, [
+      caption.push(g({ class: 'look-solid' }, [
         el('path', { d: `M${fmt(x0)},${fmt(b.y0)} h${fmt(tw)} v${fmt(labelSize + 4)} l-8,8 H${fmt(x0)} Z`, fill: st.stroke }),
         textBlock([tag], x0 + tw / 2 - 2, b.y0 + (labelSize + 10) / 2, { size: labelSize * 0.8, weight: 700, color: onColor(st.stroke), family }),
       ]));
@@ -668,9 +688,9 @@ function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[
     }
     const href = itemLink(ctx, b.m.link);
     if (b.it.label)
-      inner.push(
+      caption.push(
         ...withLink(href, [
-          textBlock([tag ? `[${b.it.label}]` : b.it.label], lx, b.y0 + 28, {
+          backed(tag ? `[${b.it.label}]` : b.it.label, lx, b.y0 + 28, {
             size: labelSize, weight: st.fontWeight || 400, color: href ? LINK_COLOR : st.labelColor ?? undefined,
             family: st.fontFamily || family, anchor: 'start', underline: !!href,
           }),
@@ -678,12 +698,28 @@ function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[
       );
     for (const e of b.elses) {
       inner.push(el('line', { x1: x0, y1: e.y, x2: x1, y2: e.y, stroke: st.stroke, 'stroke-width': sw * 0.6, 'stroke-dasharray': '7 5' }));
-      if (e.label) inner.push(textBlock([`[${e.label}]`], lx, e.y + 20, { size: labelSize * 0.85, color: st.labelColor ?? undefined, family, anchor: 'start' }));
+      if (e.label) caption.push(backed(`[${e.label}]`, lx, e.y + 20, { size: labelSize * 0.85, color: st.labelColor ?? undefined, family, anchor: 'start' }));
     }
     body.push(itemGroup('block', b.it.id, 'block', inner, linkAttr(href)));
+    // the same item (selecting, hovering and editing it work on either); a part of its own in the diff and the morph
+    if (caption.length) labels.push(itemGroup('block', b.it.id, 'block-label', caption, linkAttr(href), 'label'));
     blockGeom.set(b.it.id, { x: (x0 + x1) / 2, y: (b.y0 + b.y1) / 2, w: x1 - x0, h: b.y1 - b.y0, y0: b.y0, y1: b.y1 });
   }
   return blockGeom;
+}
+
+/**
+ * The colour behind a block's labels: its own fill when it is drawn solid, else that of the block it is in, else the
+ * page (a patterned or unfilled block shows the page there, as the look's halo does).
+ */
+function labelGround(r: SeqRun, b: BlockOut): string {
+  const look = r.env.theme.look.fillStyle;
+  for (let x: BlockOut | undefined = b; x; x = x.parent) {
+    const f = x.st.fill, fs = x.st.fillStyle ?? look;
+    if (fs !== 'solid') return r.env.paper;
+    if (f && f !== 'none' && f !== 'transparent') return f;
+  }
+  return r.env.paper;
 }
 
 /** The lifelines (from a created participant's row, to a destroyed one's cross) and the editor's handle on each. */
