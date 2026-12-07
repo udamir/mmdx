@@ -38,6 +38,8 @@ export const VIEW: ViewKind<ErModel> = {
       from: { kind: model.groups.has(r.from) ? 'group' : 'entity', id: r.from },
       to: { kind: model.groups.has(r.to) ? 'group' : 'entity', id: r.to },
     })),
+  // a subgraph with all it holds, a relationship on the layer of its higher end
+  stacking: (model) => ({ parents: VIEW.parents(model), connectors: VIEW.connectors(model) }),
   frames(model, lit) {
     const out: ItemRef[] = [];
     for (const id of lit) for (const g of erAncestors(model, id)) out.push({ kind: 'group', id: g });

@@ -2,6 +2,12 @@
 
 All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Breaking changes** (**Changed (breaking)** in earlier entries).
 
+## Unreleased
+
+### Fixes
+
+- Connectors are drawn on the layer of the items they join: a flowchart link, a state transition or an ER relationship is never hidden under a subgraph that holds one of its ends, and a link across another subgraph is drawn over that subgraph's nodes instead of under them. A subgraph (composite state, ER subgraph) is drawn with everything in it, and the pointer hits what is drawn on top.
+
 ## 0.6.0 — 2026-12-07
 
 Themes are now colours only and a new style file sets how diagrams look, with editors for both.

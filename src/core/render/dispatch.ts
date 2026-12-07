@@ -13,6 +13,7 @@ import type { RenderEnv, SubResult, RenderContext, RenderOptions, RenderResult }
 import type { Kinds } from '../kind/types.js';
 import { applyLook, readableLabels } from './look.js';
 import { effectivePage, fitPage, gridPattern, isClear, pageBounds, pageScene } from './page.js';
+import { stackScene } from './stack.js';
 
 
 /** What an unsupported (or empty) model renders: an empty 400×200 page (before the page minimum). */
@@ -46,7 +47,9 @@ export function renderWith(kinds: Kinds, model: DiagramModel, meta: DiagramMeta,
   if (grid) defs.push(gridPattern(ctx, grid));
   const ink = ctx.color(theme.palette['ink']);
   // labels in a colour that reads on their fill first (a palette or literal fill in any theme), then the style's look
-  const readable = readableLabels(r.body, { paper, ...(ink ? { ink } : {}) });
+  // a container with everything inside it, a connector on the layer of the items it joins
+  const stacked = kind?.stacking && model.type ? stackScene(r.body, kind.stacking(model)) : r.body;
+  const readable = readableLabels(stacked, { paper, ...(ink ? { ink } : {}) });
   const body = applyLook(readable, defs, { handDrawn, fillStyle: theme.look.fillStyle, meta, paper, idPrefix: ctx.idPrefix, ...(ink ? { ink } : {}) });
   const out: RenderResult = {
     defs,

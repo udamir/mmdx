@@ -49,6 +49,15 @@ export const VIEW: ViewKind<StateModel> = {
       from: { kind: model.groups.has(e.from) ? 'group' : 'node', id: e.from },
       to: { kind: model.groups.has(e.to) ? 'group' : 'node', id: e.to },
     })),
+  // a composite with all it holds (a note beside its state), a transition on the layer of its higher end
+  stacking(model) {
+    const parents = VIEW.parents(model);
+    for (const n of model.notes) {
+      const p = model.nodes.get(n.target)?.parent ?? model.groups.get(n.target)?.parent;
+      if (p && model.groups.has(p)) parents.push([{ kind: 'note', id: n.id }, { kind: 'group', id: p }]);
+    }
+    return { parents, connectors: VIEW.connectors(model) };
+  },
   hideWith(model, sets) {
     // a hidden state hides its notes
     const hidden = new Set([...(sets.node ?? []), ...(sets.group ?? [])]);
