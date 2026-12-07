@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import type { SceneNode, SceneText } from '../../../src/core/scene/types.js';
 import type { SequenceGeometry } from '../../../src/core/render/types.js';
 import { createStaticMeasurer } from '../../../src/core/text/measure.js';
-import { renderProd } from './helpers.js';
+import { splitSource } from '../../../src/core/meta/index.js';
+import { parse } from '../../../src/core/parse/index.js';
+import { render } from '../../../src/core/render/index.js';
+import { makeCtx, registry } from './helpers.js';
 
 const measure = createStaticMeasurer();
 const STYLES = ['clean', 'sketch', 'mermaid'] as const;
@@ -56,6 +59,14 @@ function labelOf(body: readonly SceneNode[], id: string): Label {
   const f = { size: Number(t.attrs['font-size']), weight: (t.attrs['font-weight'] as number | undefined) ?? 400, family: String(t.attrs['font-family'] ?? '') };
   const lines = t.lines.map((l) => l.text);
   return { lines, width: Math.max(...lines.map((l) => measure.width(l, f))), tip, onLine, size: f.size };
+}
+
+/** The picture in the diagram's own style (`canvas.style`), Default Light. */
+function renderProd(src: string): { result: ReturnType<typeof render> } {
+  const { doc } = splitSource(src);
+  const style = typeof doc.meta.canvas.style === 'string' ? doc.meta.canvas.style : 'clean';
+  const theme = registry.get('default-light', style);
+  return { result: render(parse(doc.code), doc.meta, theme, makeCtx(theme, doc.meta)) };
 }
 
 const geomOf = (r: ReturnType<typeof renderProd>): SequenceGeometry => r.result.geom as SequenceGeometry;
