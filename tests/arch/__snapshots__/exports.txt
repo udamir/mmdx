@@ -288,6 +288,8 @@ StaticVersion (type)
 VersionInfo (type)
 ViewCore
 ViewModule (type)
+WheelActivation (type)
+WheelMode (type)
 configure
 contentId
 defineDiff
@@ -331,6 +333,8 @@ SetSourceOptions (type)
 Stage (type)
 ViewCore
 ViewModule (type)
+WheelActivation (type)
+WheelMode (type)
 configure
 defineEditor
 httpDocumentAdapter
@@ -359,6 +363,8 @@ IconPack (type)
 IconifyJSON (type)
 MmdxStudioElement
 StudioOptions (type)
+WheelActivation (type)
+WheelMode (type)
 configure
 defineStudio
 registerBuiltinThemes
@@ -443,6 +449,8 @@ ViewModule (type)
 ViewerControl (type)
 ViewerEventMap (type)
 ViewerOptions (type)
+WheelActivation (type)
+WheelMode (type)
 configure
 defineViewer
 registerBuiltinThemes

@@ -56,6 +56,7 @@ The element classes, their options, methods and attributes are documented on the
 | | `upgradeMermaidBlocks` | [Configuration](/api/configuration), [Markdown](/api/markdown) |
 | Constants | `VIEWER_MODULES` (the viewer's modules, advanced) | [Viewer](/components/viewer) |
 | Types | `ViewerOptions`, `ViewerControl`, `ViewerEventMap`, `HostFullscreen` | [Viewer](/components/viewer), [Events](/api/events) |
+| | `WheelMode`, `WheelActivation` (the `wheel` and `wheelActivation` options) | [Viewer](/components/viewer) |
 | | `Config` | [Configuration](/api/configuration) |
 | | `IconPack`, `IconifyJSON` (the `iconPacks` option) | [Core](/api/core#iconpack) |
 | | `HistorySession` | [History](/guide/history) |
@@ -71,6 +72,7 @@ The element classes, their options, methods and attributes are documented on the
 | | `memoryDocumentAdapter`, `httpDocumentAdapter` | [Adapters](/api/adapters#documents) |
 | Constants | `DEFAULT_FEATURES`, `DEFAULT_MODULES` | [Editor](/components/editor) |
 | Types | `EditorOptions`, `EditorFeatures`, `EditorEventMap`, `SaveOutcome`, `SetSourceOptions` | [Editor](/components/editor), [Events](/api/events) |
+| | `WheelMode`, `WheelActivation` (the `wheel` and `wheelActivation` options) | [Editor](/components/editor) |
 | | `DocumentAdapter`, `LoadResult`, `DocumentSaveResult` | [Adapters](/api/adapters#documents) |
 | | `Config` | [Configuration](/api/configuration) |
 | | `IconPack`, `IconifyJSON` (the `iconPacks` option) | [Core](/api/core#iconpack) |
@@ -124,6 +126,7 @@ The editor does not export the history adapters; import them from `@mmdx/studio/
 | | `configure`, `registerThemes`, `registerBuiltinThemes`, `registerStyles` | [Configuration](/api/configuration) |
 | Constants | `DIFF_VIEWS` (`before`, `merged`, `after`, `side`), `DIFF_FILTERS` (`added`, `removed`, `content`, `layout`, `style`) | [Diff](/components/diff) |
 | Types | `DiffOptions`, `DiffEventMap`, `DiffViewName`, `DiffFilter`, `DiffPanel`, `DiffMode`, `DiffFeature`, `DiffExportKind`, `DiffExportOptions`, `DiffAction`, `DiffPair` | [Diff](/components/diff), [Events](/api/events) |
+| | `WheelMode`, `WheelActivation` (the `wheel` and `wheelActivation` options) | [Diff](/components/diff) |
 | | `DiffSessionOptions`, `DiffSource`, `DiffStatus`, `DiffSceneOptions` (advanced) | [Diff](/components/diff) |
 | | `DiffResult` (the core's `DiagramDiff` result type, renamed because `DiagramDiff` is the component class here), `ItemChange`, `FieldChange`, `ChangeFacet` | [Core](/api/core#diagramdiff) |
 | | `HistoryAdapter`, `StaticVersion`, `VersionInfo` | [Adapters](/api/adapters#history) |
@@ -152,6 +155,7 @@ The package root and `@mmdx/studio/studio` are the same entry.
 | Functions | `defineStudio(name?)` | [Studio](/components/studio) |
 | | `configure`, `registerThemes`, `registerBuiltinThemes`, `registerStyles` | [Configuration](/api/configuration) |
 | Types | `StudioOptions`, `ExampleInfo` | [Studio](/components/studio) |
+| | `WheelMode`, `WheelActivation` (the `wheel` and `wheelActivation` options) | [Studio](/components/studio) |
 | | `Config` | [Configuration](/api/configuration) |
 | | `IconPack`, `IconifyJSON` (the `iconPacks` option) | [Core](/api/core#iconpack) |
 

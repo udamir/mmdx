@@ -10,6 +10,11 @@ export interface ViewState {
   ty: number;
 }
 
+/**
+ * What the wheel does over an active diagram (`wheel`). `zoom`: zooms at the pointer (Shift + wheel and a sideways
+ * scroll pan); `ctrl`: only ⌘ / Ctrl + wheel or a pinch zooms, the plain wheel scrolls the page; `always`: the wheel
+ * pans and ⌘ / Ctrl + wheel zooms; `never`: the wheel is ignored.
+ */
 export type WheelMode = 'ctrl' | 'always' | 'zoom' | 'never';
 
 /**

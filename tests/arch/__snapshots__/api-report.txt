@@ -300,6 +300,8 @@ unifiedDiff: (before: string, after: string, o?: UnifiedDiffOptions) => string
 VersionInfo (type): { id, message?, author?, date?, url? }
 ViewCore: typeof ViewCore
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## editor
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
 configure: (c: Config) => void
@@ -335,6 +337,8 @@ SetSourceOptions (type): { history?, fit?, markSaved? }
 Stage (type): = 'document' | 'version' | 'history'
 ViewCore: typeof ViewCore
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## markdown
 diagramHtml: (source: string, opts?: MmdxMarkdownOptions, ctx?: CoreContext) => string
 markdownItMmdx: (md: MarkdownIt, opts?: MmdxMarkdownOptions) => void
@@ -358,6 +362,8 @@ registerBuiltinThemes: () => Promise<void>
 registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
 StudioOptions (type): { examples?, themes?, persist?, initial?, storage?, images?, wheel?, wheelActivation? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## style-editor
 BUILTIN_STYLES: readonly StyleFile[]
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
@@ -441,6 +447,8 @@ ViewerControl (type): = 'zoom' | 'layers' | 'pen' | 'fullscreen' | 'export' | 'c
 ViewerEventMap (type): { mmdx-render, mmdx-error, mmdx-link, mmdx-fullscreen, mmdx-fullscreen-request, mmdx-ui, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
 ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, wheelActivation?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, styleSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## worker-inline
 useInlineWorker: () => boolean
 workerSource: string

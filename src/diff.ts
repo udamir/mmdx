@@ -22,5 +22,6 @@ export { ignoreFacets, diffReport, unifiedDiff, type DiagramDiff as DiffResult, 
 export { configure, type Config } from './platform/config.js';
 export { registerStyles, registerThemes, registerBuiltinThemes } from './platform/themes.js';
 export type { IconPack, IconifyJSON } from './core/icons/types.js';
+export type { WheelActivation, WheelMode } from './dom/viewport.js';
 
 defineDiff();

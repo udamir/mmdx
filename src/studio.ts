@@ -5,5 +5,6 @@ export { DiagramStudio, MmdxStudioElement, defineStudio, type StudioOptions, typ
 export { configure, type Config } from './platform/config.js';
 export { registerStyles, registerThemes, registerBuiltinThemes } from './platform/themes.js';
 export type { IconPack, IconifyJSON } from './core/icons/types.js';
+export type { WheelActivation, WheelMode } from './dom/viewport.js';
 
 defineStudio();

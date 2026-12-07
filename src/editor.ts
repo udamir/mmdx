@@ -17,6 +17,7 @@ export type { HistorySession } from './view/history.js';
 export { configure, type Config } from './platform/config.js';
 export { registerStyles, registerThemes, registerBuiltinThemes } from './platform/themes.js';
 export type { IconPack, IconifyJSON } from './core/icons/types.js';
+export type { WheelActivation, WheelMode } from './dom/viewport.js';
 export {
   httpDocumentAdapter, memoryDocumentAdapter,
 } from './adapters/documents.js';
