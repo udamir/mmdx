@@ -21,6 +21,14 @@ export interface ConnectorEnds {
   to: ItemRef;
 }
 
+/** What stacking reads from a diagram (core/render/stack.ts): what holds what, and the connectors' ends. */
+export interface Stacking {
+  /** (item, container): every item and container held by a container. */
+  parents: readonly (readonly [ItemRef, ItemRef])[];
+  /** The connectors and the items at their ends. */
+  connectors: readonly ConnectorEnds[];
+}
+
 export interface ViewKind<M extends SupportedModel = SupportedModel> {
   readonly type: M['type'];
   /** Never throws on any input. */
@@ -38,6 +46,12 @@ export interface ViewKind<M extends SupportedModel = SupportedModel> {
   parents(model: M): [ItemRef, ItemRef][];
   /** The connectors with the items at their ends. */
   connectors(model: M): ConnectorEnds[];
+  /**
+   * How the containers stack (core/render/stack.ts): each one is drawn with everything inside it, and a connector on
+   * the layer of its higher end. Absent: the renderer's order stands (a sequence diagram's boxes and blocks are
+   * backgrounds under every message; a mindmap holds nothing).
+   */
+  stacking?(model: M): Stacking;
   /** Adds what hidden items hide along (a hidden sequence box hides its participants). */
   hideWith?(model: M, hidden: Partial<Record<ItemKind, Set<string>>>): void;
   /** The frames (groups, boxes) around the lit items of a hover highlight. */
