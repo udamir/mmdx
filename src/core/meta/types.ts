@@ -46,7 +46,7 @@ export interface AttrHighlight {
   underline?: boolean;
   fontFamily?: string;
   fontSize?: number;
-  /** A built-in attribute look of earlier versions: ignored (design 006), the Issues panel lists it. */
+  /** A built-in attribute look of earlier versions: ignored, the Issues panel lists it. */
   preset?: string;
 }
 

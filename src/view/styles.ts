@@ -11,6 +11,8 @@ svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 :host([interactive="false"]) svg.scene { touch-action: auto; }
 .root.can-pan svg.scene { cursor: grab; }
 .root.can-pan svg.scene.panning { cursor: grabbing; }
+/* a static picture (interactive="false") has no view for the wheel: no activation ring */
+.root:not(.can-pan)[data-wheel=active]::after { display: none; }
 .el[data-link] { cursor: pointer; }
 .root .tool-dock, .root .bottom-bar, .root .view-params { transition: opacity .15s; }
 .root:not(:hover):not(:focus-within):not(.pinned) .tool-dock,

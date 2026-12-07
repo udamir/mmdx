@@ -1,6 +1,6 @@
 # `<mmdx-viewer>`
 
-A read-only, interactive diagram for documentation pages and portals: pan and zoom, layers, the presenting pen, the Mermaid code, export, full screen, the light / dark toggle with a theme menu, and the diagram's history. It loads only what its controls need, renders lazily and keeps page scroll free.
+A read-only, interactive diagram for documentation pages and portals: pan and zoom, layers, the presenting pen, the Mermaid code, export, full screen, the light / dark toggle with a theme menu, and the diagram's history. It loads only what its controls need, renders lazily, and keeps page scroll free: it scrolls with the page like an image until it is clicked or focused, and then the mouse wheel zooms it.
 
 ```ts
 import '@mmdx/studio/viewer'; // <mmdx-viewer>, DiagramViewer
@@ -86,7 +86,8 @@ Each attribute sets the `ViewerOptions` option of the same name in camelCase (`t
 | `controls` | — | `ViewerControl[]` | `zoom fullscreen` | Any of `zoom layers pen code history export theme fullscreen`, space-separated, or `none`. Change it with the attribute or `setControls(list)`; the chrome is re-evaluated in place |
 | `interactive` | — | `boolean` | `true` | `false` turns off pan, zoom, the zoom bar's zoom buttons, help and the pen (thumbnails, print) |
 | `lazy` | — | `boolean` | `true` | Render when the viewer comes within 300 px of the viewport; the box keeps the diagram's aspect ratio meanwhile |
-| `wheel` | — | `'ctrl' \| 'always' \| 'zoom' \| 'never'` | `ctrl` | `ctrl`: only ⌘ / Ctrl + wheel (or a trackpad pinch) zooms, so page scroll is never trapped; `always`: the wheel pans and ⌘ / Ctrl + wheel zooms; `zoom`: the wheel zooms at the pointer, Shift + wheel and a sideways scroll pan; `never`: the wheel is ignored |
+| `wheel` | — | `'zoom' \| 'ctrl' \| 'always' \| 'never'` | `zoom` | What the wheel does once the viewer is active (see `wheel-activation`): `zoom`: the wheel zooms at the pointer, Shift + wheel and a sideways scroll pan, a trackpad pinch zooms; `ctrl`: only ⌘ / Ctrl + wheel (or a trackpad pinch) zooms, the plain wheel scrolls the page; `always`: the wheel pans and ⌘ / Ctrl + wheel zooms; `never`: the wheel is ignored |
+| `wheel-activation` | — | `'focus' \| 'always'` | `focus` | When the wheel, a pinch and touch reach the diagram. `focus`: once it is active — clicked, tapped or focused with Tab (a thin ring shows it) — until the focus leaves it or Esc; till then it scrolls with the page like an image, the wheel with Shift or ⌘ / Ctrl included, and ⌘ / Ctrl + wheel shows a short "Click to zoom" hint. The first click also follows a link; a mouse drag pans at once. `always`: at once (a viewer that fills the page). The option is `wheelActivation` in `DiagramViewer`. The keys, the zoom bar and `zoomTo()` / `fit()` work either way |
 | `fallback` | — | `'mermaid' \| 'source' \| 'error'` | `mermaid` | For diagram types mmdx does not draw: stock Mermaid (needs `mermaid`; a bundled app passes `configure({ mermaid: () => import('mermaid') })`), the source text, or an error card |
 | — | `layers` | `readonly string[]` | from metadata | Ids of the visible layers |
 | `labels` | — | `boolean` | `true` | Show connector labels |

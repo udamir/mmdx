@@ -5,7 +5,7 @@
 export type ArrowType = 'none' | 'open' | 'filled' | 'arrow' | 'circle' | 'dot' | 'cross' | 'default';
 export type Routing = 'curved' | 'orthogonal' | 'straight';
 /** The connector routings, in the order the pickers show them (one list: the toolbars, the theme editor, the schema, the metadata check). */
-/** How a fill is painted (design 006): solid, a pattern of lines or dots, or not at all (the outline alone). */
+/** How a fill is painted: solid, a pattern of lines or dots, or not at all (the outline alone). */
 export const FILL_STYLES = ['solid', 'hachure', 'cross-hatch', 'dots', 'zigzag', 'none'] as const;
 export type FillStyle = (typeof FILL_STYLES)[number];
 

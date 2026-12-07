@@ -32,6 +32,8 @@ export interface EditorEventMap extends HistoryEventMap {
   'mmdx-export': CustomEvent<{ kind: string; name: string; data: Blob | string; type: string }>;
   'mmdx-error': CustomEvent<{ diagnostics: Diagnostic[] }>;
   'mmdx-ui': CustomEvent<{ ui: 'light' | 'dark' }>;
+  /** Edit theme… / Edit style… in the theme menu (feature `editThemes`): the host opens its theme or style editor. */
+  'mmdx-edit-themes': CustomEvent<{ tab: 'theme' | 'style' }>;
 }
 
 // ---- custom element ------------------------------------------------------------------------------------------------
@@ -51,6 +53,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<EditorOptions>>> = {
   name: ['name', attr.nonEmpty], theme: ['theme', text], 'theme-dark': ['themeDark', text],
   compact: ['compact', attr.compact],
   wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
   features: ['features', (v) => {
     if (v === null) return undefined;
     const on = new Set(words(v).map((w) => w.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())));
@@ -107,13 +110,14 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
         case 'themeDark':
         case 'compact':
         case 'wheel':
-          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'always' });
+        case 'wheelActivation':
+          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'zoom', wheelActivation: 'focus' });
           break;
         case 'panels':
           core.setPanels({ ...p.panels });
           break;
         case 'storage':
-          applyKernelPatch(core, { storage: p.storage }, { wheel: 'always' });
+          applyKernelPatch(core, { storage: p.storage }, { wheel: 'zoom', wheelActivation: 'focus' });
           break;
         case 'themeSource':
           core.setThemeSource(p.themeSource);

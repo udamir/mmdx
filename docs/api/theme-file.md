@@ -87,7 +87,9 @@ Some palette names are not hues but roles: the styles draw with them, and every 
 | `border` | The outlines of nodes, participants, activations, notes, blocks, tables and choices | `#1f1f1f` |
 | `lifeline` | Sequence lifelines | `#1f1f1f` |
 
-The Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) are what the built-in Mermaid style draws with; Default Light's palette holds them, so every theme has them, and the Mermaid Default and Mermaid Dark themes set them to stock Mermaid's colours. The colour pickers do not offer the role names (the page toolbar's `page` aside) or the Mermaid colours, and a colour a user picks is never stored relative to one of them, since they follow the page, not a hue.
+Outlines and lifelines carry meaning, so give `border` and `lifeline` at least 3:1 contrast with `page` (WCAG, graphics); the built-in themes do.
+
+The Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) are what the built-in Mermaid style draws with; Default Light's palette holds stock Mermaid's colours and Default Dark's holds Mermaid Dark's, so every theme has them (a dark theme that extends Default Dark gets the dark ones), and the Mermaid Default and Mermaid Dark themes set them to stock Mermaid's colours. The colour pickers do not offer the role names (the page toolbar's `page` aside) or the Mermaid colours, and a colour a user picks is never stored relative to one of them, since they follow the page, not a hue.
 
 ## Colours
 
@@ -139,7 +141,8 @@ A style is how the standard items of every diagram type look: a `look` for every
   "extends": "clean",
   "schemaVersion": 1,
   "description": "Clean, drawn by hand: wobbly lines and hatched fills.",
-  "look": { "handDrawn": 60, "fillStyle": "hachure" }
+  "look": { "handDrawn": 60, "fillStyle": "hachure" },
+  "mindmap": { "root": { "strokeWidth": 2 } }
 }
 ```
 
@@ -181,7 +184,7 @@ A diagram uses it with `%%@ canvas {"style":"house"}`. The built-in styles are f
 | `mindmap` | `MindmapTheme` | `root`, `node`, `branch`, `sections` |
 | `state` | `StateTheme` | `node`, `start`, `end`, `choice`, `fork`, `composite`, `compositeColors`, `note`, `transition` |
 
-A kind plugin's diagram type has a section of its own once the plugin is registered. A style holds no presets and no page presets: a `…Presets` key in a section is reported (`style.no-presets`) and dropped. Nothing is per shape: the `nodeShapes` and `participantShapes` of earlier theme files are gone, and an item's shape is its own, its code's or the style's default for the item type. Any other top-level key is reported (`style.unknown-key`) and dropped.
+A kind plugin's diagram type has a section of its own once the plugin is registered. The look is the style's, for every diagram type: a `look` inside a type's section is ignored (an info note, `style.type-look`). A style holds no presets and no page presets: a `…Presets` key in a section is reported (`style.no-presets`) and dropped. Nothing is per shape: the `nodeShapes` and `participantShapes` of earlier theme files are gone, and an item's shape is its own, its code's or the style's default for the item type. Any other top-level key is reported (`style.unknown-key`) and dropped.
 
 ### `look`
 
@@ -194,7 +197,7 @@ A kind plugin's diagram type has a section of its own once the plugin is registe
 
 A font family list is family names, quoted (`'Segoe UI'`, `"Segoe UI"`) or bare (`Roboto`, `sans-serif`), separated by commas, at most 300 characters. URLs, `;`, braces and `<` are not allowed. Style files cannot load fonts: the host page provides them.
 
-A diagram's `%%@ canvas {"handDrawn": …}` overrides the style's `handDrawn`; items, presets and the diagram's base style can set `fillStyle` (see [Style properties](#style-properties)). Hand-drawn lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
+A diagram's `%%@ canvas {"handDrawn": …}` overrides the style's `handDrawn`; items, presets and the diagram's base style can set `fillStyle` (see [Style properties](#style-properties)). Hand-drawn lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. In every look a label that does not reach 4.5:1 on its fill or halo (3:1 for large text) is drawn in the theme's text colour, the paper colour, black or white, the first that reads. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
 
 ### `canvas`
 
@@ -556,6 +559,8 @@ The `theme.bad-value` message reads `invalid value for "<path>" — ignored`, an
 | Invalid `name`, `description`, `extends`, `schemaVersion`, a `look` value | Dropped (`style.bad-value`, warning) |
 | A section, an item default or `canvas` that is not an object, or a style value that fails its check | Dropped (`style.bad-value`, path such as `flowchart.node.fill`) |
 | A `…Presets` key in a section | Dropped (`style.no-presets`, warning: presets are saved in each diagram) |
+| A `…Shapes` key in a section (`nodeShapes`, `participantShapes`) | Dropped (`style.no-shapes`, warning: a style has one look per item type, whatever its shape) |
+| A `look` inside a diagram type's section | Dropped (`style.type-look`, info): a style's look is for every diagram type |
 | A literal colour (not a palette reference, `none` or `transparent`) | Kept, with `style.literal-colour` (info): it is the same in every theme |
 | An unknown top-level key | Dropped (`style.unknown-key`, warning) |
 | `schemaVersion` above the current version | Loaded, with `style.newer-version` (info) |

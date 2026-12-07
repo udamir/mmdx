@@ -1,12 +1,12 @@
 // <mmdx-style-editor> (design 006): edits a style — how the items of every diagram type look: hand-drawn %, fill
-// style, corner radius, line weight, font and text size, connectors, and a few item fields per diagram type — with
-// the preview of the style in every theme on the right half. Saving validates the draft, writes it through the
+// style, corner radius, line weight, font and text size, connectors (Global), and each diagram type's own settings
+// (its page) — with the preview of the style in every theme on the right half. It opens a draft with stock Mermaid's
+// look; Use style (or `style-id`) loads a style into it, Import a file. Saving validates the draft, writes it through the
 // StyleStore and registers it in the shared registry so open diagrams that use it redraw. Behind the element is the
 // StyleEditor class (theme-editor/style-editor.ts), which can also be mounted into any element.
 import type { StorageAdapter, StyleSource, StyleStore, ThemeSource } from '../ports.js';
-import { BASE_STYLE_ID } from '../core/theme/style.js';
 import { parseSamples } from '../theme-editor/constants.js';
-import { StyleEditor } from '../theme-editor/style-editor.js';
+import { DRAFT_STYLE_ID, StyleEditor } from '../theme-editor/style-editor.js';
 import type { StyleEditorOptions, ThemeSamples } from '../theme-editor/types.js';
 import { attr, MmdxElement, warnOnce, type AttrSpec, type Patch } from './base.js';
 
@@ -71,9 +71,12 @@ export class MmdxStyleEditorElement extends MmdxElement<StyleEditorOptions, Styl
   set samples(v: ThemeSamples | undefined) {
     this.setOpt({ samples: v });
   }
-  /** The style opened (picked in Start from; attribute `style-id`: `style` is the element's CSS). */
+  /**
+   * The style the draft was loaded from (attribute `style-id`: `style` is the element's CSS): setting it loads that
+   * style into the draft, like Use style. Without it the editor opens a new draft with stock Mermaid's look (`mermaid`).
+   */
   get styleId(): string {
-    return this.live?.startedFrom ?? this.getAttribute('style-id') ?? BASE_STYLE_ID;
+    return this.live?.startedFrom ?? this.getAttribute('style-id') ?? DRAFT_STYLE_ID;
   }
   set styleId(v: string) {
     this.setAttribute('style-id', v);
@@ -89,6 +92,7 @@ export class MmdxStyleEditorElement extends MmdxElement<StyleEditorOptions, Styl
   save(): Promise<boolean> {
     return this.live?.save() ?? Promise.resolve(false);
   }
+  /** Loads a style into the draft (Use style). */
   select(id: string): Promise<boolean> {
     return this.live?.select(id) ?? Promise.resolve(false);
   }

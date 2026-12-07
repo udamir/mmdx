@@ -111,7 +111,14 @@ export function validateStyle(input: unknown): { style: StyleFile | null; diagno
       default:
         // one section per diagram type (a kind plugin's too, once it is registered)
         if (isDiagramType(k)) {
-          const c = cleanSection(v, k, diagnostics);
+          // a type's own `look` (a pre-release draft of the format) is not read: dropped quietly, the file still loads
+          let sec = v;
+          if (isObj(v) && 'look' in v) {
+            const { look: _, ...rest } = v;
+            sec = rest;
+            diagnostics.push(diag('info', 'style.type-look', `"${k}.look" is ignored: a style's look is for every diagram type`, undefined, { params: { key: `${k}.look` } }));
+          }
+          const c = cleanSection(sec, k, diagnostics);
           if (c) setOwn(out, k, withoutPresets(c, k, diagnostics));
         } else diagnostics.push(diag('warning', 'style.unknown-key', `unknown style key "${k}" — ignored`, undefined, { params: { key: k } }));
     }

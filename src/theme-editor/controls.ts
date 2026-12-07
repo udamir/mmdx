@@ -1,6 +1,6 @@
 // The controls of the editors' left column, as small DOM builders: a labelled field, a row of fields, segmented
 // buttons, a slider with its value and ends, a colour swatch (the native colour input under a chip), a select with
-// option groups, a disclosure filled on first open and the fill-style pictograms.
+// option groups and the fill-style pictograms.
 import { h, s } from '../ui/kit/h.js';
 
 let uid = 0;
@@ -118,24 +118,6 @@ export function select(label: string, entries: readonly (SelectOption | SelectGr
   el.value = value;
   el.addEventListener('change', () => onChange(el.value));
   return el;
-}
-
-/** A disclosure whose body is built the first time it opens. */
-export function disclosure(title: string, sub: string, fill: (body: HTMLElement) => void, open = false): HTMLDetailsElement {
-  const body = h('div', { class: 'ed-adv' });
-  const d = h('details', { class: 'ed-disc' }, h('summary', null, h('span', null, title), h('small', null, sub)), body);
-  let filled = false;
-  const go = (): void => {
-    if (filled || !d.open) return;
-    filled = true;
-    fill(body);
-  };
-  d.addEventListener('toggle', go);
-  if (open) {
-    d.open = true;
-    go();
-  }
-  return d;
 }
 
 /** A fill style's pictogram: a rounded box painted that way. */

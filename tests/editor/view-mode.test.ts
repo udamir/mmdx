@@ -70,6 +70,43 @@ describe('editor View mode', () => {
     expect(got).toHaveLength(1);
   });
 
+  it('wheel activation: the editor scrolls with the page until clicked; the first click both activates it and opens a link', async () => {
+    const ed = mount(LINKED);
+    await ed.whenLoaded();
+    const got = links(ed);
+    ed.setMode('view');
+    const core = ed.core, svg = core.canvas.svg, vp = core.canvas.viewport!;
+    const wheel = (o: WheelEventInit = {}): boolean => {
+      const ev = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true, ...o });
+      svg.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    expect(core.root.dataset['wheel']).toBe('idle');
+    const k = vp.state.k;
+    expect(wheel()).toBe(false);
+    expect(wheel({ ctrlKey: true })).toBe(false);
+    expect(vp.state.k).toBe(k);
+    const target = core.dom.body.querySelector('[data-link]')!;
+    target.dispatchEvent(new PointerEvent('pointerdown', at(10, 10)));
+    target.dispatchEvent(new MouseEvent('click', at(10, 10)));
+    expect(got).toHaveLength(1);
+    expect(core.root.dataset['wheel']).toBe('active');
+    expect(wheel()).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+  });
+
+  it('wheelActivation: "always" (an editor that fills the page) takes the wheel at once', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const ed = new DiagramEditor(host, { value: LINKED, storage: memoryStorage(), wheelActivation: 'always' });
+    editors.push(ed);
+    await ed.whenLoaded();
+    expect(ed.core.root.dataset['wheel']).toBeUndefined();
+    const ev = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+    ed.core.canvas.svg.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+  });
+
   it('hovering highlights an item and its connections, unless the Display setting is off', async () => {
     const ed = mount(LINKED);
     await ed.whenLoaded();

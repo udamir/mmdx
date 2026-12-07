@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { gzip } from 'pako';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -57,5 +57,5 @@ for (const locale of locales) {
   }
   const json = JSON.stringify(Object.fromEntries(GROUPS.map(([, k], i) => [k, out[i].join(';')])));
   writeFileSync(join(ROOT, 'src/emoji', `${locale}.json`), json + '\n');
-  console.log(`build-emoji: ${locale}: ${n} emoji, ${toned} with skin tones, ${(json.length / 1024).toFixed(1)} kB, ${(gzipSync(json, { level: 9 }).length / 1024).toFixed(1)} kB gzip`);
+  console.log(`build-emoji: ${locale}: ${n} emoji, ${toned} with skin tones, ${(json.length / 1024).toFixed(1)} kB, ${(gzip(json, { level: 9 }).length / 1024).toFixed(1)} kB gzip`);
 }

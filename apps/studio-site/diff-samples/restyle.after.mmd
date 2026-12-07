@@ -57,9 +57,25 @@ flowchart LR
   ui --> adminUi
   ui --> pmUi
   ui --> rulesUi
+  kafka@{ shape: h-cyl }
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
-%%@ canvas {"v":1,"theme":"github-light"}
+%%@ canvas {"v":1}
+%%@ style.node gateway {"fill":"@sand"}
+%%@ style.node api {"fill":"@sky","stack":true}
+%%@ style.node storage {"fill":"@green","stack":true}
+%%@ style.node metrics {"fill":"@moss","stroke":"@forest"}
+%%@ style.node event-bus {"fill":"@violet","fontSize":11,"minW":130,"minH":54,"strokeWidth":1.3}
+%%@ style.node core {"fill":"@lime","stack":true}
+%%@ style.node ui {"fill":"@peach","stack":true}
+%%@ style.node analytics {"fill":"@lilac","stack":true}
+%%@ style.node external {"fill":"@grey","text":"@charcoal","stack":true}
+%%@ style.edge event {"color":"@iris","dash":"1.5 4","arrow":"filled","width":1.6}
+%%@ style.edge stream {"color":"@coral","dash":"1.5 4","arrow":"filled","width":1.5}
+%%@ style.edge write {"color":"@emerald"}
+%%@ style.edge read {"color":"@azure"}
+%%@ style.edge sync {"color":"@line","dash":"6 4","arrow":"filled"}
+%%@ style.node db {"fill":"@paper","fontSize":12,"minW":56,"minH":44,"padX":6,"padY":4,"strokeWidth":1.3}
 %%@ node gw {"x":110,"y":250,"w":150,"h":64,"fill":"@sky","strokeWidth":2}
 %%@ node qp {"x":600,"y":240,"w":180,"h":70}
 %%@ node primary {"x":990,"y":100,"w":180,"h":76}

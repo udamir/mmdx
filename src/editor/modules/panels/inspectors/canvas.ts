@@ -5,11 +5,10 @@ import type { DiagramMeta } from '../../../../core/meta/types.js';
 import type { Direction, DiagramType } from '../../../../core/model.js';
 import { cloneMeta } from '../../../../core/ops/meta-util.js';
 import { ratioOf } from '../../../../core/render/page.js';
-import { BASE_STYLE_ID } from '../../../../core/theme/style.js';
 import { h, icon } from '../../../../ui/kit/h.js';
 import { I_lock, I_unlock } from '../../../../ui/kit/icons.js';
 import { applyMeta, diagramTypeChoices, FLOW_DIRS, setAutonumberOn, setFlowDirection, switchDiagramType } from '../../../ops/doc.js';
-import { pageEff, RATIOS, setPageRatio, setPageSizeMode, setPageValue } from '../../../ops/page.js';
+import { pageEff, RATIOS, setDiagramStyle, setPageRatio, setPageSizeMode, setPageValue } from '../../../ops/page.js';
 import { field } from '../fields.js';
 import { editKind } from '../../../kinds/registry.js';
 import { canvasTarget } from './shared.js';
@@ -132,7 +131,7 @@ export function canvasInspector(p: PanelCtx, host: HTMLElement): void {
   // the diagram's style (design 006: how its items look; the theme is the viewer's) and its hand-drawn %
   const styles = core.ctx.themes.styles();
   if (styles.length > 1)
-    selRow(t('page.style'), styles.map((s) => [s.id, s.name] as const), core.result.styleId, (v) => void applyMeta(core, t('history.pageStyle'), { meta: setPageValue(core, 'style', v, BASE_STYLE_ID) }));
+    selRow(t('page.style'), styles.map((s) => [s.id, s.name] as const), core.result.styleId, (v) => void setDiagramStyle(core, v));
   field(core.i18n, host, 'handDrawn', canvasTarget(p, { handDrawn: T.look.handDrawn }));
   if (!kind?.straight) field(core.i18n, host, 'routing', canvasTarget(p, { routing: 'curved' })); // messages are always straight
   const pageBase = { ...T.canvas };

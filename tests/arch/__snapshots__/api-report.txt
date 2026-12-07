@@ -267,7 +267,7 @@ DiffFeature (type): = 'history' | 'code' | 'changes' | 'views' | 'filters' | 'pe
 DiffFilter (type): = 'added' | 'removed' | ChangeFacet
 DiffMode (type): = 'compare' | 'history'
 diffModules: (scene: DiffScene, o: { actions: ReadSignal<readonly DiffAction[]>; }) => ViewModule<ViewCore<ViewActions, Readonly<Record<string, boolean>>, ViewEvents>>[]
-DiffOptions (type): { before?, after?, beforeSource?, afterSource?, history?, base?, head?, mode?, view?, filters?, dim?, panels?, features?, theme?, themeDark?, ui?, compact?, wheel?, name?, label?, loader?, storage?, ctx?, iconPacks?, themeSource?, styleSource?, actions? }
+DiffOptions (type): { before?, after?, beforeSource?, afterSource?, history?, base?, head?, mode?, view?, filters?, dim?, panels?, features?, theme?, themeDark?, ui?, compact?, wheel?, wheelActivation?, name?, label?, loader?, storage?, ctx?, iconPacks?, themeSource?, styleSource?, actions? }
 DiffPair (type): { base, head, viewing }
 DiffPanel (type): = 'history' | 'code' | 'changes'
 diffReport: (diff: DiagramDiff, o: ReportOptions) => string
@@ -300,6 +300,8 @@ unifiedDiff: (before: string, after: string, o?: UnifiedDiffOptions) => string
 VersionInfo (type): { id, message?, author?, date?, url? }
 ViewCore: typeof ViewCore
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## editor
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
 configure: (c: Config) => void
@@ -310,11 +312,11 @@ DiagramCanvas: typeof DiagramCanvas
 DiagramEditor: typeof DiagramEditor
 DocumentAdapter (type): { load, save, subscribe? }
 DocumentSaveResult (type): = { version?: string } | { conflict: { source: string; version: string } }
-EditorEventMap (type): { mmdx-load, mmdx-save, mmdx-saved, mmdx-conflict, mmdx-change, mmdx-dirty, mmdx-op, mmdx-selection, mmdx-link, mmdx-export, mmdx-error, mmdx-ui, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
-EditorFeatures (type): { codePanel, metadataTab, properties, layers, pen, copyStyle, styleToolbar, pageToolbar, autoLayout, plainMermaid, open, themePicker, schemeToggle, export, exportFormats, help, fullscreen, history }
+EditorEventMap (type): { mmdx-load, mmdx-save, mmdx-saved, mmdx-conflict, mmdx-change, mmdx-dirty, mmdx-op, mmdx-selection, mmdx-link, mmdx-export, mmdx-error, mmdx-ui, mmdx-edit-themes, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
+EditorFeatures (type): { codePanel, metadataTab, properties, layers, pen, copyStyle, styleToolbar, pageToolbar, autoLayout, plainMermaid, open, themePicker, schemeToggle, export, exportFormats, help, fullscreen, history, editThemes }
 EditorModule (type): = ViewModule<EditorModuleApi>
 EditorModuleApi (type): = Pick< EditorCore, // typing of the scope's events and actions | '$actions' | '$events' // kernel: context, state, services, events and actions | 'product' | 'host' | 'ctx' | 'i18n' | 'storage' | 'mode' | 'stage' | 'tool' | 'panels' | 'display' | 'scheme' | 'compact' | 'features' | 'toast' | 'emit' | 'on' | 'fire' | 'run' | 'has' | 'setPanel' | 'setTool' | 'setMode' // the…
-EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, styleSource?, ui?, theme?, themeDark?, compact?, wheel?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }
+EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, styleSource?, ui?, theme?, themeDark?, compact?, wheel?, wheelActivation?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }
 Gesture (type): { move, end?, cancel?, click?, threshold? }
 GestureSource (type): { id, priority, down }
 HistorySession (type): { setPair, viewVersion, setView, setFilters, select, next, prev, pair, getDiff, exportAs, close }
@@ -335,6 +337,8 @@ SetSourceOptions (type): { history?, fit?, markSaved? }
 Stage (type): = 'document' | 'version' | 'history'
 ViewCore: typeof ViewCore
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## markdown
 diagramHtml: (source: string, opts?: MmdxMarkdownOptions, ctx?: CoreContext) => string
 markdownItMmdx: (md: MarkdownIt, opts?: MmdxMarkdownOptions) => void
@@ -357,7 +361,9 @@ MmdxStudioElement: typeof MmdxStudioElement
 registerBuiltinThemes: () => Promise<void>
 registerStyles: (styles: Iterable<unknown>) => Diagnostic[]
 registerThemes: (themes: Iterable<unknown>) => Diagnostic[]
-StudioOptions (type): { examples?, themes?, persist?, initial?, storage?, images?, wheel? }
+StudioOptions (type): { examples?, themes?, persist?, initial?, storage?, images?, wheel?, wheelActivation? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## style-editor
 BUILTIN_STYLES: readonly StyleFile[]
 Config (type): { themes?, themeSource?, measure?, i18n?, linkPolicy?, imagePolicy?, resolveUrl?, iconPacks?, builtinIcons?, mermaid?, fonts? }
@@ -439,8 +445,10 @@ ViewCore: typeof ViewCore
 VIEWER_MODULES: readonly ViewModule<ViewCore<ViewActions, Readonly<Record<string, boolean>>, ViewEvents>>[]
 ViewerControl (type): = 'zoom' | 'layers' | 'pen' | 'fullscreen' | 'export' | 'code' | 'history' | 'theme'
 ViewerEventMap (type): { mmdx-render, mmdx-error, mmdx-link, mmdx-fullscreen, mmdx-fullscreen-request, mmdx-ui, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
-ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, styleSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
+ViewerOptions (type): { source?, src?, loader?, theme?, themeDark?, fit?, controls?, interactive?, lazy?, layers?, wheel?, wheelActivation?, fallback?, label?, labels?, hoverHighlight?, ui?, schemeToggle?, compact?, themeSource?, styleSource?, storage?, ctx?, iconPacks?, history?, fullscreen? }
 ViewModule (type): { id, replaces?, after?, when?, enabled?, install, load?, css? }
+WheelActivation (type): = 'focus' | 'always'
+WheelMode (type): = 'ctrl' | 'always' | 'zoom' | 'never'
 ## worker-inline
 useInlineWorker: () => boolean
 workerSource: string

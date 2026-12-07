@@ -1,14 +1,14 @@
-// The style editor's left column: Start from and Name, hand-drawn %, the fill style, corner radius, line weight, font
-// and text size, the connectors' curve and arrow head and, under Advanced, a few real item fields per diagram type
-// and the hand-drawn font.
-import { ARROW_HEADS, TEXT_SIZES, type StyleModel } from '../core/theme/style-model.js';
+// The style editor's left column, one page at a time. Global: the style's name, then hand-drawn %, the fill style,
+// corner radius, line weight, font and text size, the connectors' curve and arrow head, the hand-drawn font — for every
+// diagram type. A type's page (Flowchart, Sequence…): only that type's own settings, by item (fills, lines, layout,
+// table and message options), each with a reset to the value of the style the draft was loaded from.
+import { ARROW_HEADS, CONTROL_KEYS, TEXT_SIZES, type ControlKey, type StyleModel, type StyleType } from '../core/theme/style-model.js';
 import { FILL_STYLES } from '../core/style.js';
-import type { DiagramType } from '../core/types.js';
 import type { Translate } from '../ui/blocks/block.js';
+import { fontLabel } from '../ui/diagram/font-label.js';
 import { h } from '../ui/kit/h.js';
 import { FONTS } from './constants.js';
-import { disclosure, field, fillIcon, row, seg, select, slider, type SelectOption } from './controls.js';
-import type { StyleLibrary } from './style-library.js';
+import { field, fillIcon, row, seg, select, slider, type SelectOption } from './controls.js';
 
 /** What the style editor edits (and its undo history snapshots). */
 export interface StyleState {
@@ -16,149 +16,202 @@ export interface StyleState {
   model: StyleModel;
 }
 
+/** The style editor's pages: Global, then one per diagram type. */
+export type StylePage = 'global' | StyleType;
+
 export interface StyleControlsEnv {
   t: Translate;
-  lib: StyleLibrary;
-  startId: string;
   state: StyleState;
   canEdit: boolean;
-  /** Advanced stays open across rebuilds, on the same diagram type. */
-  advanced: { open: boolean; type: DiagramType };
-  /** The value an item field has in the style the editor started from. */
+  page: StylePage;
+  /** The value an item field has in the style the draft was loaded from. */
   startValue(path: string): unknown;
   edit(f: (s: StyleState) => void, rebuild?: boolean): void;
   /** The end of a drag (one undo step). */
   endStep(): void;
-  startFrom(id: string): void;
 }
 
 type ItemKind = 'fill' | 'bool' | 'range' | readonly (readonly [string, string])[];
+type ItemField = readonly [path: string, label: string, kind: ItemKind];
 
 const DASHES = [['', 'te.dash.solid'], ['6 4', 'te.dash.dashed'], ['1.5 4', 'te.dash.dotted']] as const;
-/** The item fields Advanced offers per diagram type: a handful, each a real style field. */
-const ITEM_FIELDS: Readonly<Record<string, readonly (readonly [path: string, label: string, kind: ItemKind])[]>> = {
-  flowchart: [['flowchart.node.fill', 'te.if.nodeFill', 'fill'], ['flowchart.group.fill', 'te.if.groupFill', 'fill'], ['flowchart.edge.dash', 'te.if.edgeDash', DASHES]],
-  sequence: [['sequence.participant.fill', 'te.if.participantFill', 'fill'], ['sequence.note.fill', 'te.if.noteFill', 'fill'], ['sequence.layout.mirror', 'te.if.mirror', 'bool']],
-  er: [['er.entity.fill', 'te.if.entityFill', 'fill'], ['er.entity.mode', 'te.if.entityMode', [['compact', 'te.mode.compact'], ['table', 'te.mode.table']]], ['er.entity.showTypes', 'te.if.showTypes', 'bool']],
-  state: [['state.node.fill', 'te.if.stateFill', 'fill'], ['state.transition.dash', 'te.if.transitionDash', DASHES]],
-  mindmap: [['mindmap.root.fill', 'te.if.rootFill', 'fill'], ['mindmap.branch.width', 'te.if.branchWidth', 'range']],
+/** A type's own settings, by item (a heading each): every one a real field of the style file. */
+const ITEM_GROUPS: Readonly<Record<StyleType, readonly (readonly [heading: string, fields: readonly ItemField[]])[]>> = {
+  flowchart: [
+    ['te.ig.nodes', [['flowchart.node.fill', 'te.if.fill', 'fill']]],
+    ['te.ig.groups', [['flowchart.group.fill', 'te.if.fill', 'fill'], ['flowchart.group.titleAlign', 'te.if.titleAlign', [['center', 'te.align.center'], ['left', 'te.align.left']]]]],
+    ['te.ig.connectors', [['flowchart.edge.dash', 'te.if.line', DASHES]]],
+  ],
+  sequence: [
+    ['te.ig.participants', [['sequence.participant.fill', 'te.if.fill', 'fill'], ['sequence.layout.mirror', 'te.if.mirror', 'bool']]],
+    ['te.ig.messages', [['sequence.message.labelOnLine', 'te.if.labelOnLine', 'bool'], ['sequence.message.replyDash', 'te.if.replyLine', DASHES]]],
+    ['te.ig.notes', [['sequence.note.fill', 'te.if.fill', 'fill']]],
+    ['te.ig.blocks', [['sequence.block.fill', 'te.if.fill', 'fill'], ['sequence.block.showTag', 'te.if.blockTags', 'bool'],
+      ['sequence.layout.blockSpan', 'te.if.blockSpan', [['full', 'te.span.full'], ['touched', 'te.span.touched']]]]],
+  ],
+  er: [
+    ['te.ig.tables', [['er.entity.fill', 'te.if.fill', 'fill'], ['er.entity.mode', 'te.if.entityMode', [['compact', 'te.mode.compact'], ['table', 'te.mode.table']]],
+      ['er.entity.showTypes', 'te.if.showTypes', 'bool'], ['er.entity.showComments', 'te.if.showComments', 'bool'], ['er.entity.pkUnderline', 'te.if.pkUnderline', 'bool']]],
+    ['te.ig.relationships', [['er.rel.dash', 'te.if.line', DASHES]]],
+  ],
+  state: [
+    ['te.ig.states', [['state.node.fill', 'te.if.fill', 'fill']]],
+    ['te.ig.composites', [['state.composite.fill', 'te.if.fill', 'fill']]],
+    ['te.ig.transitions', [['state.transition.dash', 'te.if.line', DASHES]]],
+    ['te.ig.notes', [['state.note.fill', 'te.if.fill', 'fill']]],
+  ],
+  mindmap: [
+    ['te.ig.root', [['mindmap.root.fill', 'te.if.fill', 'fill']]],
+    ['te.ig.branches', [['mindmap.branch.width', 'te.if.branchWidth', 'range']]],
+  ],
 };
 /** The fills offered: palette colours by role, so every theme recolours them. */
 const ROLE_FILLS = ['paper', 'sky', 'mint', 'lavender', 'peach', 'butter', 'rose', 'charcoal'] as const;
+/** Controls shown side by side. */
+const PAIRS: readonly (readonly [ControlKey, ControlKey])[] = [['font', 'textSize'], ['curve', 'arrow']];
+const LABELS: Readonly<Record<ControlKey, string>> = {
+  handDrawn: 'te.handDrawn', fillStyle: 'te.fillStyle', radius: 'te.radius', weight: 'te.weight', font: 'te.font', textSize: 'te.textSize',
+  curve: 'te.connectors', arrow: 'te.arrow', handFont: 'te.handFont',
+};
 
 const fontKey = (f: string): string => f.split(',')[0]!.replace(/["']/g, '').trim().toLowerCase();
+/** A palette name as a label: `@pale-lime` → Pale lime. */
+const colourName = (v: string): string => {
+  const n = v.replace(/^@/, '').replace(/-/g, ' ');
+  return n.charAt(0).toUpperCase() + n.slice(1);
+};
+/** A type's name in the UI. */
+export const typeLabel = (t: Translate, type: StyleType): string => t(`te.${type}`);
 
-export function styleControls(env: StyleControlsEnv): HTMLElement[] {
-  const { t, lib, state } = env;
-  const m = state.model;
-  const files = [...lib.files.peek().values()];
-  const opt = (e: (typeof files)[number]): SelectOption => [e.file.id, e.file.name || e.file.id];
-  const start = select(t('te.startFrom'), [
-    { group: t('te.group.builtin'), options: files.filter((e) => e.readOnly && !e.inSource).map(opt) },
-    { group: t('te.group.host'), options: files.filter((e) => e.inSource).map(opt) },
-    { group: t('te.group.yours'), options: files.filter((e) => !e.readOnly).map(opt) },
-  ], env.startId, (v) => env.startFrom(v));
-  start.classList.add('ed-start');
-  const name = h('input', { type: 'text', class: 'ed-name', 'aria-label': t('te.name') });
-  name.value = state.name;
+/** The paths of a type's own settings. */
+export const itemPaths = (type: StyleType): string[] => ITEM_GROUPS[type].flatMap(([, fields]) => fields.map(([p]) => p));
+
+/** The left column of the page. */
+export function pageControls(env: StyleControlsEnv): HTMLElement[] {
+  return env.page === 'global' ? globalPage(env) : typePage(env, env.page);
+}
+
+/** The control of one setting, showing `v`; `set` on a change. */
+function control(t: Translate, k: ControlKey, v: StyleModel[ControlKey], set: (v: unknown) => void, endStep: () => void): HTMLElement {
+  const label = t(LABELS[k]);
+  switch (k) {
+    case 'handDrawn':
+      return slider({ label, min: 0, max: 100, step: 5, value: v as number, fmt: (x) => `${x}%`, ends: [t('te.crisp'), t('te.sketchy')], onInput: set, onChange: endStep }).el;
+    case 'radius':
+      return slider({ label, min: 0, max: 24, step: 1, value: v as number, fmt: (x) => `${x}px`, ends: [t('te.square'), t('te.round')], onInput: set, onChange: endStep }).el;
+    case 'weight':
+      return slider({ label, min: 0.5, max: 3, step: 0.1, value: v as number, fmt: (x) => `${x.toFixed(1)}×`, ends: [t('te.hairline'), t('te.bold')], onInput: set, onChange: endStep }).el;
+    case 'fillStyle': {
+      // one button per style, with its pictogram
+      const fills = h('div', { class: 'ed-fills', role: 'group', 'aria-label': label }, ...FILL_STYLES.map((f) => {
+        const b = h('button', { type: 'button', class: 'ed-fillb', 'data-value': f, 'aria-pressed': String(v === f) }, fillIcon(f), h('span', null, t(`te.fill.${f}`)));
+        b.classList.toggle('on', v === f);
+        b.addEventListener('click', () => {
+          for (const x of Array.from(fills.children)) {
+            x.classList.toggle('on', x === b);
+            x.setAttribute('aria-pressed', String(x === b));
+          }
+          set(f);
+        });
+        return b;
+      }));
+      return field(label, fills);
+    }
+    case 'font':
+    case 'handFont': {
+      // the pickers' fonts, and the style's own when it is none of them (by its name: Trebuchet, not "trebuchet ms")
+      const cur = v as string;
+      const opts: SelectOption[] = k === 'handFont' ? [['', t('te.sameFont')], ...FONTS] : [...FONTS];
+      const pick = FONTS.find(([x]) => cur && fontKey(x) === fontKey(cur))?.[0] ?? cur;
+      if (pick && !opts.some(([x]) => x === pick)) opts.unshift([pick, fontLabel(pick)]);
+      return field(label, select(label, opts, pick, set));
+    }
+    case 'textSize':
+      return field(label, seg(label, TEXT_SIZES, v as number, set).el);
+    case 'curve':
+      return field(label, seg(label, [['curved', t('te.curved')], ['straight', t('te.straight')]], v as string, set).el);
+    default:
+      return field(label, seg(label, ARROW_HEADS.map((a) => [a, t(`te.arrow.${a}`)] as const), v as string, set).el);
+  }
+}
+
+/** Global: the name, then the settings of every diagram type, the pairs side by side. */
+function globalPage(env: StyleControlsEnv): HTMLElement[] {
+  const { t } = env;
+  const m = env.state.model;
+  const name = h('input', { type: 'text', class: 'ed-name' });
+  name.value = env.state.name;
   name.addEventListener('input', () => env.edit((s) => void (s.name = name.value)));
   name.addEventListener('change', () => {
     if (!name.value.trim()) env.edit((s) => void (s.name = t('te.styleNameDefault')), true);
   });
+  const el = (k: ControlKey): HTMLElement => {
+    const c = control(t, k, m[k], (v) => env.edit((s) => void ((s.model as unknown as Record<string, unknown>)[k] = v)), env.endStep);
+    c.dataset['key'] = k;
+    return c;
+  };
+  const out: HTMLElement[] = [field(t('te.name'), name, 'ed-name-f'), h('p', { class: 'ed-pnote' }, t('te.globalNote'))];
+  for (const k of CONTROL_KEYS) {
+    const pair = PAIRS.find((p) => p.includes(k));
+    if (!pair) out.push(el(k));
+    else if (k === pair[0]) out.push(row(...pair.map(el)));
+  }
+  return out;
+}
 
-  const set = <K extends keyof StyleModel>(k: K) => (v: StyleModel[K]): void => env.edit((s) => void (s.model[k] = v));
-  const hand = slider({ label: t('te.handDrawn'), min: 0, max: 100, step: 5, value: m.handDrawn, fmt: (v) => `${v}%`, ends: [t('te.crisp'), t('te.sketchy')], onInput: set('handDrawn'), onChange: env.endStep });
-  const radius = slider({ label: t('te.radius'), min: 0, max: 24, step: 1, value: m.radius, fmt: (v) => `${v}px`, ends: [t('te.square'), t('te.round')], onInput: set('radius'), onChange: env.endStep });
-  const weight = slider({ label: t('te.weight'), min: 0.5, max: 3, step: 0.1, value: m.weight, fmt: (v) => `${v.toFixed(1)}×`, ends: [t('te.hairline'), t('te.bold')], onInput: set('weight'), onChange: env.endStep });
-
-  // the fill style: one button per style, with its pictogram
-  const fills = h('div', { class: 'ed-fills', role: 'group', 'aria-label': t('te.fillStyle') }, ...FILL_STYLES.map((f) => {
-    const b = h('button', { type: 'button', class: 'ed-fillb', 'data-value': f, 'aria-pressed': String(m.fillStyle === f) }, fillIcon(f), h('span', null, t(`te.fill.${f}`)));
-    b.classList.toggle('on', m.fillStyle === f);
-    b.addEventListener('click', () => {
-      for (const x of Array.from(fills.children)) {
-        x.classList.toggle('on', x === b);
-        x.setAttribute('aria-pressed', String(x === b));
-      }
-      set('fillStyle')(f);
-    });
-    return b;
-  }));
-
-  // the font: the pickers' fonts, and the style's own when it is none of them
-  const fontOpts: SelectOption[] = [...FONTS];
-  const cur = FONTS.find(([v]) => fontKey(v) === fontKey(m.font))?.[0] ?? m.font;
-  if (cur && !fontOpts.some(([v]) => v === cur)) fontOpts.unshift([cur, cur.split(',')[0]!.replace(/["']/g, '').trim()]);
-  const font = select(t('te.font'), fontOpts, cur, (v) => set('font')(v));
-  const size = seg(t('te.textSize'), TEXT_SIZES, TEXT_SIZES.some(([v]) => v === m.textSize) ? m.textSize : 1, set('textSize'));
-  const curve = seg(t('te.connectors'), [['curved', t('te.curved')], ['straight', t('te.straight')]], m.curve, set('curve'));
-  const arrow = seg(t('te.arrow'), ARROW_HEADS.map((a) => [a, t(`te.arrow.${a}`)] as const), m.arrow, set('arrow'));
-
-  const adv = disclosure(t('te.advanced'), t('te.advancedStyle'), (body) => advanced(env, body), env.advanced.open);
-  adv.addEventListener('toggle', () => void (env.advanced.open = adv.open));
-
+/** A type's page: its own settings, by item. */
+function typePage(env: StyleControlsEnv, type: StyleType): HTMLElement[] {
+  const { t } = env;
+  const name = typeLabel(t, type);
   return [
-    row(field(t('te.startFrom'), start, 'ed-grow'), field(t('te.name'), name, 'ed-grow')),
-    hand.el,
-    field(t('te.fillStyle'), fills),
-    radius.el,
-    weight.el,
-    row(field(t('te.font'), font, 'ed-grow'), field(t('te.textSize'), size.el)),
-    row(field(t('te.connectors'), curve.el), field(t('te.arrow'), arrow.el)),
-    adv,
+    h('p', { class: 'ed-pnote' }, t('te.typeNote', { type: name })),
+    ...ITEM_GROUPS[type].map(([heading, fields]) => h('section', { class: 'ed-group' },
+      h('h4', { class: 'ed-h' }, t(heading)),
+      h('div', { class: 'ed-adv-fields ed-items' }, ...fields.map((f) => itemField(env, t(heading), f))))),
   ];
 }
 
-/** Advanced: a few item fields of one diagram type at a time, the hand-drawn font, and clearing what was set here. */
-function advanced(env: StyleControlsEnv, body: HTMLElement): void {
+/** One setting of a type, with a reset to the loaded style's value once set. */
+function itemField(env: StyleControlsEnv, group: string, [path, key, kind]: ItemField): HTMLElement {
   const { t } = env;
-  const fieldsBox = h('div', { class: 'ed-adv-fields' });
-  const fill = (): void => {
-    const list = ITEM_FIELDS[env.advanced.type] ?? [];
-    fieldsBox.replaceChildren(...list.map(([path, label, kind]) => {
-      const items = env.state.model.items;
-      const cur = Object.hasOwn(items, path) ? items[path] : env.startValue(path);
-      const setItem = (v: unknown): void => {
-        env.edit((s) => void (s.model.items[path] = v));
-        clear.disabled = !env.canEdit;
-      };
-      let ctl: HTMLElement;
-      if (kind === 'fill') {
-        const opts: SelectOption[] = ROLE_FILLS.map((r) => [`@${r}`, t(`te.rf.${r}`)] as const);
-        if (typeof cur === 'string' && !opts.some(([v]) => v === cur)) opts.unshift([cur, cur.startsWith('@') ? cur.slice(1) : cur]);
-        ctl = select(t(label), opts, typeof cur === 'string' ? cur : '@paper', setItem);
-      } else if (kind === 'bool') {
-        const c = h('input', { type: 'checkbox', class: 'ed-check', 'aria-label': t(label) });
-        c.checked = !!cur;
-        c.addEventListener('change', () => setItem(c.checked));
-        ctl = c;
-      } else if (kind === 'range') {
-        const r = h('input', { type: 'range', min: '2', max: '20', step: '1', 'aria-label': t(label) });
-        r.value = String(typeof cur === 'number' ? cur : 11);
-        r.addEventListener('input', () => setItem(Number(r.value)));
-        r.addEventListener('change', env.endStep);
-        ctl = r;
-      } else {
-        const v = typeof cur === 'string' ? cur : kind[0]![0];
-        const opts: SelectOption[] = kind.map(([x, l]) => [x, t(l)] as const);
-        ctl = select(t(label), opts, opts.some(([x]) => x === v) ? v : (cur === 'none' ? '' : kind[0]![0]), setItem);
-      }
-      return h('div', { class: 'ed-adv-f', 'data-path': path }, h('span', null, t(label)), ctl);
-    }));
-    if (!env.canEdit) fieldsBox.querySelectorAll('input, select').forEach((e) => void ((e as HTMLInputElement).disabled = true));
+  const items = env.state.model.items;
+  const own = Object.hasOwn(items, path);
+  const cur = own ? items[path] : env.startValue(path);
+  const label = t(key);
+  const aria = `${group}: ${label}`;
+  const reset = h('button', { type: 'button', class: 'ed-unset', title: t('te.itemReset', { name: aria }), 'aria-label': t('te.itemReset', { name: aria }) }, '↺');
+  reset.hidden = !own;
+  reset.addEventListener('click', () => env.edit((s) => void delete s.model.items[path], true));
+  const setItem = (v: unknown): void => {
+    env.edit((s) => void (s.model.items[path] = v));
+    reset.hidden = false;
+    wrap.classList.add('over');
   };
-  const types = Object.keys(ITEM_FIELDS) as DiagramType[];
-  if (!types.includes(env.advanced.type)) env.advanced.type = 'flowchart';
-  const tabs = seg(t('te.diagramType'), types.map((x) => [x, t(`te.${x}`)] as const), env.advanced.type, (v) => {
-    env.advanced.type = v;
-    fill();
-  });
-  const handFont = select(t('te.handFont'), [['', t('te.sameFont')], ...FONTS], FONTS.find(([v]) => env.state.model.handFont && fontKey(v) === fontKey(env.state.model.handFont))?.[0] ?? '', (v) => env.edit((s) => void (s.model.handFont = v)));
-  const clear = h('button', { type: 'button', class: 'link ed-clear' }, t('te.clearItems'));
-  clear.disabled = !env.canEdit || !Object.keys(env.state.model.items).length;
-  clear.addEventListener('click', () => env.edit((s) => void (s.model.items = {}), true));
-  fill();
-  body.append(h('div', { class: 'ed-adv-h' }, t('te.perType'), h('small', null, ` ${t('te.perTypeNote')}`)), tabs.el, fieldsBox,
-    field(t('te.handFont'), handFont), clear);
-  if (!env.canEdit) handFont.disabled = true;
+  let ctl: HTMLElement;
+  if (kind === 'fill') {
+    const opts: SelectOption[] = ROLE_FILLS.map((r) => [`@${r}`, t(`te.rf.${r}`)] as const);
+    if (typeof cur === 'string' && !opts.some(([v]) => v === cur)) opts.unshift([cur, colourName(cur)]);
+    ctl = select(aria, opts, typeof cur === 'string' ? cur : '@paper', setItem);
+  } else if (kind === 'bool') {
+    const c = h('input', { type: 'checkbox', class: 'ed-check', 'aria-label': aria });
+    c.checked = !!cur;
+    c.addEventListener('change', () => setItem(c.checked));
+    ctl = c;
+  } else if (kind === 'range') {
+    const r = h('input', { type: 'range', min: '2', max: '20', step: '1', 'aria-label': aria });
+    r.value = String(typeof cur === 'number' ? cur : 11);
+    r.addEventListener('input', () => setItem(Number(r.value)));
+    r.addEventListener('change', env.endStep);
+    ctl = r;
+  } else {
+    // a value of the style's own (a dash pattern none of the choices has) is offered as it is
+    const opts: SelectOption[] = kind.map(([x, l]) => [x, t(l)] as const);
+    const v = typeof cur === 'string' ? (cur === 'none' ? '' : cur) : kind[0]![0];
+    if (!opts.some(([x]) => x === v)) opts.push([v, kind === DASHES ? `${t('te.dash.dashed')} (${v})` : v]);
+    ctl = select(aria, opts, v, setItem);
+  }
+  const wrap = h('div', { class: 'ed-adv-f', 'data-path': path }, h('span', null, label), ctl, reset);
+  wrap.classList.toggle('over', own);
+  if (!env.canEdit) for (const e of [ctl, reset]) (e as HTMLInputElement).disabled = true;
+  return wrap;
 }

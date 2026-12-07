@@ -37,6 +37,7 @@ const FEATURE_DOCS: Readonly<Record<Toggle, string>> = {
   help: 'Shortcut help popup.',
   fullscreen: 'Fullscreen toggle.',
   history: 'History button in the tool dock (shown when the editor has a `history`): the version panel — an older version read-only, a comparison with the current one, Restore.',
+  editThemes: '"Edit theme…" / "Edit style…" in the theme menu: they fire `mmdx-edit-themes` (`{ tab }`) for the host to open its theme or style editor. Off by default.',
 };
 
 function editor(a: Partial<EditorArgs>): HTMLElement {

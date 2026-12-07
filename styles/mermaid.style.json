@@ -72,6 +72,9 @@
       "fill": "@mermaid-activation",
       "stroke": "@mermaid-border",
       "strokeWidth": 1
+    },
+    "block": {
+      "labelColor": "@mermaid-text"
     }
   },
   "er": {
@@ -80,7 +83,8 @@
       "stroke": "@mermaid-border",
       "strokeWidth": 1,
       "radius": 0,
-      "text": "@mermaid-text"
+      "text": "@mermaid-text",
+      "attrColor": "@mermaid-text"
     },
     "rel": {
       "color": "@mermaid-line",

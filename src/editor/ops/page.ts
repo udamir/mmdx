@@ -4,6 +4,7 @@ import type { DiagramMeta } from '../../core/meta/types.js';
 import { setPage } from '../../core/ops/document.js';
 import { cloneMeta } from '../../core/ops/meta-util.js';
 import { effectivePage, ratioOf } from '../../core/render/page.js';
+import { BASE_STYLE_ID } from '../../core/theme/style.js';
 import type { EditorCore } from '../core.js';
 import { applyMeta } from './doc.js';
 
@@ -16,6 +17,14 @@ export const pageEff = (core: EditorCore): ReturnType<typeof effectivePage> => e
 /** The metadata with one page value set (`dflt`: the value that means "not set"); not applied. */
 export function setPageValue(core: EditorCore, k: string, v: unknown, dflt?: unknown): DiagramMeta {
   return setPage(core.meta, k, v, dflt).meta;
+}
+
+/**
+ * Sets the diagram's style (`canvas.style`; the base style is not written) as one history step. Shared by the page
+ * toolbar, Properties and the theme menu of the view params.
+ */
+export function setDiagramStyle(core: EditorCore, id: string): boolean {
+  return applyMeta(core, core.i18n.t('history.pageStyle'), { meta: setPageValue(core, 'style', id, BASE_STYLE_ID) });
 }
 
 /** Fit content / custom page size (a custom page starts from the current page). */

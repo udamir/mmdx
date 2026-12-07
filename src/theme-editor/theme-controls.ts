@@ -1,12 +1,12 @@
-// The theme editor's left column: Start from and Name, the appearance and the linked theme, the four base colours,
-// the six accents (each with its derived pale fill) and, under Advanced, the role colours and every named colour —
-// picking one pins it. Built from the editor's state; `live` callbacks keep the derived colours and the contrast in
-// step with each edit without rebuilding the column.
+// The theme editor's left column, one page at a time. Colours: the theme's name, the appearance and the linked theme,
+// the four base colours and the six accents (each with its derived pale fill). All colours: the role colours and every
+// named colour — picking one pins it. Built from the editor's state; `live` callbacks keep the derived colours and the
+// contrast in step with each edit without rebuilding the column.
 import { ACCENT_SWATCHES, BASE_SWATCHES, toHex, type SwatchKey, type ThemeModel } from '../core/theme/theme-model.js';
 import { PALETTE_ROLES } from '../core/theme/types.js';
 import type { Translate } from '../ui/blocks/block.js';
 import { h } from '../ui/kit/h.js';
-import { chip, disclosure, field, heading, row, seg, select, type SelectOption } from './controls.js';
+import { chip, field, heading, row, seg, select, type SelectOption } from './controls.js';
 import type { ThemeLibrary } from './library.js';
 
 /** What the theme editor edits (and its undo history snapshots). */
@@ -16,38 +16,36 @@ export interface ThemeState {
   model: ThemeModel;
 }
 
+/** The theme editor's pages: the colours the theme is made from, and every named colour. */
+export type ThemePage = 'colours' | 'all';
+export const THEME_PAGES: readonly ThemePage[] = ['colours', 'all'];
+
 export interface ThemeControlsEnv {
   t: Translate;
   lib: ThemeLibrary;
-  /** The theme picked in Start from. */
-  startId: string;
   /** The saved theme edited in place (it is not offered as its own linked theme). */
   editId: string | null;
   state: ThemeState;
   /** The full palette now. */
   palette(): Readonly<Record<string, string>>;
   canEdit: boolean;
-  /** Advanced stays open across rebuilds. */
-  advanced: { open: boolean };
+  page: ThemePage;
   /** Changes the state (one undo step per burst); `rebuild`: the column is built again after it. */
   edit(f: (s: ThemeState) => void, rebuild?: boolean): void;
-  startFrom(id: string): void;
   /** Registers what follows each edit. */
   live(f: () => void): void;
 }
 
+/** The left column of the page. */
 export function themeControls(env: ThemeControlsEnv): HTMLElement[] {
+  return env.page === 'all' ? allPage(env) : coloursPage(env);
+}
+
+/** Colours: the name, the appearance and the linked theme, the base colours and the accents. */
+function coloursPage(env: ThemeControlsEnv): HTMLElement[] {
   const { t, lib, state } = env;
   const reg = lib.reg.peek();
-  const themes = [...lib.files.peek()].map(([id, e]) => ({ id, name: e.file.name || id, appearance: reg.has(id) && reg.merged(id)?.appearance === 'dark' ? 'dark' : 'light' }));
-  const grouped = (list: typeof themes): { group: string; options: SelectOption[] }[] => [
-    { group: t('te.group.light'), options: list.filter((x) => x.appearance === 'light').map((x) => [x.id, x.name] as const) },
-    { group: t('te.group.dark'), options: list.filter((x) => x.appearance === 'dark').map((x) => [x.id, x.name] as const) },
-  ];
-
-  const start = select(t('te.startFrom'), grouped(themes), env.startId, (v) => env.startFrom(v));
-  start.classList.add('ed-start');
-  const name = h('input', { type: 'text', class: 'ed-name', 'aria-label': t('te.name') });
+  const name = h('input', { type: 'text', class: 'ed-name' });
   name.value = state.name;
   name.addEventListener('input', () => env.edit((s) => void (s.name = name.value)));
   name.addEventListener('change', () => {
@@ -57,10 +55,11 @@ export function themeControls(env: ThemeControlsEnv): HTMLElement[] {
   // appearance: a label for the theme pickers; the linked theme is shown instead when the UI switches light / dark
   const ap = state.model.appearance;
   const appearance = seg(t('te.appearance'), [['light', t('te.light')], ['dark', t('te.dark')]], ap, (v) => env.edit((s) => void (s.model.appearance = v), true));
-  const others = themes.filter((x) => x.appearance !== ap && x.id !== env.editId);
-  const linkOpts: SelectOption[] = [['', t('te.counterpartNone')], ...others.map((x) => [x.id, x.name] as const)];
-  if (state.counterpart && !others.some((x) => x.id === state.counterpart)) linkOpts.push([state.counterpart, state.counterpart]);
-  const link = select(ap === 'dark' ? t('te.lightVersion') : t('te.darkVersion'), linkOpts, state.counterpart, (v) => env.edit((s) => void (s.counterpart = v)));
+  const others = [...lib.files.peek()].filter(([id]) => id !== env.editId && (reg.has(id) && reg.merged(id)?.appearance === 'dark' ? 'dark' : 'light') !== ap);
+  const linkOpts: SelectOption[] = [['', t('te.counterpartNone')], ...others.map(([id, e]) => [id, e.file.name || id] as const)];
+  if (state.counterpart && !others.some(([id]) => id === state.counterpart)) linkOpts.push([state.counterpart, state.counterpart]);
+  const linkLabel = ap === 'dark' ? t('te.lightVersion') : t('te.darkVersion');
+  const link = select(linkLabel, linkOpts, state.counterpart, (v) => env.edit((s) => void (s.counterpart = v)));
 
   // the four base colours
   const set = (k: SwatchKey) => (v: string): void => env.edit((s) => void (s.model.swatches[k] = v));
@@ -83,20 +82,17 @@ export function themeControls(env: ThemeControlsEnv): HTMLElement[] {
     return h('div', { class: 'ed-acc', 'data-swatch': key }, c.el, fill, h('span', null, label));
   }));
 
-  const adv = disclosure(t('te.advanced'), t('te.advancedTheme'), (body) => advanced(env, body), env.advanced.open);
-  adv.addEventListener('toggle', () => void (env.advanced.open = adv.open));
-
   return [
-    row(field(t('te.startFrom'), start, 'ed-grow'), field(t('te.name'), name, 'ed-grow')),
-    row(field(t('te.appearance'), appearance.el), field(ap === 'dark' ? t('te.lightVersion') : t('te.darkVersion'), link, 'ed-grow')),
-    heading(t('te.colours')), base,
+    field(t('te.name'), name, 'ed-name-f'),
+    h('p', { class: 'ed-pnote' }, t('te.coloursNote')),
+    row(field(t('te.appearance'), appearance.el), field(linkLabel, link, 'ed-grow')),
+    heading(t('te.baseColours')), base,
     heading(t('te.accents'), t('te.accentsNote')), accents,
-    adv,
   ];
 }
 
-/** Advanced: the role colours, one labelled row each, and every named colour; a colour picked here is pinned. */
-function advanced(env: ThemeControlsEnv, body: HTMLElement): void {
+/** All colours: the role colours, one labelled row each, and every named colour; a colour picked here is pinned. */
+function allPage(env: ThemeControlsEnv): HTMLElement[] {
   const { t } = env;
   const pin = (name: string) => (v: string): void => env.edit((s) => void (s.model.pinned[name] = v));
   const roles = h('div', { class: 'ed-roles' }, ...PALETTE_ROLES.map((name) => {
@@ -128,9 +124,10 @@ function advanced(env: ThemeControlsEnv, body: HTMLElement): void {
   }));
   const clear = h('button', { type: 'button', class: 'link ed-clear' }, t('te.clearPinned'));
   clear.addEventListener('click', () => env.edit((s) => void (s.model.pinned = {}), true));
-  body.append(h('div', { class: 'ed-adv-h' }, t('te.roles')), roles,
-    h('div', { class: 'ed-adv-h' }, t('te.allColours', { n: names.length }), h('small', null, ` ${t('te.allColoursNote')}`)), dots, clear);
-  // the live callbacks registered above run once now (the column is already up)
   env.live(() => void (clear.disabled = !env.canEdit || !Object.keys(env.state.model.pinned).length));
-  if (!env.canEdit) body.querySelectorAll('input, button').forEach((e) => void ((e as HTMLInputElement).disabled = true));
+  return [
+    h('p', { class: 'ed-pnote' }, t('te.allNote')),
+    heading(t('te.roles')), roles,
+    heading(t('te.allColours', { n: names.length })), dots, clear,
+  ];
 }

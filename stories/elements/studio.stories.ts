@@ -26,7 +26,7 @@ const meta: Meta<StudioArgs> = {
       description: {
         component:
           '`<mmdx-studio>` is Mermaid Studio, the standalone app (the GitHub Pages site): the editor with New / Open / ' +
-          'examples (with previews), Export, the theme and style editors, Plain Mermaid and the ' +
+          'examples (with previews), Export, Theme & style (the theme editor and the style editor in one dialog, under two tabs), Plain Mermaid and the ' +
           'Edit / View / Diff switch. The studio gives the editor the versions of the open diagram (an example\'s bundled ' +
           'history and the versions recorded with Save version or ⌘S): History in the tool dock shows them, and Diff ' +
           'compares the newest change. ' +

@@ -46,7 +46,7 @@ Call it before creating elements. Most values are copied into a component when i
 | `mermaid` | On the first render with stock Mermaid; a later call replaces it from the next such render (the icon packs are registered with it again) |
 | `fonts` | On each PNG export |
 
-A component can override the shared values for itself: the `ctx` option of the viewer, editor, theme and style editors and diff takes a `Partial<CoreContext>` (`themes`, `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons`, `locale`, `idPrefix`), the `iconPacks` option of the viewer, editor and diff adds icon packs of the component's own over the shared ones, and the `themeSource` property of `<mmdx-viewer>` and `<mmdx-diff>` takes precedence over the shared `themeSource`. `ctx` is read only when the component is created.
+A component can override the shared values for itself: the `ctx` option of the viewer, editor, theme and style editors and diff takes a `Partial<CoreContext>` (`themes`, `measure`, `linkPolicy`, `imagePolicy`, `resolveUrl`, `icons`, `locale`, `idPrefix`), the `iconPacks` option of the viewer, editor and diff adds icon packs of the component's own over the shared ones, and the `themeSource` property of `<mmdx-viewer>`, `<mmdx-editor>` and `<mmdx-diff>` takes precedence over the shared `themeSource`. `ctx` is read only when the component is created.
 
 ### `Config`
 
@@ -184,7 +184,7 @@ const diagnostics = registerStyles([house]);
 function registerBuiltinThemes(): Promise<void>;
 ```
 
-Registers every built-in theme into the shared registry and resolves once they are there. Default Light (`default-light`) is part of every component; Default Dark (`default-dark`) loads as a chunk of the library on first use. The components call the same function themselves: the editor, theme editor and studio when they start (they list themes), the viewer when a diagram names a built-in theme that is not registered yet (it waits for it instead of showing the base theme first). So a page of viewers that only use Default Light never downloads Default Dark.
+Registers every built-in theme into the shared registry and resolves once they are there. Default Light (`default-light`) is part of every component; Default Dark (`default-dark`) loads as a chunk of the library on first use. The components call the same function themselves: the editor, the theme and style editors and the studio when they start (they list themes), the viewer when a diagram names a built-in theme that is not registered yet (it waits for it instead of showing the base theme first). So a page of viewers that only use Default Light never downloads Default Dark.
 
 Nothing loads when both built-in themes are registered already (for example after `registerThemes(BUILTIN_THEMES)`); the promise then resolves at once. The load runs once per page: later calls return the same promise, and a theme registered under a built-in id before the chunk arrives is not replaced.
 
@@ -363,12 +363,12 @@ Registered by every component with a canvas (`src/view/messages.ts`): the tool d
 | `viewParams.title` | View |
 | `export.failed` | `{kind} export failed: {msg}` |
 | `export.imagesMissing` | `{n} of the images could not be included (blocked by the image host)` |
-| `panel.close` | Close |
 | `view.links` | Links |
+| `view.clickToZoom` | Click to zoom |
 
 :::
 
-::: details UI blocks (79 keys)
+::: details UI blocks (82 keys)
 
 Registered by each block when it is created (`src/ui/messages/blocks.ts`, `blocks-panels.ts`, `blocks-diff.ts`): pen options, zoom bar, help popup, theme menu, export menu, panels, layer list, code view, version list, change list and filter toggles.
 
@@ -386,12 +386,15 @@ Registered by each block when it is created (`src/ui/messages/blocks.ts`, `block
 | `ui.light` | Light |
 | `ui.dark` | Dark |
 | `theme.menu` | Diagram theme |
+| `theme.menuStyle` | Diagram theme and style |
 | `theme.current` | `Diagram theme: {name}` |
 | `theme.light` | Light themes |
 | `theme.dark` | Dark themes |
-| `theme.follow` | Follow light / dark |
-| `theme.edit` | Edit themes… |
+| `theme.styles` | Styles |
+| `theme.edit` | Edit theme… |
+| `theme.editStyle` | Edit style… |
 | `export.tip` | Export the diagram |
+| `panel.close` | Close |
 | `panes.resize` | Drag to resize · double-click to reset |
 | `layers.rename` | Layer name |
 | `layers.countLabel` | `{n} items` |
@@ -744,7 +747,7 @@ Registered by `<mmdx-editor>` (`src/editor/messages.ts`, `src/editor/messages-me
 | `page.colorBy` | Colours |
 | `page.colorByBranch` | by branch |
 | `page.colorByDepth` | by depth |
-| `page.badgeTip` | `{type} — click for the page settings (type, preset, background, size…)` |
+| `page.badgeTip` | `{type} — click for the page settings (type, style, background, size…)` |
 | `presets.default` | default |
 | `presets.autoArrow` | `auto → {name}` |
 | `presets.tip` | `Style preset "{name}" of this diagram` |
@@ -1204,9 +1207,9 @@ Registered by the editor (`src/ui/messages/toolbar.ts`, `src/ui/messages/toolbar
 
 :::
 
-::: details Theme and style editors (176 keys)
+::: details Theme and style editors (210 keys)
 
-Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor/messages.ts`): keys `te.*`.
+Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's theme and style dialog (`src/theme-editor/messages.ts`): keys `te.*`.
 
 | Key | English |
 |---|---|
@@ -1224,6 +1227,12 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.saveTitle` | `Save ({keys}); diagrams use it right away` |
 | `te.undo` | `Undo ({keys})` |
 | `te.redo` | `Redo ({keys})` |
+| `te.lookTitle` | Theme and style |
+| `te.themeTab` | The colours diagrams are drawn in |
+| `te.styleTab` | How diagrams look: hand-drawn, fills, corners, lines, fonts |
+| `te.unsavedList` | Save the changes before closing? |
+| `te.unsavedTheme` | `Theme "{name}"` |
+| `te.unsavedStyle` | `Style "{name}"` |
 | `te.import` | Import… |
 | `te.importTitle` | Load a .theme.json file |
 | `te.importStyleTitle` | Load a .style.json file |
@@ -1268,21 +1277,26 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.saved` | `Saved "{name}"` |
 | `te.saveFailed` | `Could not save: {msg}` |
 | `te.saveCancelled` | Saving was cancelled |
-| `te.startFrom` | Start from |
 | `te.name` | Name |
-| `te.advanced` | Advanced |
-| `te.group.light` | Light |
-| `te.group.dark` | Dark |
 | `te.group.builtin` | Built in |
 | `te.group.host` | From this site |
 | `te.group.yours` | Saved |
+| `te.saveAsNew` | Save as new |
 | `te.appearance` | Appearance |
 | `te.light` | Light |
 | `te.dark` | Dark |
 | `te.darkVersion` | Dark version |
 | `te.lightVersion` | Light version |
 | `te.counterpartNone` | None (Default Light / Default Dark) |
+| `te.themePages` | Theme settings |
 | `te.colours` | Colours |
+| `te.allPage` | All colours |
+| `te.coloursNote` | Every named colour of the theme is derived from these. |
+| `te.allNote` | Every named colour, derived from the Colours page; pick one to pin it. |
+| `te.useTheme` | Use theme |
+| `te.useThemeTitle` | Load the colours of a theme, or of a theme file, into the draft |
+| `te.saveAsNewThemeTitle` | Save the draft as a new theme; the one it was loaded from stays as it was |
+| `te.baseColours` | Base colours |
 | `te.accents` | Accents |
 | `te.accentsNote` | pale fills and strong strokes are derived |
 | `te.sw.bg` | Background |
@@ -1300,7 +1314,6 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.sw.red` | Red |
 | `te.sw.yellow` | Yellow |
 | `te.paleOf` | `{name}: pale fill @{pale} (derived)` |
-| `te.advancedTheme` | role colours, every named colour |
 | `te.roles` | Role colours |
 | `te.roleUnset` | not set |
 | `te.role.page` | Page colour of page settings |
@@ -1309,7 +1322,6 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.role.border` | Outlines of nodes, notes, tables |
 | `te.role.lifeline` | Sequence lifelines |
 | `te.allColours` | `All {n} named colours` |
-| `te.allColoursNote` | derived from the swatches above; pick one to pin it |
 | `te.colorTitle` | `@{name}: {value}` |
 | `te.pinnedTitle` | `@{name}: {value} (pinned)` |
 | `te.clearPinned` | Clear pinned colours |
@@ -1341,26 +1353,49 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.arrow.open` | Open |
 | `te.arrow.filled` | Filled |
 | `te.arrow.none` | None |
-| `te.advancedStyle` | per diagram type overrides |
-| `te.perType` | Per diagram type |
-| `te.perTypeNote` | a few item settings; the rest follow the controls above |
 | `te.handFont` | Hand-drawn font |
 | `te.sameFont` | Same as the font |
-| `te.clearItems` | Clear item overrides |
+| `te.pages` | Style settings |
+| `te.global` | Global |
+| `te.pageChanged` | `{name}, changed` |
+| `te.globalNote` | Every diagram type follows these settings. |
+| `te.typeNote` | `Settings of {type} diagrams only; the rest is on Global.` |
+| `te.itemReset` | `Reset {name}` |
 | `te.styleNote` | A style draws with the colours of whatever theme a diagram uses. |
-| `te.if.nodeFill` | Node fill |
-| `te.if.groupFill` | Group fill |
-| `te.if.edgeDash` | Connector line |
-| `te.if.participantFill` | Participant fill |
-| `te.if.noteFill` | Note fill |
-| `te.if.mirror` | Participants at the bottom too |
-| `te.if.entityFill` | Table fill |
-| `te.if.entityMode` | Table layout |
-| `te.if.showTypes` | Show column types |
-| `te.if.stateFill` | State fill |
-| `te.if.transitionDash` | Transition line |
-| `te.if.rootFill` | Root fill |
-| `te.if.branchWidth` | Branch width |
+| `te.useStyle` | Use style |
+| `te.useStyleTitle` | Load the settings of a style, or of a style file, into the draft |
+| `te.saveAsNewTitle` | Save the draft as a new style; the one it was loaded from stays as it was |
+| `te.ig.nodes` | Nodes |
+| `te.ig.groups` | Groups |
+| `te.ig.connectors` | Connectors |
+| `te.ig.participants` | Participants |
+| `te.ig.messages` | Messages |
+| `te.ig.notes` | Notes |
+| `te.ig.blocks` | Blocks |
+| `te.ig.tables` | Tables |
+| `te.ig.relationships` | Relationships |
+| `te.ig.states` | States |
+| `te.ig.composites` | Composite states |
+| `te.ig.transitions` | Transitions |
+| `te.ig.root` | Root |
+| `te.ig.branches` | Branches |
+| `te.if.fill` | Fill |
+| `te.if.line` | Line |
+| `te.if.titleAlign` | Title |
+| `te.align.center` | Centred |
+| `te.align.left` | Left |
+| `te.if.mirror` | Repeat at the bottom |
+| `te.if.labelOnLine` | Labels on the line |
+| `te.if.replyLine` | Reply line |
+| `te.if.blockTags` | Tag (loop, alt…) |
+| `te.if.blockSpan` | Width |
+| `te.span.full` | All participants |
+| `te.span.touched` | Its participants |
+| `te.if.entityMode` | Layout |
+| `te.if.showTypes` | Column types |
+| `te.if.showComments` | Column comments |
+| `te.if.pkUnderline` | Underline keys |
+| `te.if.branchWidth` | Width |
 | `te.dash.solid` | Solid |
 | `te.dash.dashed` | Dashed |
 | `te.dash.dotted` | Dotted |
@@ -1377,6 +1412,8 @@ Registered by `<mmdx-theme-editor>` and `<mmdx-style-editor>` (`src/theme-editor
 | `te.preview` | Preview |
 | `te.previewOf` | `Preview in {name}` |
 | `te.diagramType` | Diagram type |
+| `te.prevType` | Previous diagram type (←) |
+| `te.nextType` | Next diagram type (→) |
 | `te.flowchart` | Flowchart |
 | `te.sequence` | Sequence |
 | `te.er` | ER |

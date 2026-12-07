@@ -67,7 +67,7 @@ Each metadata line is:
 
 | Line | Holds |
 |---|---|
-| `%%@ canvas {…}` | Format version, the diagram's `style` and `handDrawn`, page size and proportions, page background, routing default, `layout`, `mindLayout`, `composites`, `blockTags` |
+| `%%@ canvas {…}` | Format version, the diagram's `style` and `handDrawn`, page size and proportions, page background, routing default, `mindLayout`, `composites`, `blockTags` |
 | `%%@ node <id>`, `group <id>`, `edge <from>-><to>` (or `edge <edge id>`) | Flowchart item position, size, preset and style overrides |
 | `%%@ participant <id>`, `message m1`, `note n1`, `block b1`, `box box1`, `activation B:1` | Sequence diagram items |
 | `%%@ entity <name>`, `rel <A>--<B>`, `group <id>` | ER tables, relationships and subgraphs |
@@ -121,7 +121,7 @@ There are no page presets: the page is the style's canvas and the diagram's own 
 
 `canvas` also takes `blockTags` for sequence diagrams: `false` hides the kind tags (`loop`, `alt`…) in the corners of the blocks, which are shown by default (`true`) as Mermaid shows them; a block's own `showTag` still wins. See [Sequence diagrams](/guide/sequence#blocks-and-boxes).
 
-Flowcharts with subgraphs are laid out with each subgraph as a container of its own (see [the editor's auto layout](/components/editor#auto-layout)). The `"layout":"legacy"` option of 0.4 (the earlier layout, where subgraph frames could overlap) was removed in 0.5.0: a file that still has it keeps the key as written, and it has no effect. Diagrams whose nodes all have stored positions look the same either way.
+Items without a stored position are placed by the automatic layout: a flowchart, state or ER diagram is arranged as stock Mermaid arranges it (see [the editor's auto layout](/components/editor#auto-layout)). The `"layout":"legacy"` option of 0.4 (the earlier layout, where subgraph frames could overlap) was removed in 0.5.0: a file that still has it keeps the key as written, and it has no effect. Diagrams whose nodes all have stored positions look the same either way.
 
 A flowchart node's shape belongs in the Mermaid code — a bracket (`A{"…"}`) or node data (`A@{ shape: lin-cyl }`) — so the file shows the same shapes in stock Mermaid; the editor writes it there (see [Shapes](/guide/shapes)). Metadata `shape` is only for shapes Mermaid's flowchart lacks (the participant figures, the mindmap's default node); a preset never sets a shape. A mindmap node's shape is likewise its delimiters in the code (`((…))`, <code v-pre>{{…}}</code>, …); only the catalogue shapes Mermaid's mindmap has no delimiters for are kept in metadata. A state has no shape syntax: a catalogue shape for it is metadata `shape`, drawn by mmdx only. Files of mmdx 0.1–0.3 that keep Mermaid shapes in metadata still draw them; the editor's code panel offers a fix that moves them into the code. A sequence diagram's real examples look like this:
 

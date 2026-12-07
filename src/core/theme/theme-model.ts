@@ -2,7 +2,7 @@
 // accents stand for a whole schema-2 palette. Every named colour of the palette has a rule that derives it from the
 // swatches it depends on; a colour is derived only when one of its swatches differs from the theme the editor started
 // from, so a theme looks exactly as it did until one of its swatches is changed. Pinned colours (the editor's
-// Advanced section) win over what is derived. Pure: no DOM.
+// All colours page) win over what is derived. Pure: no DOM.
 //
 // The ratios are a heuristic tuned on Default Light and Default Dark: pale fills are the accent mixed into the surface,
 // strong strokes the accent darkened (lightened on a dark page), greys the text mixed into the surface.
@@ -32,7 +32,7 @@ export const SWATCH_KEYS: readonly SwatchKey[] = [...BASE_SWATCHES.map((s) => s.
 export interface ThemeModel {
   appearance: 'light' | 'dark';
   swatches: Record<SwatchKey, string>;
-  /** Palette colours set by hand (Advanced): they win over what the swatches derive. */
+  /** Palette colours set by hand (All colours): they win over what the swatches derive. */
   pinned: Record<string, string>;
 }
 

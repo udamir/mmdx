@@ -5,11 +5,10 @@ import { editKind, withEdit } from '../../kinds/registry.js';
 import { freeStrip } from '../../lib/place.js';
 import type { Direction, DiagramType } from '../../../core/model.js';
 import type { DiagramMeta } from '../../../core/meta/types.js';
-import { BASE_STYLE_ID } from '../../../core/theme/style.js';
 import type { Rect } from '../../../core/types.js';
 import type { PageToolbarApi, SequenceLayoutState } from '../../../ui/diagram/page-toolbar.js';
 import { applyMeta, diagramTypeChoices, FLOW_DIRS, setAutonumberOn, setFlowDirection, switchDiagramType } from '../../ops/doc.js';
-import { pageEff, RATIOS, setPageRatio, setPageSizeMode, setPageValue } from '../../ops/page.js';
+import { pageEff, RATIOS, setDiagramStyle, setPageRatio, setPageSizeMode, setPageValue } from '../../ops/page.js';
 import type { BarContext } from './bar-context.js';
 import type { PaletteApi } from './palette-api.js';
 
@@ -30,7 +29,7 @@ export function pageToolbarApi({ core, t, live }: BarContext, pal: PaletteApi, r
     styles: () => core.ctx.themes.styles().map((s) => [s.id, s.name] as const),
     style: () => core.result.styleId,
     setStyle: (id) => {
-      applyMeta(core, t('history.pageStyle'), { meta: setPageValue(core, 'style', id, BASE_STYLE_ID) });
+      setDiagramStyle(core, id);
       refresh();
     },
     sizeMode: () => (core.meta.canvas.w && core.meta.canvas.h ? 'custom' : 'fit'),

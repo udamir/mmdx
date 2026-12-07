@@ -32,7 +32,7 @@ export interface PageToolbarApi {
   /** Current direction, or null / undefined when the type has none (sequence). */
   direction(): string | null | undefined;
   directions(): readonly Choice[];
-  /** The registered styles (design 006) and the diagram's (optional: a host without styles has none). */
+  /** The registered styles and the diagram's (optional: a host without styles has none). */
   styles?(): readonly Choice[];
   style?(): string;
   setStyle?(id: string): void;

@@ -20,14 +20,14 @@
 </head>
 <body>
   <h1>mmdx-theme-editor playground</h1>
-  <p>A theme's colours: four base colours, six accents and, under Advanced, every named colour; the preview shows the theme in each style. The shipped theme files are read only (editing one starts a copy); saved themes stay in memory. Save (⌘S), undo (⌘Z), import / export from the ⋯ menu.</p>
+  <p>A theme's colours. The editor opens a draft with stock Mermaid's colours (Mermaid Default, or Mermaid Dark in a dark UI): <b>Use theme</b> loads a built-in, shipped or saved theme into it (or Import… a file), then edit and Save. <b>Colours</b> names the theme and sets four base colours and six accents; <b>All colours</b> has the role colours and every named colour (pick one to pin it). The preview shows the theme in each style, one diagram type at a time. The shipped themes are never overwritten (Save makes a new theme); saved themes stay in memory and are edited in place, Save as new (⋯) copies one. Save (⌘S), undo (⌘Z), export from the ⋯ menu.</p>
   <div class="bar">
     <label><input type="checkbox" id="canEdit" checked /> can-edit</label>
     <label><input type="checkbox" id="canDelete" checked /> can-delete</label>
     <label><input type="checkbox" id="dark" /> dark UI</label>
     <span id="log"></span>
   </div>
-  <mmdx-theme-editor theme="default-light" can-delete></mmdx-theme-editor>
+  <mmdx-theme-editor can-delete></mmdx-theme-editor>
   <script type="module">
     import { fetchThemeSource, memoryThemeStore } from '../../src/theme-editor.ts';
     const te = document.querySelector('mmdx-theme-editor');

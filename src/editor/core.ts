@@ -30,7 +30,7 @@ import type { BoxGeom, GeometryIndex } from '../core/render/types.js';
 import { itemKey, type ItemKind, type ItemRef, type Rect } from '../core/types.js';
 import type { TextFormat, TextFormats } from './ops/format.js';
 import { clearHighlight, HIGHLIGHT_CSS, highlightItems } from '../dom/highlight.js';
-import type { Viewport, WheelMode } from '../dom/viewport.js';
+import type { Viewport, WheelActivation, WheelMode } from '../dom/viewport.js';
 import { Dialogs, DIALOG_CSS } from '../ui/kit/dialog.js';
 import { signal, untracked, type ReadSignal } from '../reactive/signal.js';
 import { ALIASES } from '../ui/kit/base.js';
@@ -65,12 +65,17 @@ export interface EditorFeatures {
   fullscreen: boolean;
   /** The History button (shown when the editor has a `history`). */
   history: boolean;
+  /**
+   * "Edit theme…" and "Edit style…" in the theme menu: they fire `mmdx-edit-themes` for the host to open its theme
+   * or style editor. Off by default (the studio turns it on).
+   */
+  editThemes: boolean;
 }
 
 export const DEFAULT_FEATURES: EditorFeatures = {
   codePanel: true, metadataTab: true, properties: true, layers: true, pen: true, copyStyle: true, styleToolbar: true,
   pageToolbar: true, autoLayout: true, plainMermaid: true, open: false, themePicker: true, schemeToggle: true, export: true,
-  exportFormats: ['mmdx', 'mmd', 'svg', 'png'], help: true, fullscreen: true, history: true,
+  exportFormats: ['mmdx', 'mmd', 'svg', 'png'], help: true, fullscreen: true, history: true, editThemes: false,
 };
 
 /** What the inline text editor offers the toolbar: its selection's formats, and formatting it. */
@@ -222,8 +227,10 @@ export interface EditorCoreOptions {
   theme?: string;
   themeDark?: string;
   compact?: boolean | 'auto';
-  /** What the mouse wheel does on the canvas (default `always`). */
+  /** What the mouse wheel does on the canvas (default `zoom`). */
   wheel?: WheelMode;
+  /** When the wheel reaches the canvas (default `focus`: once the editor is active). */
+  wheelActivation?: WheelActivation;
   /** CSS of the installed modules' that is not in their `css` (adopted after the editor's own). */
   css?: readonly string[];
 }
@@ -413,7 +420,7 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
       areaClass: 'canvas-wrap',
       initialMode: 'edit',
       canvas: {
-        interaction: 'pan-zoom', wheel: o.wheel ?? 'always', panOnDrag: false, minK: 0.05, maxK: 6, pad: 16, svgClass: 'canvas', part: 'canvas',
+        interaction: 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: false, minK: 0.05, maxK: 6, pad: 16, svgClass: 'canvas', part: 'canvas',
         // fit() fills the free part of the canvas: clear of the open panel stacks and the tool dock (the shell measures
         // them), leaving room above the page for its badge
         insets: () => {
@@ -529,6 +536,8 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
         return f.layers;
       case 'history':
         return f.history;
+      case 'editThemes':
+        return f.editThemes;
       default:
         return true;
     }

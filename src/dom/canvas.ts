@@ -62,6 +62,10 @@ export interface CanvasOptions {
   pageClass?: string;
   /** Called after every pan / zoom (after the transform is applied). */
   onView?: (v: ViewState) => void;
+  /** Whether scrolling over the canvas reaches its view (the viewport's `active`; the kernel's wheel activation). */
+  active?: () => boolean;
+  /** A ⌘ / Ctrl + wheel or a pinch left to the page because the canvas is not active. */
+  onInactiveZoom?: () => void;
 }
 
 /** What `show()` paints: a render's defs, page and body, plus optional runs and overlay layers. */
@@ -181,6 +185,8 @@ export class DiagramCanvas {
       ...(o.pad !== undefined ? { pad: o.pad } : {}),
       insets: () => this.insets(),
       onChange: (v) => this.onChange(v),
+      ...(o.active ? { active: o.active } : {}),
+      ...(o.onInactiveZoom ? { onInactiveZoom: o.onInactiveZoom } : {}),
     });
     if (this.bounds) this.vpt.setBounds(this.bounds, { fit: true });
   }

@@ -81,7 +81,7 @@ Each attribute sets the `EditorOptions` option of the same name in camelCase (`r
 | — | `adapter` | `DocumentAdapter` | — | `{ load, save, subscribe? }`: the Save button, ⌘S, the conflict dialog and live updates. Setting another adapter loads its document |
 | — | `value` | `string` | `''` | The source when there is no adapter. Reading it returns the current source |
 | `read-only` | `readOnly` | `boolean` | `false` | View mode only: no editing, links open on click |
-| `features` | `features` | `Partial<EditorFeatures>` or `string` | all on except `open` | The parts that are on. The attribute (and a string property) lists them like the viewer's `controls` (`features="pen code-panel layers"`, or `none`); the object turns parts off. See [Features](#features) |
+| `features` | `features` | `Partial<EditorFeatures>` or `string` | all on except `open` and `editThemes` | The parts that are on. The attribute (and a string property) lists them like the viewer's `controls` (`features="pen code-panel layers"`, or `none`); the object turns parts off. See [Features](#features) |
 | — | `history` | `HistoryAdapter \| readonly StaticVersion[] \| null` | — | The document's versions, newest first (`[{ id, message?, author?, date?, source }]`): the tool dock gets a History button |
 | — | `panels` | `{ code?, properties?, layers? }` | remembered, else all open | Which of Edit mode's side panels are open |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where UI preferences are kept (panels, light / dark, theme pick); never the document. `memoryStorage()`, `localStorageAdapter()` and `preloadedStorage(read, write)` come from `@mmdx/studio/adapters` |
@@ -92,7 +92,8 @@ Each attribute sets the `EditorOptions` option of the same name in camelCase (`r
 | `theme-dark` | — | `string` | — | The theme while the chrome is dark; `auto` picks the dark theme linked to `theme` |
 | `ui` | — | `'light' \| 'dark' \| 'auto'` | `auto` | Chrome colour scheme |
 | `compact` | — | `boolean \| 'auto'` | `auto` | The compact chrome (smaller, icon-only); automatic on small hosts |
-| `wheel` | — | `'always' \| 'zoom' \| 'ctrl' \| 'never'` | `always` | The mouse wheel on the canvas: `always` pans (⌘ / Ctrl + wheel or a pinch zooms); `zoom` zooms at the pointer (Shift + wheel and a sideways scroll pan); `ctrl` and `never` as in the viewer |
+| `wheel` | — | `'zoom' \| 'always' \| 'ctrl' \| 'never'` | `zoom` | The mouse wheel on the canvas once the editor is active: `zoom` zooms at the pointer (Shift + wheel and a sideways scroll pan, a pinch zooms); `always` pans (⌘ / Ctrl + wheel or a pinch zooms); `ctrl` and `never` as in the viewer |
+| `wheel-activation` | — | `'focus' \| 'always'` | `focus` | `focus`: the wheel, a pinch and touch reach the canvas once the editor is clicked or focused (until the focus leaves it or Esc), so an editor in a long page scrolls with it till then; `always`: at once — for an editor that fills the page. As in the [viewer](/components/viewer) |
 | — | `modules` | `readonly EditorModule[]` | `DEFAULT_MODULES` | The editor's feature modules (advanced: add or replace modules; a host's module is typed with `EditorModule`, whose scope's `core` is an `EditorModuleApi`) |
 | — | `themeSource` | `ThemeSource` | `configure({ themeSource })` | Where themes the page has not loaded come from |
 | — | `styleSource` | `StyleSource` | — | Styles of the host (`{ list, get, subscribe? }`): every style of the source is registered when it is set, so diagrams that name one (`%%@ canvas {"style": …}`) draw with it. See [Styles](/guide/themes#styles) |
@@ -153,6 +154,7 @@ All events bubble and are composed. Types: `EditorEventMap`.
 | `mmdx-export` | `{ kind, name: string, data: string \| Blob, type: string }` | yes | Before an export downloads. Cancel it to upload instead |
 | `mmdx-link` | `{ href: string, id: string \| null }` | yes | A link is clicked in View mode. Cancel it to route the link yourself |
 | `mmdx-ui` | `{ ui: 'light' \| 'dark' }` | no | The user switched the light / dark toggle |
+| `mmdx-edit-themes` | `{ tab: 'theme' \| 'style' }` | no | **Edit theme…** or **Edit style…** in the theme menu (the `editThemes` feature): open your theme or style editor on that tab |
 | `mmdx-fullscreen-request` | `{ enter: boolean }` | yes | Before the full-screen button enters or leaves full screen |
 | `mmdx-fullscreen` | `{ active: boolean }` | no | Full screen started or ended |
 | `mmdx-error` | `{ diagnostics: Diagnostic[] }` | no | A load, save or export failed, or fonts were not embedded into a PNG |
@@ -164,7 +166,7 @@ All events bubble and are composed. Types: `EditorEventMap`.
 
 ## Features
 
-`features` turns parts of the editor on and off. The object form is merged with the defaults, so it only needs the parts to turn off (or `open` to turn on); the attribute and the string form list the parts that are on, in kebab-case or camelCase (`code-panel` or `codePanel`), and everything not listed is off (`exportFormats` keeps its default). Changing features reinstalls the modules in place; an open History stays.
+`features` turns parts of the editor on and off. The object form is merged with the defaults, so it only needs the parts to turn off (or `open` and `editThemes` to turn on); the attribute and the string form list the parts that are on, in kebab-case or camelCase (`code-panel` or `codePanel`), and everything not listed is off (`exportFormats` keeps its default). Changing features reinstalls the modules in place; an open History stays.
 
 ```ts
 editor.features = { pen: false, export: false };   // all on except these
@@ -184,13 +186,14 @@ editor.features = 'code-panel properties layers';  // only these
 | `autoLayout` | `true` | The `autoLayout` action: forget the manual positions of the whole diagram (hosts offer it through `editor.instance.core.run('autoLayout')`) |
 | `plainMermaid` | `true` | `plainMermaid()`: the diagram rendered by stock Mermaid in a dialog (in a bundled app, give it Mermaid with `configure({ mermaid: () => import('mermaid') })`) |
 | `open` | `false` | Opening files: dropping `.mmdx`, `.mmd`, `.md` (its first Mermaid block), `.txt` or a `.json` layout sidecar on the canvas, and the `openFiles` action |
-| `themePicker` | `true` | The theme menu in the view parameters |
+| `themePicker` | `true` | The theme menu in the view parameters (themes of the current light / dark appearance; in Edit mode also the diagram's styles) |
 | `schemeToggle` | `true` | The light / dark toggle next to the theme menu; turn it off when the host sets `ui` |
 | `export` | `true` | Export in the view parameters, and `exportAs()` |
 | `exportFormats` | `['mmdx', 'mmd', 'svg', 'png']` | The export formats offered (object form only) |
 | `help` | `true` | The `?` help button and popup |
 | `fullscreen` | `true` | The full-screen button on the zoom bar |
 | `history` | `true` | The History button (shown when the editor has a `history`) |
+| `editThemes` | `false` | **Edit theme…** under the theme menu's themes and **Edit style…** under its styles: they send `mmdx-edit-themes` with `{ tab: 'theme' }` or `{ tab: 'style' }`, for the host to open its theme or style editor (`<mmdx-studio>` turns it on and opens its Theme & style dialog) |
 
 ## Panels and tools
 
@@ -204,7 +207,7 @@ editor.features = 'code-panel properties layers';  // only these
 
 ## Styles and presets
 
-- **The diagram's style**: the page toolbar has a **Style** choice (Clean, Sketch, Mermaid and the styles the host registers or gives through `styleSource`), and Properties → Page has **Style** and a **Hand-drawn** slider; they write `%%@ canvas {"style": …, "handDrawn": …}`. The theme menu changes only the colours. See [Styles](/guide/themes#styles).
+- **The diagram's style**: the page toolbar has a **Style** choice (Clean, Sketch, Mermaid and the styles the host registers or gives through `styleSource`), and Properties → Page has **Style** and a **Hand-drawn** slider; they write `%%@ canvas {"style": …, "handDrawn": …}`. In Edit mode the theme menu (view parameters) has a **Styles** column beside the themes that sets the style the same way; its themes column changes only the colours and lists the themes of the current light / dark appearance. See [Styles](/guide/themes#styles).
 - **Page settings**: the page toolbar and Properties set the background, grid, proportions, routing, padding and, per type, the sequence spacing, **Block kind tags** (`blockTags`) and the state diagram's **Composite colours** (`composites`) directly; there are no page presets.
 - **Fill style**: items with a fill (nodes, groups, participants, notes, blocks, boxes, tables, states, composites, mindmap nodes) have a **Fill style** field in Properties: solid, hachure, cross-hatch, dots, zigzag or none.
 - **Presets**: the preset picker lists Default, the diagram's presets (`%%@ style.<kind> <name>`) and **Save as preset**, every tile drawn in the selected item's own shape. Save as preset keeps the item's look but not its shape, and **Reset style** keeps the item's shape.
@@ -212,7 +215,7 @@ editor.features = 'code-panel properties layers';  // only these
 
 ## Auto layout
 
-Items without a stored position are placed by the automatic layout, which arranges a diagram as stock Mermaid does: the same layout engine (dagre, as Mermaid ships it), Mermaid's spacing between ranks and between nodes, and room for edge labels, so a plain Mermaid file opens with its nodes where Mermaid puts them (mmdx's own shapes and sizes aside). A diagram with more than 500 links, which Mermaid does not draw, is laid out by a faster layered layout. In a flowchart, a subgraph that a link from outside reaches into is laid out together with its parent, its nodes ranked among the nodes around it, inside its frame. A subgraph on its own is laid out as a container of its own, in its `direction`, or without one across its parent's (left to right in a top-to-bottom flowchart, top to bottom otherwise), as Mermaid does; it then moves as one box in its parent. Subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends (they go around it). A connector to a subgraph ends on its frame.
+Items without a stored position are placed by the automatic layout, which arranges a flowchart, an ER diagram or a state diagram as stock Mermaid does: the same layout engine (dagre, as Mermaid ships it), Mermaid's spacing between ranks and between nodes, and room for edge labels, so a plain Mermaid file opens with its nodes where Mermaid puts them (mmdx's own shapes and sizes aside). A diagram with more than 500 links, which Mermaid does not draw, is laid out by a faster layered layout. In a flowchart, a subgraph that a link from outside reaches into is laid out together with its parent, its nodes ranked among the nodes around it, inside its frame. A subgraph on its own is laid out as a container of its own, in its `direction`, or without one across its parent's (left to right in a top-to-bottom flowchart, top to bottom otherwise), as Mermaid does; it then moves as one box in its parent. Subgraphs never overlap, and connectors do not cross a subgraph that holds neither of their ends (they go around it). A connector to a subgraph ends on its frame.
 
 Moving an item by hand pins the auto-placed ones where they are and stores their positions, and from then on the diagram keeps them. When some items have stored positions and others do not, the rules apply per subgraph:
 
@@ -235,7 +238,7 @@ The tools below Pointer add things to the diagram. Each diagram type offers what
 | Shapes | `S` | The [shape palette](#shapes) | Every Mermaid shape, by section | Participants, notes, blocks | A table, with the diagram's table presets | The 7 mindmap shapes, as a child of the selected node | State, start, end, choice, fork, join, composite state, note |
 | Image | `G` | Drag it onto the canvas (or click it: the middle) for an [image](#images) with the placeholder | An image node | — | — | A node with a picture (metadata `img`) | A state with a picture (metadata `img`) |
 
-Everything else is made where you work, without a dock tool: a text block is a shape of the Shapes menu (the "T"), an icon is set on the selected items from the floating toolbar or Properties ([icons](#icons)), a container wraps the selection with ⌘G, and a connector is drawn from a node's connection handles. The tooltips and the `?` popup show the keys. The pickers load the first time one opens.
+Everything else is made where you work, without a dock tool: a text block is a shape of the Shapes menu (the "T"), an icon is set on the selected items from the floating toolbar or Properties ([icons](#icons)), a container wraps the selection with ⌘G, and a connector is drawn from a node's connection handles (dropped back onto its own node, it connects the node to itself, `A --> A`). The tooltips and the `?` popup show the keys. The pickers load the first time one opens.
 
 ### Shapes
 
@@ -391,7 +394,7 @@ States, composites, transitions and notes are edited like flowchart nodes, subgr
 | `Del` / `⌫` | A state with its texts, transitions, notes, link and style lines (the other ends stay); a composite with states asks: Cancel, Keep contents, Delete with contents |
 | `⌘C` / `⌘V`, `⌘D`, Alt-drag | Copies of states and composites with new ids, what they hold and the transitions between the copies |
 
-A state's image works as a flowchart image node's, in metadata: the Image button adds a state titled "Image" with the placeholder picture (`img: ""`, 200 × 200, caption below, the aspect kept), and the toolbar's **Change image** gives it a picture or an icon (`icon`), its settings the icon's frame or the picture's fit and the caption's side, Properties its size and **Keep aspect ratio**; a plain state has no Icon button; the toolbar's shape picker keeps a catalogue shape in metadata `shape` (mmdx only). The page's Direction writes the top-level `direction` line, and the page presets include **Coloured composites** (`composites: "palette"`). A `:::class` with no `classDef` and no preset of that name is listed in Problems.
+A state's image works as a flowchart image node's, in metadata: the Image button adds a state titled "Image" with the placeholder picture (`img: ""`, 200 × 200, caption below, the aspect kept), and the toolbar's **Change image** gives it a picture or an icon (`icon`), its settings the icon's frame or the picture's fit and the caption's side, Properties its size and **Keep aspect ratio**; a plain state has no Icon button; the toolbar's shape picker keeps a catalogue shape in metadata `shape` (mmdx only). The page's Direction writes the top-level `direction` line, and its **Composite colours** setting gives each composite a colour of its own (`composites: "palette"`). A `:::class` with no `classDef` and no preset of that name is listed in Problems.
 
 ## Saving
 

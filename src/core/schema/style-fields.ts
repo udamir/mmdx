@@ -2,9 +2,8 @@
 // (prototype style-fields.js). The page fields the prototype added to FIELD_DEFS at run time (`background`,
 // `border`, `gap`, `rowH`, `mirror`, `blockSpan`) are declared here statically.
 import { FILL_STYLES } from '../style.js';
-import { DIAGRAM_TYPES } from '../kinds/info.js';
 import { PARTICIPANT_SHAPES, pickerShapes } from '../shapes/catalog.js';
-import type { BuiltinType, DiagramType, ItemKind } from '../types.js';
+import type { ItemKind } from '../types.js';
 import { ROUTINGS } from '../style.js';
 
 export type FieldType = 'color' | 'number' | 'select' | 'range' | 'bool' | 'toggle';
@@ -87,79 +86,6 @@ export const STYLE_FIELDS: Readonly<Record<ItemKind, readonly string[]>> = {
   activation: ['fill', 'stroke', 'strokeWidth', 'dash', 'barW'],
   box: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'dash', 'text', 'labelSize'],
 };
-
-/** State diagram states: no stack or wrap toggle (labels wrap at 200, as Mermaid's). */
-const STATE_NODE_FIELDS: readonly string[] = ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'radius', 'shape', 'dash'];
-
-/** Mindmap nodes: no stack, wrap or alignment (labels wrap at Mermaid's maxNodeWidth). */
-const MIND_NODE_FIELDS: readonly string[] = ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'fontSize', 'fontWeight', 'radius', 'shape'];
-
-export interface ThemeSectionItem {
-  key: string;
-  label: string;
-  fields: readonly string[];
-  /** The preview sample when it is not the item key's (ui/item-preview: `mm-node`…). */
-  preview?: string;
-}
-
-/** A section of the theme editor's Style part (design 006): its title and item types, one tile each. */
-export interface ThemeSection {
-  title: string;
-  items: readonly ThemeSectionItem[];
-}
-
-const SECTION_UI: Readonly<Record<BuiltinType, ThemeSection>> = {
-  flowchart: { title: 'Flowchart', items: [
-    { key: 'node', label: 'Node', fields: STYLE_FIELDS.node },
-    { key: 'group', label: 'Group (subgraph)', fields: STYLE_FIELDS.group },
-    { key: 'edge', label: 'Connector', fields: STYLE_FIELDS.edge },
-  ] },
-  sequence: { title: 'Sequence', items: [
-    { key: 'participant', label: 'Participant', fields: STYLE_FIELDS.participant },
-    { key: 'message', label: 'Message', fields: STYLE_FIELDS.message },
-    { key: 'note', label: 'Note', fields: STYLE_FIELDS.note },
-    { key: 'block', label: 'Block (loop / alt / opt)', fields: STYLE_FIELDS.block },
-    { key: 'box', label: 'Box (participant group)', fields: STYLE_FIELDS.box },
-    { key: 'lifeline', label: 'Lifeline', fields: ['color', 'width', 'dash'] },
-    { key: 'activation', label: 'Activation (process)', fields: STYLE_FIELDS.activation },
-  ] },
-  er: { title: 'ER diagram', items: [
-    { key: 'entity', label: 'Table', fields: STYLE_FIELDS.entity },
-    { key: 'rel', label: 'Relationship', fields: STYLE_FIELDS.rel },
-  ] },
-  mindmap: { title: 'Mindmap', items: [
-    { key: 'root', label: 'Root', fields: MIND_NODE_FIELDS, preview: 'mm-root' },
-    { key: 'node', label: 'Node', fields: MIND_NODE_FIELDS, preview: 'mm-node' },
-    { key: 'branch', label: 'Branch', fields: ['width'], preview: 'mm-branch' },
-  ] },
-  state: { title: 'State diagram', items: [
-    { key: 'node', label: 'State', fields: STATE_NODE_FIELDS, preview: 'st-state' },
-    { key: 'start', label: 'Start', fields: ['fill', 'w'], preview: 'st-start' },
-    { key: 'end', label: 'End', fields: ['fill', 'stroke', 'strokeWidth', 'w'], preview: 'st-end' },
-    { key: 'choice', label: 'Choice', fields: ['fill', 'stroke', 'strokeWidth', 'w'], preview: 'st-choice' },
-    { key: 'fork', label: 'Fork / join', fields: ['fill', 'w', 'h'], preview: 'st-fork' },
-    { key: 'composite', label: 'Composite state', fields: STYLE_FIELDS.group, preview: 'st-composite' },
-    { key: 'note', label: 'Note', fields: [...STYLE_FIELDS.note, 'color'], preview: 'st-note' },
-    { key: 'transition', label: 'Transition', fields: STYLE_FIELDS.edge, preview: 'st-transition' },
-  ] },
-};
-
-/**
- * What the theme editor's Style part shows, per diagram type (in UI order): the style of each item type.
- * The built-in types', then the kind plugins' (`registerThemeSection`; live: a registered section is added).
- */
-export const THEME_SECTIONS: readonly (ThemeSection & { type: DiagramType })[] = DIAGRAM_TYPES.filter((t) => Object.hasOwn(SECTION_UI, t)).map((type) => ({ type, ...SECTION_UI[type as BuiltinType] }));
-
-/** A kind plugin's theme editor section (A11e), after the built-in ones; registering a type again replaces it. */
-export function registerThemeSection(type: DiagramType, section: ThemeSection): void {
-  const list = THEME_SECTIONS as (ThemeSection & { type: DiagramType })[];
-  const at = list.findIndex((s) => s.type === type);
-  if (at >= 0) list[at] = { type, ...section };
-  else list.push({ type, ...section });
-}
-
-/** The theme editor section of a diagram type (an empty one for a type that declares none). */
-export const themeSection = (type: DiagramType): ThemeSection => THEME_SECTIONS.find((s) => s.type === type) ?? { title: type, items: [] };
 
 /** The stored key of a field (`pshape` → `shape`). */
 export const fieldKey = (name: string): string => FIELD_DEFS[name]?.key ?? name;

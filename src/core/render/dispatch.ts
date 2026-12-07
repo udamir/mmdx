@@ -11,7 +11,7 @@ import type { Rect } from '../types.js';
 import { toNumber } from '../validate.js';
 import type { RenderEnv, SubResult, RenderContext, RenderOptions, RenderResult } from './types.js';
 import type { Kinds } from '../kind/types.js';
-import { applyLook } from './look.js';
+import { applyLook, readableLabels } from './look.js';
 import { effectivePage, fitPage, gridPattern, isClear, pageBounds, pageScene } from './page.js';
 
 
@@ -44,7 +44,10 @@ export function renderWith(kinds: Kinds, model: DiagramModel, meta: DiagramMeta,
   const grid = ctx.color(canvas.grid ?? theme.canvas.grid);
   const defs = [...r.defs];
   if (grid) defs.push(gridPattern(ctx, grid));
-  const body = applyLook(r.body, defs, { handDrawn, fillStyle: theme.look.fillStyle, meta, paper, idPrefix: ctx.idPrefix });
+  const ink = ctx.color(theme.palette['ink']);
+  // labels in a colour that reads on their fill first (a palette or literal fill in any theme), then the style's look
+  const readable = readableLabels(r.body, { paper, ...(ink ? { ink } : {}) });
+  const body = applyLook(readable, defs, { handDrawn, fillStyle: theme.look.fillStyle, meta, paper, idPrefix: ctx.idPrefix, ...(ink ? { ink } : {}) });
   const out: RenderResult = {
     defs,
     body,

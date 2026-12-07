@@ -39,7 +39,7 @@ export function ensureBuiltinThemes(): Promise<void> {
 export const registerBuiltinThemes = (): Promise<void> => ensureBuiltinThemes();
 
 /**
- * Registers style files (design 006) into the shared registry: a diagram names one with `%%@ canvas {"style": …}`.
+ * Registers style files into the shared registry: a diagram names one with `%%@ canvas {"style": …}`.
  * A file with the id of a registered style replaces it. Returns the validation diagnostics.
  */
 export function registerStyles(styles: Iterable<unknown>): Diagnostic[] {

@@ -22,7 +22,7 @@ Every component reports what happens through DOM `CustomEvent`s named `mmdx-*`, 
 ## Dispatch rules
 
 - **Bubbles, composed**: every `mmdx-*` event is created as `new CustomEvent(type, { detail, bubbles: true, composed: true, cancelable })`. `cancelable` is `false` unless the tables below say otherwise.
-- **Target**: the custom element itself. `DiagramViewer`, `DiagramEditor`, `DiagramDiff` and `ThemeEditor` used without the element dispatch on the `host` element passed to their constructor. `DiffSession` dispatches nothing itself: it calls the `emit(type, detail, cancelable)` function of its options.
+- **Target**: the custom element itself. `DiagramViewer`, `DiagramEditor`, `DiagramDiff`, `ThemeEditor` and `StyleEditor` used without the element dispatch on the `host` element passed to their constructor. `DiffSession` dispatches nothing itself: it calls the `emit(type, detail, cancelable)` function of its options.
 - **Return value**: the components check the result of `dispatchEvent()`; when a cancelable event was prevented they stop the action, as listed below.
 - **Destroyed components**: the viewer, the editor and the diff emit nothing while they are being destroyed (an element removed from the page), so modules closing on the way out send no events.
 - **Inside other components**: an editor inside `<mmdx-studio>` dispatches inside the studio's shadow root; listeners outside see the event retargeted to `<mmdx-studio>`, and `e.composedPath()[0]` is the inner element.
@@ -119,6 +119,7 @@ Typed by `EditorEventMap` (`@mmdx/studio/editor`), which also declares the Histo
 | `mmdx-fullscreen-request` | `{ enter: boolean }` | yes | yes | As on the viewer |
 | `mmdx-fullscreen` | `{ active: boolean }` | no | yes | As on the viewer |
 | `mmdx-ui` | `{ ui: 'light' \| 'dark' }` | no | yes | The user picked light or dark with the scheme toggle |
+| `mmdx-edit-themes` | `{ tab: 'theme' \| 'style' }` | no | yes | **Edit theme…** or **Edit style…** in the theme menu, with the `editThemes` feature on (off by default): the host opens its theme or style editor on that tab. `<mmdx-studio>` opens its Theme & style dialog |
 | `mmdx-error` | `{ diagnostics: Diagnostic[] }` | no | yes | The adapter's load failed (`load.failed`), a save failed (`save.failed`), an export failed (`export.failed`), a PNG export used local fonts (`export.font-missing`, `warning`: one diagnostic, the families in `params.fonts`) or left out remote images whose host does not allow CORS (`export.image-missing`, `warning`) |
 
 Saving runs `mmdx-save` → `adapter.save(source, { version })` → `mmdx-saved`, or `mmdx-conflict` and the dialog, or `mmdx-error` when the adapter throws.
@@ -177,7 +178,7 @@ Typed by `ThemeEditorEventMap` (`@mmdx/studio/theme-editor`, which also exports 
 | `mmdx-theme-save` | `{ theme: ThemeFile }` | yes | yes | A validated theme is about to be written to the store (`detail.theme` is a copy) |
 | `mmdx-theme-saved` | `{ theme: ThemeFile; version: string }` | no | yes | The store saved the theme (`version` from the store); it is registered in the shared registry, so open viewers and editors redraw with it |
 | `mmdx-theme-dirty` | `{ id: string; dirty: boolean }` | no | yes | The draft became dirty or clean |
-| `mmdx-theme-select` | `{ id: string }` | no | yes | A theme was opened (picked in Start from), including the first one when the library loads |
+| `mmdx-theme-select` | `{ id: string }` | no | yes | A theme was loaded into the draft (Use theme, `theme`, Import: the file's id) or a new draft opened (`mermaid-default`, `mermaid-dark`…), including the first one when the library loads |
 | `mmdx-theme-close` | `{ id: string }` | no | yes | The dialog presentation closed (after the unsaved-changes question) |
 
 A store conflict on save opens a dialog (Cancel, Load theirs, Overwrite) instead of an event.
@@ -191,7 +192,7 @@ Typed by `StyleEditorEventMap` (`@mmdx/studio/style-editor`, which also exports 
 | `mmdx-style-save` | `{ style: StyleFile }` | yes | yes | A validated style is about to be written to the store (`detail.style` is a copy) |
 | `mmdx-style-saved` | `{ style: StyleFile; version: string }` | no | yes | The store saved the style; it is registered in the shared registry, so open diagrams that use it redraw |
 | `mmdx-style-dirty` | `{ id: string; dirty: boolean }` | no | yes | The draft became dirty or clean |
-| `mmdx-style-select` | `{ id: string }` | no | yes | A style was opened (picked in Start from), including the first one |
+| `mmdx-style-select` | `{ id: string }` | no | yes | A style was loaded into the draft (Use style, `style-id`, Import: the file's id) or a new draft opened (`mermaid`), including the first one |
 | `mmdx-style-close` | `{ id: string }` | no | yes | The dialog presentation closed (after the unsaved-changes question) |
 
 ## `<mmdx-studio>`

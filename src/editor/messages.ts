@@ -55,7 +55,7 @@ export const EDITOR_MESSAGES: Messages = {
   'page.proportions': 'Proportions', 'page.free': 'Free', 'page.customRatio': 'Custom…', 'page.ratioW': 'Proportion width', 'page.ratioH': 'Proportion height',
   'page.wh': 'W × H', 'page.width': 'Page width', 'page.height': 'Page height', 'page.fitsContent': 'Fits the content — switch to Custom to set it',
   'page.lock': 'Lock proportions', 'page.unlock': 'Unlock proportions', 'page.seqLayout': 'Sequence layout', 'page.style': 'Style', 'page.mindLayout': 'Mindmap', 'page.stateLayout': 'State diagram', 'page.colorBy': 'Colours', 'page.colorByBranch': 'by branch', 'page.colorByDepth': 'by depth',
-  'page.badgeTip': '{type} — click for the page settings (type, preset, background, size…)',
+  'page.badgeTip': '{type} — click for the page settings (type, style, background, size…)',
   'presets.default': 'default', 'presets.autoArrow': 'auto → {name}',
   'presets.tip': 'Style preset "{name}" of this diagram', 'presets.tipAuto': 'Automatic: the preset the Mermaid class names',
   'presets.tipDefault': 'The default style', 'presets.tipModified': 'modified on this item (Save as preset keeps it as a preset)',

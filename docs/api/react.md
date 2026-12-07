@@ -7,7 +7,7 @@ import React from 'react';
 import '@mmdx/studio/viewer';
 import { createReactWrappers } from '@mmdx/studio/react';
 
-const { MmdxViewer } = createReactWrappers(React); // also MmdxEditor, MmdxThemeEditor, MmdxStudio, MmdxDiff
+const { MmdxViewer } = createReactWrappers(React); // also MmdxEditor, MmdxThemeEditor, MmdxStyleEditor, MmdxStudio, MmdxDiff
 
 <MmdxViewer source={source} controls="zoom fullscreen" onMmdxRender={(e) => console.log(e.detail)} />;
 ```
@@ -43,6 +43,7 @@ interface MmdxReactComponents {
   MmdxViewer: unknown;
   MmdxEditor: unknown;
   MmdxThemeEditor: unknown;
+  MmdxStyleEditor: unknown;
   MmdxStudio: unknown;
   MmdxDiff: unknown;
 }

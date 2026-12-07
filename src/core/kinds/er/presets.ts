@@ -29,7 +29,7 @@ export const erGroupPreset = (g: ErGroup, meta: DiagramMeta, P: ErPresets): stri
 export const relPreset = (r: ErRel, meta: DiagramMeta): string => ownPreset(meta.rels?.[r.id]);
 
 /**
- * An attribute's look (or the title's, `__title`): its own highlight keys. Attributes have no presets (design 006):
+ * An attribute's look (or the title's, `__title`): its own highlight keys. Attributes have no presets:
  * an old file's `preset` is ignored (the Issues panel lists it).
  */
 export function attrLook(hl: Readonly<Record<string, AttrHighlight>> | undefined, name: string): AttrHighlight {

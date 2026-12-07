@@ -73,7 +73,7 @@ A diagram type is a set of kinds in a folder of its own ([Architecture → Diagr
 
 ## Tests
 
-`pnpm test` runs every `tests/**/*.test.ts` with Vitest (Node environment, jsdom where a test needs the DOM): unit and geometry tests of the core, golden SVG snapshots of the examples, security tests, and DOM tests of the canvas, the blocks, the kernel and the elements. Add a test next to the area you change; UI blocks also get a story.
+`pnpm test` runs every `tests/**/*.test.ts` with Vitest (Node environment, jsdom where a test needs the DOM): unit and geometry tests of the core, golden SVG snapshots of the examples, security tests, and DOM tests of the canvas, the blocks, the kernel and the elements. `tests/examples/` opens every example (and every version of its history), diff sample, docs diagram and demo sample in the editor and fails when its Problems list is not empty; a sample written for an earlier version gets the Problems list's own fixes. Add a test next to the area you change; UI blocks also get a story.
 
 Run one file or one name while you work:
 

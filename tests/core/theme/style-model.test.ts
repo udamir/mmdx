@@ -1,5 +1,6 @@
-// The style editor's simplified style (design 006): a few controls write a style file — radius in Clean's
-// proportions, weight and text size multipliers, arrow head and curve — and only the controls that changed.
+// The style editor's simplified style (design 006): a few controls for every diagram type write a style file — radius
+// in Clean's proportions, weight and text size multipliers of the style the draft was loaded from, arrow head and
+// curve — and only the controls that changed; a type's own settings are item fields by path.
 import { describe, expect, it } from 'vitest';
 import { ThemeRegistry } from '../../../src/core/theme/registry.js';
 import { validateStyle } from '../../../src/core/theme/style.js';
@@ -22,6 +23,8 @@ describe('style model', () => {
   it('an untouched model writes only the head', () => {
     const f = styleFileOf({ start: clean, clean, model: styleModelOf(clean), head });
     expect(f).toEqual({ id: 'mine', name: 'Mine', extends: 'clean' });
+    // a new draft: stock Mermaid's look, nothing of its own
+    expect(styleFileOf({ start: mermaid, clean, model: styleModelOf(mermaid), head: { ...head, extends: 'mermaid' } })).toEqual({ id: 'mine', name: 'Mine', extends: 'mermaid' });
     expect(changedControls(styleModelOf(clean), styleModelOf(clean)).size).toBe(0);
   });
 
@@ -85,5 +88,24 @@ describe('style model', () => {
     const s2 = r2.style('mine');
     const off = styleFileOf({ start: s2, clean, model: { ...styleModelOf(s2), handFont: '' }, head, own: withHand });
     expect(off.look).toEqual({ handDrawn: 30 });
+  });
+
+  it('round trip: a saved style reads back as the same controls, and writes itself again', () => {
+    const m = { ...styleModelOf(clean), handDrawn: 30, fillStyle: 'cross-hatch' as const, font: 'Georgia, serif', handFont: 'Comic Neue, cursive', radius: 4, weight: 1.4, textSize: 1.15, arrow: 'none' as const, curve: 'straight' as const, items: { 'sequence.layout.blockSpan': 'touched' } };
+    const file = styleFileOf({ start: clean, clean, model: m, head });
+    expect(validateStyle({ ...file, schemaVersion: 1 }).diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const r = new ThemeRegistry();
+    r.registerStyle(file);
+    const start = r.style('mine');
+    const back = styleModelOf(start);
+    // weight and text size are multipliers of the loaded style: 1 again
+    expect(back).toEqual({ ...m, weight: 1, textSize: 1, items: {} });
+    expect(start.sequence?.layout?.blockSpan).toBe('touched');
+    // edited in place, untouched: the same file
+    expect(styleFileOf({ start, clean, model: back, head, own: file })).toEqual(file);
+    // and a further change scales what was saved (Clean's 1.6 × 1.4 = 2.2, twice that)
+    expect(start.flowchart?.node?.strokeWidth).toBe(2.2);
+    const again = styleFileOf({ start, clean, model: { ...back, weight: 2 }, head, own: file });
+    expect(again.flowchart?.node?.strokeWidth).toBe(4.4);
   });
 });

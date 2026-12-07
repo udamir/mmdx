@@ -68,7 +68,7 @@ export function baseStyle(meta: { styles: Record<string, Record<string, unknown>
 }
 
 /**
- * The presets of a kind: the diagram's own `style.<kind>` entries (design 006: themes and styles hold none), without the
+ * The presets of a kind: the diagram's own `style.<kind>` entries (themes and styles hold none), without the
  * diagram-wide base style (`_base`, a layer of every item, not a preset).
  */
 export function presets(own: Record<string, unknown> | undefined): Record<string, StyleProps> {

@@ -5,7 +5,7 @@ import { Owner } from '../reactive/owner.js';
 import { registerMessages } from '../i18n.js';
 import type { StaticVersion } from '../adapters/history.js';
 import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, StyleSource, ThemeSource } from '../ports.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { TOOLBAR_MESSAGES } from '../ui/messages/toolbar.js';
 import { ensureBuiltinThemes } from '../platform/themes.js';
 import type { CoreContext } from '../core/context.js';
@@ -31,7 +31,7 @@ export interface EditorOptions {
   autosave?: number | false;
   storage?: StorageAdapter;
   themeSource?: ThemeSource;
-  /** Styles the diagram may name besides the built-in ones (design 006). */
+  /** Styles the diagram may name besides the built-in ones. */
   styleSource?: StyleSource;
   ui?: 'light' | 'dark' | 'auto';
   /** The diagram theme the host sets (the user's pick in the theme menu wins; component architecture §7.5). */
@@ -40,8 +40,10 @@ export interface EditorOptions {
   themeDark?: string;
   /** The `compact` preset (§7.6): the same chrome, smaller and icon-only; automatic below a host size by default. */
   compact?: boolean | 'auto';
-  /** What the mouse wheel does on the canvas: `always` (default) pans and ⌘ / Ctrl + wheel zooms; `zoom` zooms at the pointer and Shift + wheel pans. */
+  /** What the mouse wheel does on the canvas: `zoom` (default) zooms at the pointer and Shift + wheel pans; `always` pans and ⌘ / Ctrl + wheel zooms. */
   wheel?: WheelMode;
+  /** When the wheel, a pinch and touch reach the canvas: `focus` (default) once the editor is clicked or focused, scrolling with the page till then (an editor in a long page); `always`: at once. */
+  wheelActivation?: WheelActivation;
   /** Ask before leaving the page with unsaved changes (opt-in; SPAs handle this themselves). */
   guardUnload?: boolean;
   /** File name used for exports. */
@@ -120,6 +122,7 @@ export class DiagramEditor {
       ...(options.themeDark ? { themeDark: options.themeDark } : {}),
       ...(options.compact !== undefined ? { compact: options.compact } : {}),
       ...(options.wheel ? { wheel: options.wheel } : {}),
+      ...(options.wheelActivation ? { wheelActivation: options.wheelActivation } : {}),
     });
     this.core.hostServices.uploadImage.set(options.uploadImage ?? null);
     this.core.hostServices.images.set(options.images ?? null);

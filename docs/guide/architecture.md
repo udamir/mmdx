@@ -16,7 +16,7 @@ Each layer imports only from the layers above it in this table; `tests/arch` che
 | Canvas | `src/dom/canvas.ts` | `DiagramCanvas`, every picture's canvas |
 | Kernel | `src/view` | `ViewCore`: services, state, the shell, the keymap, the scene stack and the module host |
 | Products | `src/editor`, `src/diff`, `src/theme-editor` | The editor and the diff as the kernel plus a scene and modules, and the theme and style editors; each with its own messages and styles |
-| Elements, integrations | `src/elements`, `src/markdown`, `src/wrappers` | The five custom elements (the viewer is the kernel plus a scene), Markdown plugins, React wrappers |
+| Elements, integrations | `src/elements`, `src/markdown`, `src/wrappers` | The six custom elements (the viewer is the kernel plus a scene), Markdown plugins, React wrappers |
 
 ## The core pipeline
 
@@ -24,7 +24,7 @@ Every picture — on screen, exported, server-rendered, in a diff — comes from
 
 1. **Split** (`splitSource`): the source becomes a `DiagramDocument` — the Mermaid code and the parsed `%%@` metadata, validated.
 2. **Parse** (`parse`): the Mermaid code becomes a model of the diagram type (flowchart, sequence, ER, mindmap, state), with diagnostics.
-3. **Theme** (`pickTheme`): the theme id resolves to a theme with every colour reference resolved, plus the diagram's own palette.
+3. **Theme and style** (`pickTheme`): the theme id and the diagram's style (`canvas.style`, else Clean) resolve to a theme with every colour reference resolved, plus the diagram's own palette.
 4. **Render**: the model, the metadata and the theme become a scene tree — layout, styles and geometry, with a geometry index for hit testing.
 5. **Output**: the scene tree is serialized to an SVG string (`standaloneSvg`, SSR, export) or patched into the DOM by keyed patching.
 
@@ -96,7 +96,7 @@ History pushes a `DiffScene` over the document's scene and pops it on Back; the 
 - **History** runs inside the viewer and the editor: its version panel joins their panels; an old version is the editor's `version` stage (its own scene draws the version read-only, nothing writes the store); a comparison is the `history` stage, a `DiffScene` pushed onto their own canvas in their own look. What a product offers it — its own version scene, Restore, an item clipboard — is the `HistoryHost` port (`src/view/history.ts`), which the editor sets; the viewer has none and History brings its own scene. Its code loads on first use.
 - **The theme and style editors and the studio** are built on the component shell, without a scene kernel: the two editors share one frame (`src/theme-editor/shell.ts`) and draw their previews themselves (`preview.ts`), over the theme and style models of core (`src/core/theme/theme-model.ts`, `style-model.ts`); the studio hosts an editor.
 
-The custom elements (`src/elements`) are thin wrappers around the classes: one shared lifecycle keeps the component across DOM moves, maps attributes to options from each element's `schema` (the observed attributes follow from it), applies the options every kernel shares in one place, and keeps properties set before connecting. Each element's DOM events are typed (`ViewerEventMap`, `EditorEventMap`, `DiffEventMap`, `ThemeEditorEventMap`; History's in `HistoryEventMap`).
+The custom elements (`src/elements`) are thin wrappers around the classes: one shared lifecycle keeps the component across DOM moves, maps attributes to options from each element's `schema` (the observed attributes follow from it), applies the options every kernel shares in one place, and keeps properties set before connecting. Each element's DOM events are typed (`ViewerEventMap`, `EditorEventMap`, `DiffEventMap`, `ThemeEditorEventMap`, `StyleEditorEventMap`; History's in `HistoryEventMap`).
 
 ## Diagram kinds
 
@@ -114,7 +114,7 @@ Each diagram type (flowchart, sequence, ER, mindmap, state) plugs in through its
 
 Each type's code is one folder, `src/core/kinds/<type>/`: its parser (`parse.ts`), renderer (`render.ts`, `presets.ts`), ops (`ops.ts`), diff (`diff.ts`) and the kinds that bring them together; its editor side is `src/editor/kinds/<type>/` and its editor module. The architecture check gives each file the layer of the stage it implements (a parser, a renderer, ops…), as for the shared code. The kinds' contract (what each kind holds) is in `src/core/kind`. Loaded kinds are registered (`src/core/kinds/registry.ts`, `src/editor/kinds/registry.ts`), and the generic helpers find a model's kind there: a model only exists once its type's parser ran, so a missing kind is a bug and the lookup fails closed (`requireKind`; the diff reports it as `kind.not-loaded`). Where each type's kinds load from is one manifest (`kindModules` in `src/platform/kinds.ts`), whose loaders share one load in flight per chunk.
 
-`DiagramType` is open: the five built-in types are `BuiltinType`, and a kind plugin adds another with one call (`registerKindPlugin` in `src/view/kind-plugin.ts`: its info, where its kinds load from, its theme editor section (`themeSection`: a `title` and its `items`, one tile each in the Style part) and its UI; the editor's side is `registerEditorKind`). The plugin API is internal for now; `tests/arch/kind-plugin.test.ts` registers a test-only type and shows that nothing else needs an edit.
+`DiagramType` is open: the five built-in types are `BuiltinType`, and a kind plugin adds another with one call (`registerKindPlugin` in `src/view/kind-plugin.ts`: its info, where its kinds load from and its UI; the editor's side is `registerEditorKind`). The plugin API is internal for now; `tests/arch/kind-plugin.test.ts` registers a test-only type and shows that nothing else needs an edit.
 
 The editor loads a type's view, ops and edit kinds in one chunk the first time a document of that type is shown (`src/editor/kinds/loader.ts`): an editor of flowcharts never downloads the sequence and ER code. The document draws once they arrive, and `whenLoaded()` waits for them. A type's own editor modules (the ER table editing, the sequence gestures) are installed by kind: `when: { kind: ['er'] }` installs a module, and loads its code, only while the document is of that type.
 

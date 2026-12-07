@@ -78,7 +78,7 @@ export interface KeyDef {
   diffIgnore?: true;
   /** A style property (`StyleProps`): the renderer picks it from an item's metadata (`pickStyle`). */
   style?: true;
-  /** What an item is rather than how it looks (its shape): Copy style copies it, a preset never holds it (design 006). */
+  /** What an item is rather than how it looks (its shape): Copy style copies it, a preset never holds it. */
   structural?: true;
 }
 

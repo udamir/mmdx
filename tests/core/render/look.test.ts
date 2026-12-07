@@ -71,9 +71,13 @@ describe('built-in styles and themes', () => {
     expect(svg).toContain('trebuchet ms');
   });
 
-  it('the Mermaid style keeps Mermaid\'s colours in any theme (Default Light holds them)', () => {
-    expect(draw(`${FLOW}%%@ canvas {"style":"mermaid"}\n`, 'dracula').svg.toLowerCase()).toContain('fill="#ececff"');
-    expect(draw(`${FLOW}%%@ canvas {"style":"mermaid"}\n`, 'mermaid-dark').svg.toLowerCase()).toContain('fill="#1f2020"');
+  it('the Mermaid style keeps Mermaid\'s colours in any theme: Mermaid Default\'s in a light one (Default Light holds them), Mermaid Dark\'s in a dark one (Default Dark)', () => {
+    expect(draw(`${FLOW}%%@ canvas {"style":"mermaid"}\n`, 'github-light').svg.toLowerCase()).toContain('fill="#ececff"');
+    for (const dark of ['default-dark', 'dracula', 'github-dark', 'catppuccin-mocha', 'mermaid-dark']) {
+      const svg = draw(`${FLOW}%%@ canvas {"style":"mermaid"}\n`, dark).svg.toLowerCase();
+      expect(svg, dark).toContain('fill="#1f2020"');
+      expect(svg, dark).not.toContain('fill="#ececff"');
+    }
   });
 });
 

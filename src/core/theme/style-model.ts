@@ -1,13 +1,18 @@
 // The style editor's simplified style (design 006): a handful of controls stand for a whole style file — hand-drawn %,
-// fill style, font, corner radius (in Clean's proportions: every item keeps its radius relative to Clean's node), line
-// weight and text size (multipliers of the style the editor started from), the connectors' curve and arrow head, and
-// a few item fields set by hand (Advanced). Only the controls that differ from the style the editor started from write
-// anything, so a style is unchanged until one of its controls is touched. Pure: no DOM.
+// fill style, font and hand-drawn font, corner radius (in Clean's proportions: every item keeps its radius relative to
+// Clean's node), line weight and text size (multipliers of the style the draft was loaded from), the connectors' curve
+// and arrow head — for every diagram type, plus a few item fields per diagram type set by hand. Only the controls that
+// differ from the style the draft was loaded from write anything, so a style is unchanged until one of its controls is
+// touched. Pure: no DOM.
 import type { FillStyle } from '../style.js';
 import type { StyleFile } from './types.js';
 
 export type ArrowHead = 'open' | 'filled' | 'none';
 export type ConnectorCurve = 'curved' | 'straight';
+
+/** The diagram types the editor has a page for (their item fields). */
+export type StyleType = 'flowchart' | 'sequence' | 'er' | 'state' | 'mindmap';
+export const STYLE_TYPES: readonly StyleType[] = ['flowchart', 'sequence', 'er', 'state', 'mindmap'];
 
 /** What the editor edits of a style. */
 export interface StyleModel {
@@ -25,13 +30,16 @@ export interface StyleModel {
   textSize: number;
   arrow: ArrowHead;
   curve: ConnectorCurve;
-  /** Item fields set by hand (Advanced), by dotted path (`flowchart.node.fill`): they win over the controls. */
+  /** Item fields set by hand on a type's page, by dotted path (`flowchart.node.fill`): they win over the controls. */
   items: Record<string, unknown>;
 }
 
 /** The text sizes offered (S, M, L, XL). */
 export const TEXT_SIZES: readonly (readonly [number, string])[] = [[0.85, 'S'], [1, 'M'], [1.15, 'L'], [1.3, 'XL']];
 export const ARROW_HEADS: readonly ArrowHead[] = ['open', 'filled', 'none'];
+/** The controls, in the order of the Global page. */
+export const CONTROL_KEYS = ['handDrawn', 'fillStyle', 'radius', 'weight', 'font', 'textSize', 'curve', 'arrow', 'handFont'] as const;
+export type ControlKey = (typeof CONTROL_KEYS)[number];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
