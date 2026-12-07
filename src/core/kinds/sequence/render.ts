@@ -22,12 +22,13 @@ import { ActivationTracker } from '../../ids.js';
 import type { ItemMeta } from '../../meta/types.js';
 import type { Participant, SeqBlockStart, SeqMessage, SeqNote, SequenceModel } from '../../model.js';
 import { messageNumbers } from './parse.js';
-import { el, g } from '../../scene/build.js';
+import { el, g, title as tooltip } from '../../scene/build.js';
 import type { SceneNode, TextRun } from '../../scene/types.js';
 import { shapeDef } from '../../shapes/registry.js';
 import type { StyleProps } from '../../style.js';
 import type { FontSpec } from '../../text/measure.js';
 import { textBlockWidth, wrap } from '../../text/wrap.js';
+import { ELLIPSIS, fitLines } from '../../text/fit.js';
 import { fmt } from '../../scene/serialize.js';
 import { baseStyle, countBy, Defs, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, pickStyle, presetOf, shapeNodes, stackedShapeNodes, textBlock, urlRef, withLink } from '../../render/common.js';
 import { hasLinkMarkup } from '../../text/links.js';
@@ -64,6 +65,8 @@ interface Txt {
   lines: string[];
   rich?: TextRun[][];
   w: number;
+  /** Cut short to its lines (the last ends with "…"): the whole text is the label's tooltip. */
+  cut?: boolean;
 }
 
 interface Part {
@@ -161,12 +164,17 @@ interface SeqRun {
   mt(k: ItemColl, id: string): ItemMeta;
   kit: ReturnType<typeof lazyKit>;
   hasIcons(s: string): boolean;
-  /** A text's lines (wrapped at `maxW` when given): runs when it holds icon tokens, else plain as before. */
-  textOf(text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number): Txt;
+  /**
+   * A text's lines (wrapped at `maxW` when given; at most `fit.lines`, the last cut with "…", when given): runs when it
+   * holds icon tokens, else plain as before. `fit.quiet`: its icon misses are not reported (read once already).
+   */
+  textOf(text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number, fit?: { lines: number; quiet?: boolean }): Txt;
   drawText(t: Txt, x: number, y: number, o: TextOpts): SceneNode[];
   msgStyle(it: SeqMessage): { m: ItemMeta; preset: string; st: StyleProps };
   /** A message's text, read once (its icon tokens report their misses once). */
   msgText(it: SeqMessage, st: StyleProps): Txt;
+  /** A message's label as drawn: wrapped at `maxW`, at most MSG_LINES lines, the rest cut with "…". */
+  msgLabel(it: SeqMessage, st: StyleProps, maxW: number): Txt;
 }
 
 interface NoteOut {
@@ -297,13 +305,23 @@ function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
   // icon tokens in names, messages and notes draw through the media kit (a lazy chunk), asked for only when a text has one
   const kit = lazyKit();
   const hasIcons = (s: string): boolean => s.includes(':') && [...s.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null);
-  const textOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number): Txt => {
+  const textOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number, fit?: { lines: number; quiet?: boolean }): Txt => {
     const k = hasIcons(text) || hasLinkMarkup(text) ? kit() : null;
-    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
+    const diagnostics = fit?.quiet ? [] : env.diagnostics;
+    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics } : { diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
     if (k && runs) {
-      const r = k.wrapRuns(runs, maxW ?? 0, fnt, ctx.measure);
+      let r = k.wrapRuns(runs, maxW ?? 0, fnt, ctx.measure);
+      const cut = !!fit && r.length > fit.lines;
+      if (cut) r = cutRuns(r, fit.lines, maxW ?? 0, (l) => k.runsBlockWidth([l], fnt, ctx.measure));
       const out: Txt = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure) };
       if (k.richLines(r)) out.rich = r;
+      if (cut) out.cut = true;
+      return out;
+    }
+    if (fit) {
+      const f = fitLines(text, maxW ?? 0, fit.lines, fnt, ctx.measure);
+      const out: Txt = { lines: f.lines, w: textBlockWidth(f.lines, fnt, ctx.measure) };
+      if (f.cut) out.cut = true;
       return out;
     }
     const lines = maxW !== undefined ? wrap(text, maxW, fnt, ctx.measure) : text.split('\n');
@@ -323,8 +341,13 @@ function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
     },
     msgText(it, st) {
       let t = msgTexts.get(it.id);
-      if (!t) msgTexts.set(it.id, (t = textOf(it.text, font(st.labelSize ?? 14, st.fontWeight || 400, st.fontFamily || family), st.labelColor ?? undefined, it.src)));
+      if (!t) msgTexts.set(it.id, (t = textOf(it.text, msgFont(st, family), st.labelColor ?? undefined, it.src)));
       return t;
+    },
+    msgLabel(it, st, maxW) {
+      // read once already (msgText): its icon misses are not reported again
+      this.msgText(it, st);
+      return textOf(it.text, msgFont(st, family), st.labelColor ?? undefined, it.src, maxW, { lines: MSG_LINES, quiet: true });
     },
   };
 }
@@ -442,7 +465,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
     if (!lv) return cxOf(pid);
     return cxOf(pid) + (lv - 1) * 5 + dir * (s[lv - 1]!.data.w / 2);
   };
-  const activate = (pid: string, y0: number, from?: string): void => {
+  const activate = (pid: string, y0: number, from?: string): Act =>
     tracker.open(pid, (id) => {
       const m = mt('activations', id);
       const pr = presetOf(P.activation, str(m.preset));
@@ -450,8 +473,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const a: Act = { y0, st, w: metaNum(m.w) || toNum(pr?.w) || S.activation.w || 14 };
       if (from !== undefined) a.from = from;
       return a;
-    });
-  };
+    }).data;
   const deactivate = (pid: string, y1: number, to?: string): void => {
     const a = tracker.close(pid);
     if (!a) return;
@@ -480,33 +502,38 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const { m, st, preset } = r.msgStyle(it);
       const isHidden = hidden.participant.has(it.from) || hidden.participant.has(it.to) || hidden.message.has(it.id) || inHiddenBlock();
       y += metaNum(m.dy) || 0;
-      const text = r.msgText(it, st);
-      const lines = text.lines;
       const lh = (st.labelSize ?? 14) * L.lineH;
-      const labelH = lines.length * lh;
       const self = it.from === it.to;
       const num = numbers.get(it.id) ?? 0;
       if (self) {
-        const ly = y + 14;
         const x0 = actEdge(it.from, 1);
+        // the label (right of the loop) wraps before the next lifeline on the right, else at SELF_LABEL_W
+        const text = r.msgLabel(it, st, selfLabelWidth(cx, cxOf(it.from), x0));
+        const lines = text.lines, labelH = lines.length * lh;
+        const ly = y + 14;
         msgs.push({ it, st, m, preset, hidden: isHidden, self: true, y: ly, x0, x1: x0 + 60, text, lines, lh, num, bg: currentFill() });
         y = ly + 34 + Math.max(0, labelH - 30);
       } else {
         const made = createdBy.get(it.id);
         // a created participant's head is centred on its creating message: room for its upper half first
         if (made && made.p.id === it.to) y += made.h / 2;
-        const ly = y + (st.labelOnLine ? Math.max(L.rowH, labelH + 18) / 2 : labelH + 8);
         const dir = cxOf(it.to) > cxOf(it.from) ? 1 : -1;
-        if (it.activate) activate(it.to, ly - 12, it.id);
+        // a process opened by the message (`+`): the arrow ends at its edge; its top follows the label's height
+        const opened = it.activate ? activate(it.to, 0, it.id) : null;
         let x0 = actEdge(it.from, dir);
         let x1 = actEdge(it.to, -dir);
         // central connections end at the circle on the lifeline's centre
         if (it.central === 'from' || it.central === 'both') x0 = cxOf(it.from) + dir * CENTRAL_R;
         if (it.central === 'to' || it.central === 'both') x1 = cxOf(it.to) - dir * CENTRAL_R;
-        if (made && made.p.id === it.to) {
-          made.createdY = ly;
-          x1 = cxOf(it.to) - dir * (made.w / 2 + 3);
-        }
+        if (made && made.p.id === it.to) x1 = cxOf(it.to) - dir * (made.w / 2 + 3);
+        // the label wraps to cover at most MSG_LABEL_SHARE of the arrow (on the line: with its background's padding), in
+        // at most MSG_LINES lines
+        const share = Math.abs(x1 - x0) * MSG_LABEL_SHARE;
+        const text = r.msgLabel(it, st, Math.max(1, st.labelOnLine ? share - 2 * ON_LINE_PAD : share));
+        const lines = text.lines, labelH = lines.length * lh;
+        const ly = y + (st.labelOnLine ? Math.max(L.rowH, labelH + 18) / 2 : labelH + 8);
+        if (opened) opened.y0 = ly - 12;
+        if (made && made.p.id === it.to) made.createdY = ly;
         msgs.push({ it, st, m, preset, hidden: isHidden, self: false, y: ly, x0, x1, text, lines, lh, num, bg: currentFill() });
         if (it.deactivate) deactivate(it.from, ly + 12, it.id);
         y = ly + (st.labelOnLine ? Math.max(L.rowH, labelH + 18) / 2 : 12);
@@ -837,11 +864,11 @@ function drawMessages(r: SeqRun, defs: Defs, msgs: readonly MsgOut[], body: Scen
         el('circle', { cx: x + 54, cy: yy + 12, r: 2.5, fill: st.color }),
         // the loop comes back leftwards; a reversed head sits where it leaves the lifeline
         ...halfHead(it, it.reverse ? x : x + 2, it.reverse ? yy : yy + 24, -1, -1, size, width * 0.75, st.color),
-        ...withLink(href, [
-          ...r.drawText(gm.text, x + 66, yy + 12, {
+        ...tipped(gm, withLink(href, [
+          ...r.drawText(gm.text, x + SELF_LABEL_DX, yy + 12, {
             size: labelSize, color: labelColor, family: st.fontFamily || family, weight: st.fontWeight || 400, anchor: 'start', lh: L.lineH, underline: !!href,
           }),
-        ]),
+        ])),
       );
       if (gm.num) inner.push(...numberBadge(gm.num, x + 12, yy, st.color, family));
       msgGeom.set(it.id, { x0: x, x1: x + 60, y: yy, self: true });
@@ -871,8 +898,8 @@ function drawMessages(r: SeqRun, defs: Defs, msgs: readonly MsgOut[], body: Scen
             }),
           ]),
         ];
-        if (st.labelOnLine) inner.push(g({ class: 'look-solid' }, [el('rect', { x: cxm - tw / 2 - 6, y: ty - th / 2, width: tw + 12, height: th, fill: gm.bg }), ...lbl]));
-        else inner.push(...lbl);
+        if (st.labelOnLine) inner.push(g({ class: 'look-solid' }, [...(gm.text.cut ? [tooltip(gm.it.text)] : []), el('rect', { x: cxm - tw / 2 - ON_LINE_PAD, y: ty - th / 2, width: tw + 2 * ON_LINE_PAD, height: th, fill: gm.bg }), ...lbl]));
+        else inner.push(...tipped(gm, lbl));
       }
       if (gm.num) inner.push(...numberBadge(gm.num, x0 + (x1 > x0 ? 12 : -12), yy, st.color, family));
       msgGeom.set(it.id, { x0, x1, y: yy });
@@ -880,6 +907,11 @@ function drawMessages(r: SeqRun, defs: Defs, msgs: readonly MsgOut[], body: Scen
     body.push(itemGroup('message', it.id, 'message', inner, { 'data-from': it.from, 'data-to': it.to, ...linkAttr(href) }));
   }
   return msgGeom;
+}
+
+/** A label cut short (its last line ends with "…"): in a group whose tooltip is the whole text. */
+function tipped(gm: MsgOut, nodes: SceneNode[]): SceneNode[] {
+  return gm.text.cut ? [g({ class: 'msg-label' }, [tooltip(gm.it.text), ...nodes])] : nodes;
 }
 
 /** The participants' heads (at a created one's row), and their mirrored feet at the bottom (under a destroyed one's cross). */
@@ -954,6 +986,43 @@ function headNodes(r: SeqRun, x: Part, px: number, cy: number, href: ReturnType<
 
 /** Radius of a central connection's circle. */
 const CENTRAL_R = 5;
+
+/** A message label's lines at most; the rest is cut with "…" (the whole text is its tooltip). */
+const MSG_LINES = 3;
+/** The share of its arrow a message label may cover (it wraps to fit). */
+const MSG_LABEL_SHARE = 0.9;
+/** A self message's label: where it starts right of the lifeline, its widest when no lifeline is to its right, its narrowest. */
+const SELF_LABEL_DX = 66, SELF_LABEL_W = 250, SELF_LABEL_MIN = 120;
+/** The padding of a label's background on the line, each side. */
+const ON_LINE_PAD = 6;
+
+/** A message label's font. */
+const msgFont = (st: StyleProps, family: string): FontSpec => font(st.labelSize ?? 14, st.fontWeight || 400, st.fontFamily || family);
+
+/** A self message's label width: up to the next lifeline on the right (12 px short), else SELF_LABEL_W; at least SELF_LABEL_MIN. */
+function selfLabelWidth(cx: readonly number[], at: number, x0: number): number {
+  let next = Infinity;
+  for (const v of cx) if (v > at && v < next) next = v;
+  return Number.isFinite(next) ? Math.max(SELF_LABEL_MIN, next - (x0 + SELF_LABEL_DX) - 12) : SELF_LABEL_W;
+}
+
+/** Rich lines cut to `max`: the last one shortened (text from its end, then icons) until it fits `maxW` with "…" after it. */
+function cutRuns(lines: readonly TextRun[][], max: number, maxW: number, width: (l: readonly TextRun[]) => number): TextRun[][] {
+  const out = lines.slice(0, max);
+  const last = (out[max - 1] ?? []).map((x) => ({ ...x }));
+  const tail = (): TextRun[] => {
+    const prev = last[last.length - 1];
+    return [...last, { text: ELLIPSIS, mark: null, ...(prev?.href ? { href: prev.href } : {}) }];
+  };
+  while (last.length && maxW > 0 && width(tail()) > maxW) {
+    const x = last[last.length - 1]!;
+    const chars = [...x.text];
+    if (x.icon || chars.length <= 1) last.pop();
+    else x.text = chars.slice(0, -1).join('').trimEnd();
+  }
+  out[max - 1] = tail();
+  return out;
+}
 
 /** Text on a badge or tag of colour `bg`: white, else near-black, else black, the first that reads at 4.5:1 (WCAG). */
 const onColor = (bg: string | undefined): string => {

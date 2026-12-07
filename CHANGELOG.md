@@ -13,6 +13,7 @@ All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project f
 - Connectors are drawn on the layer of the items they join: a flowchart link, a state transition or an ER relationship is never hidden under a subgraph that holds one of its ends, and a link across another subgraph is drawn over that subgraph's nodes instead of under them. A subgraph (composite state, ER subgraph) is drawn with everything in it, and the pointer hits what is drawn on top.
 - The examples are tidied: no overlapping items, subgraphs or labels, connectors kept off the items they do not join, the same places in every version of their histories, and no text sizes that fight the style.
 - Sequence diagrams: a block's kind tag, condition and section labels (`else`, `and`, `option`) are drawn over the lifelines and activation bars that cross them, on a background of the block's colour, so an activation no longer hides their letters.
+- Sequence diagrams: a message's text wraps to cover at most 90% of its arrow, so the arrow stays visible. A self message's text wraps before the next lifeline. Line breaks you write are kept, a label shows at most three lines, and a longer text ends with "…" and shows in full as a tooltip.
 
 ## 0.6.0 — 2026-12-07
 
