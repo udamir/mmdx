@@ -5,14 +5,14 @@
    "message": "Fault mode",
    "author": "Lee",
    "date": "2026-11-01T11:00:00.000Z",
-   "source": "stateDiagram-v2\n  direction LR\n  [*] --> Red\n  Red --> Green : timer 30 s\n  Green --> Yellow : timer 25 s\n  Yellow --> Red : timer 5 s\n  Red --> Flashing : fault\n  Green --> Flashing : fault\n  Yellow --> Flashing : fault\n  Flashing --> Red : reset\n  Flashing : amber blinks\n  Flashing : until a technician resets it\n\n%% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----\n%%@ canvas {\"v\":1}\n%%@ style.node done {\"fill\":\"@sage\",\"stroke\":\"@emerald\"}\n%%@ style.node error {\"fill\":\"@rose\",\"stroke\":\"@red\"}\n%%@ style.node idle {\"fill\":\"@smoke\",\"stroke\":\"@silver\",\"text\":\"@slate\"}\n%%@ style.node waiting {\"fill\":\"@butter\",\"stroke\":\"@bronze\"}\n%%@ node Red {\"preset\":\"error\"}\n%%@ node Green {\"preset\":\"done\"}\n%%@ node Yellow {\"preset\":\"waiting\"}\n%%@ node Flashing {\"preset\":\"idle\"}\n"
+   "source": "stateDiagram-v2\n  direction LR\n  [*] --> Red\n  Red --> Green : timer 30 s\n  Green --> Yellow : timer 25 s\n  Yellow --> Red : timer 5 s\n  Red --> Flashing : fault\n  Green --> Flashing : fault\n  Yellow --> Flashing : fault\n  Flashing --> Red : reset\n  Flashing : amber blinks\n  Flashing : until a technician resets it\n\n%% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----\n%%@ canvas {\"v\":1}\n%%@ style.node done {\"fill\":\"@sage\",\"stroke\":\"@emerald\"}\n%%@ style.node error {\"fill\":\"@rose\",\"stroke\":\"@red\"}\n%%@ style.node idle {\"fill\":\"@smoke\",\"stroke\":\"@silver\",\"text\":\"@slate\"}\n%%@ style.node waiting {\"fill\":\"@butter\",\"stroke\":\"@bronze\"}\n%%@ node Red {\"preset\":\"error\",\"x\":170,\"y\":100,\"w\":110,\"h\":44}\n%%@ node Green {\"preset\":\"done\",\"x\":430,\"y\":100,\"w\":110,\"h\":44}\n%%@ node Yellow {\"preset\":\"waiting\",\"x\":690,\"y\":100,\"w\":110,\"h\":44}\n%%@ node Flashing {\"preset\":\"idle\",\"x\":430,\"y\":300,\"w\":280,\"h\":76}\n%%@ node %5B*%5Dstart {\"x\":50,\"y\":100}\n%%@ edge Yellow->Red {\"fromSide\":\"t\",\"toSide\":\"t\"}\n%%@ edge Red->Flashing {\"fromSide\":\"b\",\"toSide\":\"l\",\"fromAt\":0.7,\"toAt\":0.3}\n%%@ edge Yellow->Flashing {\"fromSide\":\"b\",\"toSide\":\"r\"}\n%%@ edge Flashing->Red {\"fromSide\":\"l\",\"toSide\":\"b\",\"fromAt\":0.75,\"toAt\":0.3}\n"
   },
   {
    "id": "77ac3f5",
    "message": "Three lights",
    "author": "Lee",
    "date": "2026-10-29T10:20:00.000Z",
-   "source": "stateDiagram-v2\n  direction LR\n  [*] --> Red\n  Red --> Green : timer 30 s\n  Green --> Yellow : timer 25 s\n  Yellow --> Red : timer 5 s\n"
+   "source": "stateDiagram-v2\n  direction LR\n  [*] --> Red\n  Red --> Green : timer 30 s\n  Green --> Yellow : timer 25 s\n  Yellow --> Red : timer 5 s\n\n%% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----\n%%@ canvas {\"v\":1}\n%%@ node %5B*%5Dstart {\"x\":50,\"y\":100}\n%%@ node Red {\"x\":170,\"y\":100,\"w\":110,\"h\":44}\n%%@ node Green {\"x\":430,\"y\":100,\"w\":110,\"h\":44}\n%%@ node Yellow {\"x\":690,\"y\":100,\"w\":110,\"h\":44}\n%%@ edge Yellow->Red {\"fromSide\":\"t\",\"toSide\":\"t\"}\n"
   }
  ]
 }

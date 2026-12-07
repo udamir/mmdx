@@ -17,7 +17,12 @@ stateDiagram-v2
 %%@ style.node error {"fill":"@rose","stroke":"@red"}
 %%@ style.node idle {"fill":"@smoke","stroke":"@silver","text":"@slate"}
 %%@ style.node waiting {"fill":"@butter","stroke":"@bronze"}
-%%@ node Red {"preset":"error"}
-%%@ node Green {"preset":"done"}
-%%@ node Yellow {"preset":"waiting"}
-%%@ node Flashing {"preset":"idle"}
+%%@ node Red {"preset":"error","x":170,"y":100,"w":110,"h":44}
+%%@ node Green {"preset":"done","x":430,"y":100,"w":110,"h":44}
+%%@ node Yellow {"preset":"waiting","x":690,"y":100,"w":110,"h":44}
+%%@ node Flashing {"preset":"idle","x":430,"y":300,"w":280,"h":76}
+%%@ node %5B*%5Dstart {"x":50,"y":100}
+%%@ edge Yellow->Red {"fromSide":"t","toSide":"t"}
+%%@ edge Red->Flashing {"fromSide":"b","toSide":"l","fromAt":0.7,"toAt":0.3}
+%%@ edge Yellow->Flashing {"fromSide":"b","toSide":"r"}
+%%@ edge Flashing->Red {"fromSide":"l","toSide":"b","fromAt":0.75,"toAt":0.3}
