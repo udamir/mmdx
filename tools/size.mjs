@@ -225,7 +225,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // core 157.3, theme-editor 167.6, style-editor 167.2, editor 219.9 and diff 102.9 kB (156.9, 167.2, 166.8, 219.5 and 102.5 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
 // core 158.1, theme-editor 168.5, style-editor 168, editor 220.8 and diff 103.3 kB (157.7, 168.1, 167.6, 220.4 and 102.9 measured): the measurement's gzip moved from node:zlib to pako (the same chunks: node:zlib compresses with whichever zlib the Node binary carries, and the official builds' Chromium zlib, which CI runs, measured 0.4 to 1.1 kB more than the system zlib these budgets were measured with), re-set to measured + 0.4 kB
 // core 159.1, theme-editor 169.5 and style-editor 169.1 kB (158.7, 169.1 and 168.7 measured): sequence message labels fitted to their arrow (text/fit.ts: word wrap, long words broken, three lines with "…" and the whole text as a tooltip; the renderer's label widths for arrows and self messages), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 159.1], ['theme-editor', 169.5], ['style-editor', 169.1], ['editor', 220.8], ['diff', 103.3]]) {
+// core 159.5, theme-editor 169.9 and style-editor 169.6 kB (159.1, 169.5 and 169.2 measured): sequence box title areas and participant spacing (the box's pad / padTop and wrapped title, heads kept apart; the style editor's Boxes fields), re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 159.5], ['theme-editor', 169.9], ['style-editor', 169.6], ['editor', 220.8], ['diff', 103.3]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {
@@ -784,7 +785,8 @@ const rows = [
   // core 178.1 kB (177.7 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
   // core 178.8 kB (178.4 measured): the measurement's gzip moved from node:zlib to pako (the same chunks: node:zlib compresses with whichever zlib the Node binary carries, and the official builds' Chromium zlib, which CI runs, measured 0.4 to 1.1 kB more than the system zlib these budgets were measured with), re-set to measured + 0.4 kB
   // core 179.8 kB (179.4 measured): sequence message labels fitted to their arrow (text/fit.ts: word wrap, long words broken, three lines with "…" and the whole text as a tooltip; the renderer's label widths for arrows and self messages), re-set to measured + 0.4 kB
-  ['core', ['src/core.ts'], 179.8],
+  // core 180.3 kB (179.9 measured): sequence box title areas and participant spacing (the box's pad / padTop and wrapped title, heads kept apart; the style editor's Boxes fields), re-set to measured + 0.4 kB
+  ['core', ['src/core.ts'], 180.3],
 ];
 for (const [name, keys, budget] of rows) report(name, (await loads(keys)).n, budget * KB);
 // the pickers' chunks (T05), beyond what the editor with a flowchart has loaded

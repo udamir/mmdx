@@ -348,9 +348,11 @@ A Mermaid shape or line type picks no preset: a cylinder or a diamond node, a do
 | `message` | `color`, `width`, `dash`, `arrow`, `labelSize`, `labelColor`, `labelOnLine` | `replyDash`, `fontWeight`, `fontFamily`, `strokeOpacity` |
 | `note` | `fill`, `fillStyle`, `stroke`, `strokeWidth`, `dash`, `text`, `fontSize` | `radius`, `fontWeight`, `fontFamily`, `fillOpacity`, `strokeOpacity` |
 | `block` | `fill`, `fillStyle`, `stroke`, `strokeWidth`, `labelSize`, `labelColor`, `showTag`, `radius` | `fontWeight`, `fontFamily` |
-| `box` | `fill`, `fillStyle`, `stroke`, `strokeWidth`, `dash`, `text`, `labelSize` | |
+| `box` | `fill`, `fillStyle`, `stroke`, `strokeWidth`, `dash`, `text`, `labelSize`, `pad`, `padTop` | `fontWeight` |
 | `lifeline` | `color`, `width`, `dash` | |
 | `activation` | `fill`, `stroke`, `strokeWidth`, `dash`, `w` (bar width) | |
+
+A box's `pad` is its padding around its participants: on the sides, below them (below the mirrored heads too) and above its title (`12` in Clean). Its `padTop` is the space between its title and the participants' heads (`18` in Clean); a box without a title is `pad` + `padTop` above them. The title wraps to the box, at most three lines, and a longer one ends with "…" and shows in full as a tooltip. The Mermaid style uses `10` and `10`, close to stock Mermaid's box margins. Participants are never closer than 10 px head to head, and a box keeps its `pad` (and 10 px between two boxes) even when they are placed by hand.
 
 The participant shapes are `box`, `rounded`, `stadium`, `actor` (stick figure), `database`, `hcyl`. A lifeline dash that starts with `0` (`"0.1 6"`) is drawn with round caps, as dots. A message's `arrow` is the head of messages written with an arrow (`->>`); the other message forms keep their own heads.
 
@@ -380,7 +382,7 @@ Spacing of the sequence layout, in px unless noted. A diagram's page settings (`
   "message": { "color": "@line", "width": 2.6, "arrow": "filled", "labelSize": 16, "labelColor": "@ink", "dash": "", "replyDash": "4 3", "labelOnLine": true },
   "note": { "fill": "@cream", "stroke": "@border", "strokeWidth": 1.4, "fontSize": 15, "text": "@ink", "radius": 4 },
   "block": { "fill": "@pale-lime", "stroke": "@border", "strokeWidth": 2.6, "labelSize": 20, "labelColor": "@ink", "showTag": true, "radius": 0 },
-  "box": { "fill": "@smoke", "stroke": "@frame", "strokeWidth": 1.2, "labelSize": 16 },
+  "box": { "fill": "@smoke", "stroke": "@frame", "strokeWidth": 1.2, "text": "@title", "labelSize": 16, "pad": 12, "padTop": 18 },
   "layout": { "gap": 90, "top": 30, "rowH": 52, "lineH": 1.35, "blockGapTop": 58, "blockGapBottom": 26, "blockPad": 12, "mirror": false, "margin": 26 }
 }
 ```

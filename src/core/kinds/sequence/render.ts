@@ -246,12 +246,11 @@ export function renderSequence(model: SequenceModel, env: RenderEnv): SubResult 
 
   // ---- finish: bounds, the title, the geometry
   const pad = env.pad;
-  const bounds = {
-    x: 0,
-    y: top - (model.boxes.length ? 40 : 14) - pad,
-    w: W + L.margin / 2 + pad,
-    h: (L.mirror ? bottom + rows.headH : bottom + 24) - top + 40 + pad * 2,
-  };
+  // the page's top: 14 above the heads, 10 above the highest box (its title area)
+  let y0 = top - (model.boxes.length ? 40 : 14) - pad;
+  for (const b of boxGeom.values()) y0 = Math.min(y0, b.y - b.h / 2 - 10 - pad);
+  const y1 = (L.mirror ? bottom + rows.headH : bottom + 24) + pad + (model.boxes.length ? 0 : 26);
+  const bounds = { x: 0, y: y0, w: W + L.margin / 2 + pad, h: y1 - y0 };
 
   // the diagram's `title` (parsed but never drawn by the prototype, A.13): a page title above the participants
   body.unshift(...diagramTitle(bounds, model.title, ctx, family, pad));
@@ -432,7 +431,35 @@ function placeParts(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, 
     if (mx !== undefined) cx[i] = mx;
     else if (i > 0) cx[i] = cx[i - 1]! + (auto[i]! - auto[i - 1]!);
   });
+  keepApart(r, parts, idx, cx);
   return { cx, auto };
+}
+
+/**
+ * Heads never overlap (participants placed by hand included): left to right, each head starts at least PART_GAP past
+ * the one before it in the same box (or both in none); past a box's edge, its padding and PART_GAP; between two boxes,
+ * both paddings and BOX_GAP between the frames. A participant pushed right takes the ones after it along only as far
+ * as they would overlap.
+ */
+function keepApart(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, number>, cx: number[]): void {
+  const box = new Map<number, { id: string; pad: number }>();
+  for (const bx of r.model.boxes) {
+    if (r.hidden.box.has(bx.id)) continue;
+    const pad = boxPad(boxStyle(r, bx));
+    for (const id of bx.members) {
+      const i = idx.get(id);
+      if (i !== undefined) box.set(i, { id: bx.id, pad });
+    }
+  }
+  const order = parts.map((_, i) => i).filter((i) => !parts[i]!.hidden).sort((a, b) => cx[a]! - cx[b]! || a - b);
+  for (let k = 1; k < order.length; k++) {
+    const a = order[k - 1]!, b = order[k]!;
+    const ba = box.get(a), bb = box.get(b);
+    // in one box (or none): PART_GAP between the heads; else the boxes' pads and BOX_GAP between two boxes' frames
+    const apart = ba?.id === bb?.id ? PART_GAP : (ba?.pad ?? 0) + (bb?.pad ?? 0) + (ba && bb ? BOX_GAP : PART_GAP);
+    const need = parts[a]!.w / 2 + parts[b]!.w / 2 + apart;
+    if (cx[b]! - cx[a]! < need) cx[b] = cx[a]! + need;
+  }
 }
 
 /** The vertical pass: the items row by row in code order — messages (self, created and destroyed participants, processes opened and closed), notes, blocks and their sections. */
@@ -620,10 +647,25 @@ function noteSpan(it: SeqNote, xs: readonly number[], tw: number): [number, numb
   return [x0, x0 + tw];
 }
 
-/** Mermaid's participant boxes (`box`): around their members' heads, down around the mirrored feet too. */
+/** A box's style: theme → preset → Mermaid's own colour (box rgb(…) Label) → the box's overrides. */
+function boxStyle(r: SeqRun, bx: SequenceModel['boxes'][number]): StyleProps {
+  const { env, S, P, mt } = r;
+  const bm = mt('boxes', bx.id);
+  return mergeStyle(env.ctx, S.box, baseStyle(env.meta, 'box'), presetOf(P.box, str(bm.preset)), bx.color ? { fill: bx.color } : null, pickStyle(bm));
+}
+
+/** A box's padding around its participants (sides, bottom, above its title). */
+const boxPad = (st: StyleProps): number => st.pad ?? 12;
+
+/**
+ * Mermaid's participant boxes (`box`): around their members' heads (`pad` on the sides and below, down around the
+ * mirrored feet too) with the title above them: `pad` above the title, the title (wrapped to the box, at most
+ * MSG_LINES lines, cut with "…" and the whole title as its tooltip), then `padTop` above the heads; a box without a
+ * title is `pad` + `padTop` above them.
+ */
 function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, number>, cx: readonly number[], bottom: number, body: SceneNode[]): Map<string, BoxGeom> {
-  const { model, env, S, P, L, family, hidden, mt } = r;
-  const { ctx, meta } = env;
+  const { model, env, L, family, hidden, mt } = r;
+  const { ctx } = env;
   const top = L.top;
   const boxGeom = new Map<string, BoxGeom>();
   for (const bx of model.boxes) {
@@ -631,8 +673,8 @@ function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, n
     const ids = bx.members.map((id) => idx.get(id)).filter((i): i is number => i !== undefined);
     if (!ids.length) continue;
     const bm = mt('boxes', bx.id);
-    // theme → preset → Mermaid's own colour (box rgb(…) Label) → this box's overrides
-    const bst = mergeStyle(ctx, S.box, baseStyle(meta, 'box'), presetOf(P.box, str(bm.preset)), bx.color ? { fill: bx.color } : null, pickStyle(bm));
+    const bst = boxStyle(r, bx);
+    const pad = boxPad(bst), padTop = bst.padTop ?? 18;
     // with participants repeated at the bottom, the box reaches down around those copies too
     let maxH = -Infinity, x0 = Infinity, x1 = -Infinity;
     for (const i of ids) {
@@ -641,24 +683,29 @@ function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, n
       x0 = Math.min(x0, cx[i]! - pt.w / 2);
       x1 = Math.max(x1, cx[i]! + pt.w / 2);
     }
-    x0 -= 12;
-    x1 += 12;
-    const boxBottom = L.mirror ? bottom + maxH + 12 : bottom + 10;
+    x0 -= pad;
+    x1 += pad;
+    const size = bst.labelSize ?? 14;
+    const fnt = font(size, bst.fontWeight || 400, family);
+    const title = bx.label ? fitLines(bx.label, Math.max(1, x1 - x0 - 2 * pad), MSG_LINES, fnt, ctx.measure) : null;
+    const titleH = title ? title.lines.length * size * 1.3 : 0;
+    const y0 = top - pad - titleH - padTop;
+    const boxBottom = L.mirror ? bottom + maxH + pad : bottom + Math.max(0, pad - 2);
     const href = itemLink(ctx, bm.link);
     const children: SceneNode[] = [
       el('rect', {
-        x: x0, y: top - 30, width: x1 - x0, height: boxBottom - top + 30, rx: 8,
+        x: x0, y: y0, width: x1 - x0, height: boxBottom - y0, rx: 8,
         fill: bst.fill, stroke: bst.stroke, 'stroke-width': bst.strokeWidth, ...dashAttrs(bst.dash, bst.strokeWidth ?? 1.5),
       }),
     ];
-    if (bx.label)
-      children.push(
-        ...withLink(href, [
-          textBlock([bx.label], (x0 + x1) / 2, top - 14, { size: bst.labelSize ?? 14, color: href ? LINK_COLOR : bst.text || ctx.color('@title') || '#333', family, underline: !!href }),
-        ]),
-      );
+    if (title) {
+      const t = withLink(href, [
+        textBlock(title.lines, (x0 + x1) / 2, y0 + pad + titleH / 2, { size, weight: bst.fontWeight || 400, color: href ? LINK_COLOR : bst.text || ctx.color('@title') || '#333', family, underline: !!href }),
+      ]);
+      children.push(...(title.cut ? [g({ class: 'box-title' }, [tooltip(bx.label), ...t])] : t));
+    }
     body.push(itemGroup('box', bx.id, 'box', children, linkAttr(href)));
-    boxGeom.set(bx.id, { x: (x0 + x1) / 2, y: (top - 30 + boxBottom) / 2, w: x1 - x0, h: boxBottom - top + 30 });
+    boxGeom.set(bx.id, { x: (x0 + x1) / 2, y: (y0 + boxBottom) / 2, w: x1 - x0, h: boxBottom - y0 });
   }
   return boxGeom;
 }
@@ -995,6 +1042,8 @@ const MSG_LABEL_SHARE = 0.9;
 const SELF_LABEL_DX = 66, SELF_LABEL_W = 250, SELF_LABEL_MIN = 120;
 /** The padding of a label's background on the line, each side. */
 const ON_LINE_PAD = 6;
+/** The least space between two participants' heads, and between two boxes. */
+const PART_GAP = 10, BOX_GAP = 10;
 
 /** A message label's font. */
 const msgFont = (st: StyleProps, family: string): FontSpec => font(st.labelSize ?? 14, st.fontWeight || 400, st.fontFamily || family);

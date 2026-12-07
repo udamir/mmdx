@@ -269,10 +269,11 @@ describe('<mmdx-style-editor>', () => {
     change(item(root, 'flowchart.group.titleAlign').querySelector('select')!, 'center');
     expect(tab(root, 'flowchart').classList.contains('ed-changed')).toBe(false);
     tab(root, 'sequence').click();
-    expect([...root.querySelectorAll('.ed-group > .ed-h')].map((x) => x.textContent)).toEqual(['Participants', 'Messages', 'Notes', 'Blocks']);
+    expect([...root.querySelectorAll('.ed-group > .ed-h')].map((x) => x.textContent)).toEqual(['Participants', 'Messages', 'Notes', 'Blocks', 'Boxes']);
     expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual([
       'sequence.participant.fill', 'sequence.layout.mirror', 'sequence.message.labelOnLine', 'sequence.message.replyDash',
       'sequence.note.fill', 'sequence.block.fill', 'sequence.block.showTag', 'sequence.layout.blockSpan',
+      'sequence.box.pad', 'sequence.box.padTop',
     ]);
     // Clean's reply dash is none of the choices: offered as it is
     expect(item(root, 'sequence.message.replyDash').querySelector('select')!.value).toBe('4 3');
@@ -287,6 +288,32 @@ describe('<mmdx-style-editor>', () => {
     tab(root, 'mindmap').click();
     expect([...root.querySelectorAll<HTMLElement>('.ed-adv-f')].map((f) => f.dataset['path'])).toEqual(['mindmap.root.fill', 'mindmap.branch.width']);
     expect([...root.querySelectorAll('.ed-pages .ed-changed')].map((b) => b.getAttribute('data-tab'))).toEqual(['sequence', 'er']);
+  });
+
+  it('the Sequence page sets a box\'s padding and the space under its title; Save stores them', async () => {
+    const { el, store, root } = await mount({ attrs: { 'style-id': 'clean' } });
+    tab(root, 'sequence').click();
+    const pad = item(root, 'sequence.box.pad').querySelector<HTMLInputElement>('input[type=number]')!;
+    const gap = item(root, 'sequence.box.padTop').querySelector<HTMLInputElement>('input[type=number]')!;
+    expect(pad.getAttribute('aria-label')).toBe('Boxes: Padding');
+    expect(gap.getAttribute('aria-label')).toBe('Boxes: Space under the title');
+    // Clean's values
+    expect([pad.value, gap.value]).toEqual(['12', '18']);
+    pad.value = '20';
+    pad.dispatchEvent(new Event('input'));
+    gap.value = '30';
+    gap.dispatchEvent(new Event('input'));
+    // out of range: ignored
+    gap.value = '500';
+    gap.dispatchEvent(new Event('input'));
+    expect(el.instance!.draftStyle!.sequence?.box).toEqual({ pad: 20, padTop: 30 });
+    expect(item(root, 'sequence.box.pad').classList.contains('over')).toBe(true);
+    const name = (tab(root, 'global').click(), root.querySelector<HTMLInputElement>('.ed-name')!);
+    name.value = 'Roomy';
+    name.dispatchEvent(new Event('input'));
+    expect(await el.save()).toBe(true);
+    expect((await store.get('roomy')).sequence?.box).toEqual({ pad: 20, padTop: 30 });
+    expect(getShared().themes.style('roomy').sequence?.box).toMatchObject({ pad: 20, padTop: 30 });
   });
 
   it('undo covers every page’s edits; switching pages is no undo step; the dirty state follows any page', async () => {

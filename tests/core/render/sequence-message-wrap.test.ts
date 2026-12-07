@@ -15,16 +15,16 @@ const measure = createStaticMeasurer();
 const STYLES = ['clean', 'sketch', 'mermaid'] as const;
 const LONG = 'An answer far longer than the arrow it labels, so long that three lines cannot hold it all';
 
-/** Two participants 180 px apart (placed by hand: B at `bx`), a third far right; `msgs` between them. */
+/** Two narrow participants 180 px apart (placed by hand: B at `bx`), a third far right; `msgs` between them. */
 const near = (msgs: string, meta = '', style = 'clean', bx = 300): string => `sequenceDiagram
   participant A as Service
   participant B as Repository
   participant C as Client
 ${msgs}
 %%@ canvas {"style":"${style}"}
-%%@ participant A {"x":120}
-%%@ participant B {"x":${bx}}
-%%@ participant C {"x":800}
+%%@ participant A {"x":120,"w":80}
+%%@ participant B {"x":${bx},"w":80}
+%%@ participant C {"x":800,"w":80}
 ${meta}`;
 
 interface Label {

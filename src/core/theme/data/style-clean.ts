@@ -111,7 +111,9 @@ export const STYLE_CLEAN: StyleFile = {
       "stroke": "@frame",
       "strokeWidth": 1.2,
       "text": "@title",
-      "labelSize": 16
+      "labelSize": 16,
+      "pad": 12,
+      "padTop": 18
     },
     "layout": {
       "gap": 90,

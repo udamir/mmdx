@@ -78,6 +78,10 @@ export const STYLE_MERMAID: StyleFile = {
     },
     "block": {
       "labelColor": "@mermaid-text"
+    },
+    "box": {
+      "pad": 10,
+      "padTop": 10
     }
   },
   "er": {

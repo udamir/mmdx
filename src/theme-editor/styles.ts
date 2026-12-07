@@ -100,6 +100,7 @@ button.link { border: 0; background: none; padding: 4px 0; color: var(--accent);
 .ed-unset[hidden] { display: none; }
 .ed-items .ed-adv-f { grid-template-columns: 1fr minmax(120px, 180px) 22px; padding-left: 10px; border-left: 2px solid transparent; }
 .ed-items .ed-adv-f.over { border-left-color: var(--accent); }
+.ed-items .ed-num { width: 100%; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
 .ed-check { justify-self: start; accent-color: var(--accent); width: 16px; height: 16px; }
 /* fill styles */
 .ed-fills { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
