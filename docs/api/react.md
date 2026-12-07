@@ -7,7 +7,7 @@ import React from 'react';
 import '@mmdx/studio/viewer';
 import { createReactWrappers } from '@mmdx/studio/react';
 
-const { MmdxViewer } = createReactWrappers(React); // also MmdxEditor, MmdxThemeEditor, MmdxStudio, MmdxDiff
+const { MmdxViewer } = createReactWrappers(React); // also MmdxEditor, MmdxThemeEditor, MmdxStyleEditor, MmdxStudio, MmdxDiff
 
 <MmdxViewer source={source} controls="zoom fullscreen" onMmdxRender={(e) => console.log(e.detail)} />;
 ```
@@ -43,6 +43,7 @@ interface MmdxReactComponents {
   MmdxViewer: unknown;
   MmdxEditor: unknown;
   MmdxThemeEditor: unknown;
+  MmdxStyleEditor: unknown;
   MmdxStudio: unknown;
   MmdxDiff: unknown;
 }
@@ -53,6 +54,7 @@ interface MmdxReactComponents {
 | `MmdxViewer` | `<mmdx-viewer>` | `@mmdx/studio/viewer` | [Viewer](/components/viewer) |
 | `MmdxEditor` | `<mmdx-editor>` | `@mmdx/studio/editor` | [Editor](/components/editor) |
 | `MmdxThemeEditor` | `<mmdx-theme-editor>` | `@mmdx/studio/theme-editor` | [Theme editor](/components/theme-editor) |
+| `MmdxStyleEditor` | `<mmdx-style-editor>` | `@mmdx/studio/style-editor` | [Style editor](/components/style-editor) |
 | `MmdxStudio` | `<mmdx-studio>` | `@mmdx/studio/studio` | [Studio](/components/studio) |
 | `MmdxDiff` | `<mmdx-diff>` | `@mmdx/studio/diff` | [Diff](/components/diff) |
 
@@ -189,6 +191,7 @@ declare module 'react' {
       'mmdx-editor': MmdxElementProps;
       'mmdx-diff': MmdxElementProps;
       'mmdx-theme-editor': MmdxElementProps;
+      'mmdx-style-editor': MmdxElementProps;
       'mmdx-studio': MmdxElementProps;
     }
   }

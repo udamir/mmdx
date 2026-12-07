@@ -7,10 +7,45 @@ import { createContext } from '../../../src/core/context.js';
 import { diffDiagrams, renderDiff, renderDiffToSvg } from '../../../src/core/diff/all.js';
 import { annotate } from '../../../src/core/diff/annotate.js';
 import { diffReport, unifiedDiff } from '../../../src/core/diff/index.js';
+import type { RenderResult } from '../../../src/core/render/types.js';
 import type { SceneGroup } from '../../../src/core/scene/types.js';
 import { createStaticMeasurer } from '../../../src/core/text/measure.js';
 
 const sample = (name: string) => [0, 1].map((i) => readFileSync(`apps/studio-site/diff-samples/${name}.${i ? 'after' : 'before'}.mmd`, 'utf8')) as [string, string];
+
+describe('renderDiff with layout off', () => {
+  const boxes = (g: RenderResult['geom']): Map<string, { x: number; y: number; w: number; h: number }> => {
+    const m = new Map<string, { x: number; y: number; w: number; h: number }>();
+    const r = g as unknown as Record<string, Map<string, { x: number; y: number; w: number; h: number }> | undefined>;
+    for (const k of ['nodes', 'entities', 'groups']) for (const [id, b] of r[k] ?? []) m.set(`${k}:${id}`, b);
+    return m;
+  };
+  const same = (p: { x: number; y: number; w: number; h: number } | undefined, q: { x: number; y: number; w: number; h: number } | undefined): boolean =>
+    !!p && !!q && Math.abs(p.x - q.x) < 0.6 && Math.abs(p.y - q.y) < 0.6 && Math.abs(p.w - q.w) < 0.6 && Math.abs(p.h - q.h) < 0.6;
+
+  it.each([
+    ['flowchart', 'flowchart TB\n  subgraph S [Sub]\n    A --> B\n    X\n  end\n  B --> C\n  C --> D\n', 'flowchart TB\n  subgraph S [Sub]\n    A --> B\n    Y\n  end\n  B --> C\n  A --> E\n'],
+    ['state', 'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Busy\n  Busy --> Old\n  state Comp {\n    a --> b\n  }\n  Busy --> Comp\n', 'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Busy\n  Busy --> New\n  state Comp {\n    a --> b\n  }\n  Idle --> Comp\n'],
+    ['ER', 'erDiagram\n  A ||--o{ B : has\n  B ||--|{ C : x\n  A ||--o{ D : y\n', 'erDiagram\n  A ||--o{ B : has\n  B ||--|{ E : x\n  E ||--o{ C : z\n'],
+  ])('%s laid out automatically: kept items where after has them, removed ones where before had them, added ones as after', (_, before, after) => {
+    const ctx = createContext();
+    const on = renderDiff(before, after, ctx), off = renderDiff(before, after, ctx, { ignore: { layout: true } });
+    const B = boxes(on.before.result.geom), A = boxes(on.after.result.geom);
+    expect(off.layoutAligned).toBe(true);
+    // the after picture is the after version as drawn
+    for (const [k, b] of boxes(off.after.result.geom)) expect(same(b, A.get(k)), `after ${k}`).toBe(true);
+    // before: every kept item on the after version's place, a removed one on its own
+    const OB = boxes(off.before.result.geom);
+    expect([...OB.keys()].some((k) => !A.has(k))).toBe(true);
+    for (const [k, b] of OB) expect(same(b, A.get(k) ?? B.get(k)), `before ${k}`).toBe(true);
+    // merged: the same, removed items (`~del`) where before had them
+    const M = boxes(off.merged!.result.geom);
+    expect([...M.keys()].some((k) => k.endsWith('~del'))).toBe(true);
+    for (const [k, b] of M) expect(same(b, k.endsWith('~del') ? B.get(k.slice(0, -4)) : A.get(k)), `merged ${k}`).toBe(true);
+    // the code panels still compare the sources as written: no pinned places in them
+    expect(off.sources.before).not.toContain('%%@');
+  });
+});
 
 describe('renderDiff', () => {
   it('renders before, merged and after in one coordinate space, changes in drawing order', () => {

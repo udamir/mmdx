@@ -5,7 +5,7 @@ import { a11yOf, Bounds, depthOf, EMPTY_META, hiddenGroups, str } from '../../re
 import { diagramTitle } from '../../render/title.js';
 import { layered, type LayoutEdge, type LayoutNode } from '../../layout/layered.js';
 import { containerBox, crossedOf, edgeLabel, edgeStroke, groupFrame, handFrame, mediaKitOnce, placeAuto, placedContainer, placePorts, rectOf, routeAroundScopes, withinOf, type Ports } from '../../render/graph-scene.js';
-import { layoutCompound, type CompoundContainer, type CompoundNode, type CompoundResult } from '../../layout/compound.js';
+import { layoutCompound, type CompoundContainer, type CompoundEdge, type CompoundNode, type CompoundResult } from '../../layout/compound.js';
 import type { ItemMeta } from '../../meta/types.js';
 import type { FlowEdge, FlowGroup, FlowNode, FlowchartModel, MermaidStyle } from '../../model.js';
 import { title as tooltip } from '../../scene/build.js';
@@ -18,6 +18,8 @@ import type { IconResolver } from '../../text/rich.js';
 import type { FontSpec } from '../../text/measure.js';
 import type { CenterBox, Point, Rect } from '../../types.js';
 import { cachedLayout, metaNum, metaPoints, byLine, countBy, Defs, edgePath, firstLine, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, outerBox, pickStyle, presetOf, stackedShapeNodes, textBlock, urlRef, withLink } from '../../render/common.js';
+import { hasLinkMarkup } from '../../text/links.js';
+import type { SafeUrl } from '../../validate.js';
 import { type RenderEnv, type SubResult, type MediaSource } from '../../render/types.js';
 import type { BoxGeom, EdgeGeom, FlowGeometry, Port } from '../../render/types.js';
 import { onOutline } from '../../shapes/outline.js';
@@ -26,7 +28,7 @@ import type { ShapeDef } from '../../shapes/types.js';
 
 // the presets and the edge metadata lookup live apart, so code that needs only them (the portable export, the editor's
 // base) does not load the renderer
-export { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset, presetShape, type FlowPresets } from './presets.js';
+export { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset, type FlowPresets } from './presets.js';
 import { edgeMeta, edgePreset, flowPresets, groupPreset, nodePreset, type FlowPresets } from './presets.js';
 import { edgeStyleLayers, flowNodeShape, groupStyleLayers, nodeStyleLayers } from './style.js';
 import { dashAttrs } from '../../shapes/dash.js';
@@ -242,15 +244,17 @@ function flowRun(model: FlowchartModel, env: RenderEnv): FlowRun {
   const { kit, given } = mediaKitOnce();
   /** A label needs runs: a markdown string, or a token of a registered pack or Font Awesome (the registry decides). */
   const needsRuns = (label: string, md: boolean | undefined): boolean =>
-    !!md || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+    !!md || hasLinkMarkup(label) || (label.includes(':') && [...label.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null));
+  // links in labels go through the link policy, as an item's link does
+  const links = (url: string): SafeUrl | null => itemLink(ctx, url);
   // label tokens of registered packs and Font Awesome become icon runs in the text's colour and size
   const icons = (k: MediaKit, color: string | undefined, size: number, line: number | null | undefined): IconResolver =>
     k.iconResolver(ctx, color, size, line == null ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line });
   return {
-    model, env, P: flowPresets(env.theme, env.meta), family: env.theme.font, wrapWidth: cfg.wrappingWidth ?? WRAP_WIDTH, kit, given,
+    model, env, P: flowPresets(env.meta), family: env.theme.font, wrapWidth: cfg.wrappingWidth ?? WRAP_WIDTH, kit, given,
     labelLines(label, md, fnt, color, line, maxW, mdW) {
       const k = needsRuns(label, md) ? kit() : null;
-      const runs = k ? k.labelRuns(label, { markdown: !!md, icons: icons(k, color, fnt.size, line), iconSize: fnt.size }) : null;
+      const runs = k ? k.labelRuns(label, { markdown: !!md, icons: icons(k, color, fnt.size, line), iconSize: fnt.size, links }) : null;
       if (!k || !runs) {
         const lines = maxW ? wrap(label, maxW, fnt, ctx.measure) : label.split('\n');
         return { lines, w: textBlockWidth(lines, fnt, ctx.measure) };
@@ -277,7 +281,7 @@ function measureNodes(r: FlowRun): Map<string, NodeItem> {
   const mediaNode = (n: FlowNode, nm: ItemMeta, preset: string, classes: readonly (MermaidStyle | undefined)[], line: number | null): NodeItem => {
     const d = n.data ?? {};
     const kind = d.img != null ? 'image' : 'icon';
-    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, kind, preset), ...classes, n.style, pickStyle(nm));
+    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, preset), ...classes, n.style, pickStyle(nm));
     st.shape = kind;
     const fontSize = st.fontSize ?? 14;
     const fnt = font(fontSize, st.fontWeight, st.fontFamily || family);
@@ -295,18 +299,16 @@ function measureNodes(r: FlowRun): Map<string, NodeItem> {
   for (const n of model.nodes.values()) {
     const nm = metaOf(meta, 'nodes', n.id);
     const preset = nodePreset(n, meta, P);
-    const pst = presetOf(P.node, preset);
     const classDefs = n.classes.filter((c) => !presetOf(P.node, c) && c !== 'default').map((c) => model.classDefs[c]);
     const line = firstLine(n.defLine, n.lines);
     if (n.data?.img != null || n.data?.icon) {
       nodes.set(n.id, mediaNode(n, nm, preset, [defaultClass, ...classDefs], Number.isFinite(line) ? line : null));
       continue;
     }
-    // the shape first: each shape has its own default style in the theme (flowchart.nodeShapes.<shape>); names resolve
-    // through the catalogue (a Mermaid name in metadata or a preset is the same shape)
-    const shape = flowNodeShape(n, nm, pst, T.flowchart);
+    // the shape: names resolve through the catalogue (a Mermaid name in metadata is the same shape)
+    const shape = flowNodeShape(n, nm, T.flowchart);
     const def = shapeDef(shape);
-    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, shape, preset), defaultClass, ...classDefs, n.style, pickStyle(nm));
+    const st = mergeStyle(ctx, ...nodeStyleLayers(T, meta, P, preset), defaultClass, ...classDefs, n.style, pickStyle(nm));
     st.shape = shape;
     const fontSize = st.fontSize ?? 14, padX = st.padX ?? 0, padY = st.padY ?? 0;
     const fnt = font(fontSize, st.fontWeight, st.fontFamily || family);
@@ -353,7 +355,7 @@ function groupLooks(r: FlowRun, groupsSorted: readonly FlowGroup[]): Map<string,
  * flowchart without subgraphs. `visibleIn`: the groups holding a node not hidden by a layer.
  */
 function layoutFlow(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, looks: ReadonlyMap<string, GroupLook>, hiddenNodes: ReadonlySet<string>): { CR: CompoundResult | null; visibleIn: Set<string> } {
-  const { model, env } = r;
+  const { model } = r;
   const compound = model.groups.size > 0;
   /** Groups holding a node (any depth), and those holding a node not hidden by a layer. */
   const holdsNode = new Set<string>(), visibleIn = new Set<string>();
@@ -366,16 +368,26 @@ function layoutFlow(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, looks: Rea
     }
   }
   const missing = [...nodes.values()].filter((N) => Number.isNaN(N.x) || Number.isNaN(N.y));
-  if (compound) return { CR: flowCompound(model, env.ctx, nodes, looks, holdsNode, hiddenNodes), visibleIn };
-  if (missing.length) layeredLayout(model, env.ctx, nodes, missing);
+  if (compound) return { CR: flowCompound(r, nodes, looks, holdsNode, hiddenNodes), visibleIn };
+  if (missing.length) layeredLayout(r, nodes, missing);
   return { CR: null, visibleIn };
 }
 
+/** Mermaid's flowchart spacing (`nodeSpacing`, `rankSpacing`; 25 more between ranks in each subgraph laid out on its own). */
+const FLOW_SPACING = { rankSep: 50, nodeSep: 50, nestedRankSep: 25 };
+
 /** The layered layout of a flowchart without subgraphs; auto-placed nodes go below the hand-placed ones. */
-function layeredLayout(model: FlowchartModel, ctx: RenderEnv['ctx'], nodes: ReadonlyMap<string, NodeItem>, missing: readonly NodeItem[]): void {
+function layeredLayout(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, missing: readonly NodeItem[]): void {
+  const { model, env } = r;
+  const ctx = env.ctx;
   const ln: LayoutNode[] = missing.map((N) => ({ id: N.n.id, w: N.w, h: N.h, path: [] }));
-  const le: LayoutEdge[] = model.edges.map((e) => ({ from: e.from, to: e.to, minlen: e.minlen }));
-  const lo = { dir: model.direction, rankSep: 70, nodeSep: 46, groupGap: 60 };
+  const le: LayoutEdge[] = model.edges.map((e) => {
+    const x: LayoutEdge = { from: e.from, to: e.to, minlen: e.minlen };
+    const label = edgeLabelSize(r, e);
+    if (label) x.label = label;
+    return x;
+  });
+  const lo = { dir: model.direction, rankSep: FLOW_SPACING.rankSep, nodeSep: FLOW_SPACING.nodeSep };
   const pos = cachedLayout(ctx, ln, le, lo, () => layered(ln, le, lo));
   // Offset auto-placed nodes below manually placed ones.
   let dy = 0;
@@ -395,7 +407,9 @@ function layeredLayout(model: FlowchartModel, ctx: RenderEnv['ctx'], nodes: Read
  * rule: a `direction` is honoured unless a link from outside reaches a node inside), hand-placed nodes and frames kept as
  * the mixed rules say (core/layout/compound.ts); an empty subgraph takes no space, as before.
  */
-function flowCompound(model: FlowchartModel, ctx: RenderEnv['ctx'], nodes: ReadonlyMap<string, NodeItem>, looks: ReadonlyMap<string, GroupLook>, holdsNode: ReadonlySet<string>, hiddenNodes: ReadonlySet<string>): CompoundResult {
+function flowCompound(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, looks: ReadonlyMap<string, GroupLook>, holdsNode: ReadonlySet<string>, hiddenNodes: ReadonlySet<string>): CompoundResult {
+  const { model, env } = r;
+  const ctx = env.ctx;
   const lineOf = (n: FlowNode): number | undefined => {
     const l = firstLine(n.defLine, n.lines);
     return Number.isFinite(l) ? l : undefined;
@@ -408,7 +422,9 @@ function flowCompound(model: FlowchartModel, ctx: RenderEnv['ctx'], nodes: Reado
     const { st, lines, title, frame, m: gm } = looks.get(g.id)!;
     const pad = st.pad ?? 0, padTop = st.padTop ?? pad;
     const c: CompoundContainer = { id: g.id, parent: g.parent && holdsNode.has(g.parent) ? g.parent : null, order: g.line, pad };
-    if (g.dir && !crossed(g.id)) c.dir = g.dir;
+    // a subgraph linked from outside joins its parent's layout; one on its own runs its `direction`, else across its parent
+    if (crossed(g.id)) c.cluster = true;
+    else if (g.dir) c.dir = g.dir;
     if (lines.length) c.title = { w: title?.w ?? 0, h: st.titleSize ? padTop : pad };
     containers.push(placedContainer(c, gm, frame));
   }
@@ -420,10 +436,15 @@ function flowCompound(model: FlowchartModel, ctx: RenderEnv['ctx'], nodes: Reado
     return c;
   });
   // invisible links (`~~~`) place their ends too
-  const ce = model.edges.map((e) => ({ id: e.id, from: e.from, to: e.to, minlen: e.minlen }));
+  const ce = model.edges.map((e) => {
+    const x: CompoundEdge = { id: e.id, from: e.from, to: e.to, minlen: e.minlen };
+    const label = edgeLabelSize(r, e);
+    if (label) x.label = label;
+    return x;
+  });
   const R = layoutCompound(
     { nodes: cn, containers, edges: ce },
-    { dir: model.direction, rankSep: 70, nodeSep: 46, padding: 14, margin: 60, placedGap: 60, cache: ctx.layoutCache },
+    { dir: model.direction, ...FLOW_SPACING, flipDir: true, padding: 14, margin: 60, placedGap: 60, cache: ctx.layoutCache },
   );
   placeAuto(R, nodes);
   return R;
@@ -477,9 +498,28 @@ function groupBoxes(groupsSorted: readonly FlowGroup[], looks: ReadonlyMap<strin
 }
 
 /** The drawn edges (an invisible link `~~~` places its nodes and is not drawn): their styles, end boxes and whether the layers hide them. */
-function flowEdges(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, groups: ReadonlyMap<string, GroupItem>, H: FlowHidden): EdgeItem[] {
+/** An edge's metadata, preset and style (its theme style under the presets, `linkStyle` and its metadata). */
+function edgeStyle(r: FlowRun, e: FlowEdge): { em: ItemMeta; preset: string; st: StyleProps } {
   const { model, env, P } = r;
   const { ctx, theme: T, meta } = env;
+  const em = edgeMeta(e, meta) ?? EMPTY_META;
+  const preset = edgePreset(e, meta);
+  const ls = model.linkStyles[String(e.index)] ?? model.linkStyles['default'];
+  const lsMapped = ls ? { color: ls.stroke, width: ls.strokeWidth, dash: ls.dash, labelColor: ls.text } : null;
+  return { em, preset, st: mergeStyle(ctx, ...edgeStyleLayers(T, meta, P, preset), lsMapped, pickStyle(em)) };
+}
+
+/** An edge label's box, as drawn (the layout leaves room for it, as Mermaid's does); none for an unlabelled edge or hidden labels. */
+function edgeLabelSize(r: FlowRun, e: FlowEdge): { w: number; h: number } | undefined {
+  if (!e.label || r.env.opts.hideLabels || e.line === 'invisible') return undefined;
+  const { st } = edgeStyle(r, e);
+  const size = st.labelSize ?? 12;
+  const L = r.labelLines(e.label, e.md, font(size, 400, st.fontFamily || r.family), undefined, e.src, 0, r.wrapWidth);
+  return { w: L.w, h: L.lines.length * size * 1.25 };
+}
+
+function flowEdges(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, groups: ReadonlyMap<string, GroupItem>, H: FlowHidden): EdgeItem[] {
+  const { model } = r;
   const edgeItems: EdgeItem[] = [];
   const boxOf = (id: string): CenterBox | undefined => {
     const N = nodes.get(id);
@@ -492,11 +532,7 @@ function flowEdges(r: FlowRun, nodes: ReadonlyMap<string, NodeItem>, groups: Rea
     if (e.line === 'invisible') continue;
     const a = boxOf(e.from), b = boxOf(e.to);
     if (!a || !b) continue;
-    const em = edgeMeta(e, meta) ?? EMPTY_META;
-    const preset = edgePreset(e, meta, P);
-    const ls = model.linkStyles[String(e.index)] ?? model.linkStyles['default'];
-    const lsMapped = ls ? { color: ls.stroke, width: ls.strokeWidth, dash: ls.dash, labelColor: ls.text } : null;
-    const st = mergeStyle(ctx, ...edgeStyleLayers(T, meta, P, preset), lsMapped, pickStyle(em));
+    const { em, preset, st } = edgeStyle(r, e);
     const isHidden = H.nodes.has(e.from) || H.nodes.has(e.to) || H.groups.has(e.from) || H.groups.has(e.to) || H.edge.has(e.id);
     edgeItems.push({ e, m: em, st, preset, a, b, hidden: isHidden, points: metaPoints(em.points) });
   }

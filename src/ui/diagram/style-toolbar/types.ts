@@ -226,6 +226,12 @@ export interface TextFormatPort {
   textPartial(): boolean;
   /** The label's text is being edited: the text format controls keep its focus and selection. */
   textEditing(): boolean;
+  /** While the text is edited: the target of the link at its selection ('' for none); null: Link is the item's link. */
+  textLinkAt?(): string | null;
+  /** Links the selected words of the edited text (the whole text when none are selected), or takes their link off (null). */
+  textLink?(href: string | null): void;
+  /** Keeps the edited text open while the link field has the focus (true); false gives it its focus and selection back. */
+  textHold?(on: boolean): void;
 }
 
 /** Icons and images (T05). */

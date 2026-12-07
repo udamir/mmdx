@@ -22,7 +22,7 @@ Every component reports what happens through DOM `CustomEvent`s named `mmdx-*`, 
 ## Dispatch rules
 
 - **Bubbles, composed**: every `mmdx-*` event is created as `new CustomEvent(type, { detail, bubbles: true, composed: true, cancelable })`. `cancelable` is `false` unless the tables below say otherwise.
-- **Target**: the custom element itself. `DiagramViewer`, `DiagramEditor`, `DiagramDiff` and `ThemeEditor` used without the element dispatch on the `host` element passed to their constructor. `DiffSession` dispatches nothing itself: it calls the `emit(type, detail, cancelable)` function of its options.
+- **Target**: the custom element itself. `DiagramViewer`, `DiagramEditor`, `DiagramDiff`, `ThemeEditor` and `StyleEditor` used without the element dispatch on the `host` element passed to their constructor. `DiffSession` dispatches nothing itself: it calls the `emit(type, detail, cancelable)` function of its options.
 - **Return value**: the components check the result of `dispatchEvent()`; when a cancelable event was prevented they stop the action, as listed below.
 - **Destroyed components**: the viewer, the editor and the diff emit nothing while they are being destroyed (an element removed from the page), so modules closing on the way out send no events.
 - **Inside other components**: an editor inside `<mmdx-studio>` dispatches inside the studio's shadow root; listeners outside see the event retargeted to `<mmdx-studio>`, and `e.composedPath()[0]` is the inner element.
@@ -39,10 +39,11 @@ Every component reports what happens through DOM `CustomEvent`s named `mmdx-*`, 
 | `mmdx-history-export` | viewer, editor (History) | As `mmdx-export` |
 | `mmdx-history-restore` | editor (History) | The version is not restored and History stays open |
 | `mmdx-theme-save` | theme editor | Nothing is written to the store; a toast says saving was cancelled |
+| `mmdx-style-save` | style editor | Nothing is written to the store; a toast says saving was cancelled |
 
 ## Typed listeners
 
-The event maps are interfaces whose values are the whole `CustomEvent` types, not the details: `ViewerEventMap` from `@mmdx/studio/viewer`, `EditorEventMap` from `@mmdx/studio/editor`, `DiffEventMap` from `@mmdx/studio/diff` and `ThemeEditorEventMap` from `@mmdx/studio/theme-editor`. The package declares the tag names (`HTMLElementTagNameMap`, so `document.querySelector('mmdx-viewer')` is an `MmdxViewerElement`) but does not add the events to `HTMLElementEventMap`; a listener gets a plain `Event` until you type it:
+The event maps are interfaces whose values are the whole `CustomEvent` types, not the details: `ViewerEventMap` from `@mmdx/studio/viewer`, `EditorEventMap` from `@mmdx/studio/editor`, `DiffEventMap` from `@mmdx/studio/diff`, `ThemeEditorEventMap` from `@mmdx/studio/theme-editor` and `StyleEditorEventMap` from `@mmdx/studio/style-editor`. The package declares the tag names (`HTMLElementTagNameMap`, so `document.querySelector('mmdx-viewer')` is an `MmdxViewerElement`) but does not add the events to `HTMLElementEventMap`; a listener gets a plain `Event` until you type it:
 
 ```ts
 import type { ViewerEventMap } from '@mmdx/studio/viewer';
@@ -118,6 +119,7 @@ Typed by `EditorEventMap` (`@mmdx/studio/editor`), which also declares the Histo
 | `mmdx-fullscreen-request` | `{ enter: boolean }` | yes | yes | As on the viewer |
 | `mmdx-fullscreen` | `{ active: boolean }` | no | yes | As on the viewer |
 | `mmdx-ui` | `{ ui: 'light' \| 'dark' }` | no | yes | The user picked light or dark with the scheme toggle |
+| `mmdx-edit-themes` | `{ tab: 'theme' \| 'style' }` | no | yes | **Edit theme…** or **Edit style…** in the theme menu, with the `editThemes` feature on (off by default): the host opens its theme or style editor on that tab. `<mmdx-studio>` opens its Theme & style dialog |
 | `mmdx-error` | `{ diagnostics: Diagnostic[] }` | no | yes | The adapter's load failed (`load.failed`), a save failed (`save.failed`), an export failed (`export.failed`), a PNG export used local fonts (`export.font-missing`, `warning`: one diagnostic, the families in `params.fonts`) or left out remote images whose host does not allow CORS (`export.image-missing`, `warning`) |
 
 Saving runs `mmdx-save` → `adapter.save(source, { version })` → `mmdx-saved`, or `mmdx-conflict` and the dialog, or `mmdx-error` when the adapter throws.
@@ -176,20 +178,32 @@ Typed by `ThemeEditorEventMap` (`@mmdx/studio/theme-editor`, which also exports 
 | `mmdx-theme-save` | `{ theme: ThemeFile }` | yes | yes | A validated theme is about to be written to the store (`detail.theme` is a copy) |
 | `mmdx-theme-saved` | `{ theme: ThemeFile; version: string }` | no | yes | The store saved the theme (`version` from the store); it is registered in the shared registry, so open viewers and editors redraw with it |
 | `mmdx-theme-dirty` | `{ id: string; dirty: boolean }` | no | yes | The draft became dirty or clean |
-| `mmdx-theme-select` | `{ id: string }` | no | yes | A theme was opened, including the first one when the library loads |
+| `mmdx-theme-select` | `{ id: string }` | no | yes | A theme was loaded into the draft (Use theme, `theme`, Import: the file's id) or a new draft opened (`mermaid-default`, `mermaid-dark`…), including the first one when the library loads |
 | `mmdx-theme-close` | `{ id: string }` | no | yes | The dialog presentation closed (after the unsaved-changes question) |
 
-A store conflict on save opens a dialog (Cancel, Reload, Overwrite) instead of an event.
+A store conflict on save opens a dialog (Cancel, Load theirs, Overwrite) instead of an event.
+
+## `<mmdx-style-editor>`
+
+Typed by `StyleEditorEventMap` (`@mmdx/studio/style-editor`, which also exports `StyleFile`). The style editor sends no `mmdx-error` or `mmdx-ui`.
+
+| Event | Detail | Cancelable | Bubbles / composed | When |
+|---|---|---|---|---|
+| `mmdx-style-save` | `{ style: StyleFile }` | yes | yes | A validated style is about to be written to the store (`detail.style` is a copy) |
+| `mmdx-style-saved` | `{ style: StyleFile; version: string }` | no | yes | The store saved the style; it is registered in the shared registry, so open diagrams that use it redraw |
+| `mmdx-style-dirty` | `{ id: string; dirty: boolean }` | no | yes | The draft became dirty or clean |
+| `mmdx-style-select` | `{ id: string }` | no | yes | A style was loaded into the draft (Use style, `style-id`, Import: the file's id) or a new draft opened (`mermaid`), including the first one |
+| `mmdx-style-close` | `{ id: string }` | no | yes | The dialog presentation closed (after the unsaved-changes question) |
 
 ## `<mmdx-studio>`
 
-The studio dispatches no events of its own and re-dispatches none. Its `<mmdx-editor>` and the theme editor dialog live in its shadow root, and their composed events reach the `<mmdx-studio>` element and the page (retargeted: `e.target` is the studio). The studio listens to its editor itself:
+The studio dispatches no events of its own and re-dispatches none. Its `<mmdx-editor>` and the theme and style editor dialogs live in its shadow root, and their composed events reach the `<mmdx-studio>` element and the page (retargeted: `e.target` is the studio). The studio listens to its editor itself:
 
 - `mmdx-save`: it calls `preventDefault()`, downloads the `.mmdx` file, records a version and marks the document saved. A listener on the studio sees `defaultPrevented: true`.
 - `mmdx-change` and `mmdx-dirty`: it keeps the document as its `persist` option says (browser storage) and marks the file name unsaved.
 - `mmdx-history-show` and `mmdx-history-close`: the Edit / View / Diff switch follows what History shows.
 - `mmdx-ui`: it remembers the light / dark choice for the whole studio.
-- `mmdx-theme-saved` (from the theme editor dialog): the editor redraws.
+- `mmdx-theme-saved` and `mmdx-style-saved` (from the editor dialogs): the editor redraws; `mmdx-theme-close` and `mmdx-style-close` remove the dialog.
 
 ## `Diagnostic`
 

@@ -31,7 +31,7 @@ export function memoryDocumentAdapter(initial: string, name = 'diagram'): Docume
 }
 
 /**
- * Reference HTTP adapter (§11.5): GET loads, PUT saves with If-Match; 412 means someone else saved first.
+ * Reference HTTP adapter: GET loads, PUT saves with If-Match; 412 means someone else saved first.
  */
 export function httpDocumentAdapter(url: string, init: { headers?: Record<string, string>; credentials?: RequestCredentials } = {}): DocumentAdapter {
   const credentials = init.credentials ?? 'same-origin';

@@ -28,6 +28,10 @@ export interface CanvasMeta extends PageSettings {
   v?: number;
   /** Page preset name (`<type>.pagePresets`). */
   preset?: string;
+  /** The diagram's style (a registered style id; none: the base style, Clean). */
+  style?: string;
+  /** How hand-drawn the lines are, 0–100, over the style's (`look.handDrawn`). */
+  handDrawn?: number;
   w?: number;
   h?: number;
   x?: number;
@@ -42,7 +46,7 @@ export interface AttrHighlight {
   underline?: boolean;
   fontFamily?: string;
   fontSize?: number;
-  /** A built-in attribute look (`ATTR_PRESETS`); the keys above override it. */
+  /** A built-in attribute look of earlier versions: ignored, the Issues panel lists it. */
   preset?: string;
 }
 

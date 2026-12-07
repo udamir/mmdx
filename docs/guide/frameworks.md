@@ -29,10 +29,11 @@ Strings, numbers and booleans have attributes (`controls`, `theme`, `fit`, `read
 
 | Element | Properties |
 |---|---|
-| `<mmdx-viewer>` | `source`, `loader`, `layers`, `history`, `fullscreen`, `storage`, `themeSource` |
-| `<mmdx-editor>` | `value`, `adapter`, `features`, `history`, `panels`, `storage`, `themeSource`, `modules`, `readOnly`, `images`, `uploadImage` |
-| `<mmdx-diff>` | `beforeSource`, `afterSource`, `history`, `features`, `panels`, `loader`, `storage`, `themeSource`, `ctx`, `actions` |
-| `<mmdx-theme-editor>` | `store`, `source`, `storage`, `samples`, `theme` |
+| `<mmdx-viewer>` | `source`, `loader`, `layers`, `history`, `fullscreen`, `storage`, `themeSource`, `styleSource` |
+| `<mmdx-editor>` | `value`, `adapter`, `features`, `history`, `panels`, `storage`, `themeSource`, `styleSource`, `modules`, `readOnly`, `images`, `uploadImage` |
+| `<mmdx-diff>` | `beforeSource`, `afterSource`, `history`, `features`, `panels`, `loader`, `storage`, `themeSource`, `styleSource`, `ctx`, `actions` |
+| `<mmdx-theme-editor>` | `store`, `source`, `styleSource`, `storage`, `samples`, `theme` |
+| `<mmdx-style-editor>` | `store`, `source`, `themeSource`, `storage`, `samples`, `styleId` |
 | `<mmdx-studio>` | `storage`, `images` |
 
 - Properties can be set before or after the element is connected: they are kept, apply to the live component, and come back when the element is connected again.
@@ -54,6 +55,7 @@ Every component reports through `CustomEvent`s named `mmdx-*`, bubbling and comp
 | `mmdx-fullscreen-request` (viewer) | Handle full screen yourself |
 | `mmdx-history-restore` (editor) | Restore a version yourself |
 | `mmdx-theme-save` (theme editor) | Save a theme yourself |
+| `mmdx-style-save` (style editor) | Save a style yourself |
 
 The [events reference](/api/events) lists every event and its detail.
 
@@ -88,7 +90,7 @@ import React from 'react';
 import '@mmdx/studio/viewer';
 import { createReactWrappers } from '@mmdx/studio/react';
 
-const { MmdxViewer } = createReactWrappers(React); // also MmdxEditor, MmdxThemeEditor, MmdxStudio, MmdxDiff
+const { MmdxViewer } = createReactWrappers(React); // also MmdxEditor, MmdxThemeEditor, MmdxStyleEditor, MmdxStudio, MmdxDiff
 
 <MmdxViewer source={source} controls="zoom fullscreen" onMmdxRender={(e) => console.log(e.detail)} />;
 ```
@@ -199,6 +201,7 @@ viewer.destroy();                      // when done
 | `DiagramEditor` | `@mmdx/studio/editor` |
 | `DiagramDiff` | `@mmdx/studio/diff` |
 | `ThemeEditor` | `@mmdx/studio/theme-editor` |
+| `StyleEditor` | `@mmdx/studio/style-editor` |
 | `DiagramStudio` | `@mmdx/studio` |
 
 The constructors take the host element and the options object (`ViewerOptions`, `EditorOptions`, …): the same options as the element's attributes and properties, camelCase. Importing the entry still registers its tag; `defineViewer(name?)`, `defineEditor(name?)` and the other `define*` functions register a tag under another name.
@@ -207,7 +210,7 @@ The constructors take the host element and the options object (`ViewerOptions`, 
 
 The element entries add their tags to `HTMLElementTagNameMap`, so `document.querySelector('mmdx-editor')` and `document.createElement('mmdx-viewer')` are typed as `MmdxEditorElement` and `MmdxViewerElement`, with their properties and methods.
 
-The events are `CustomEvent`s that are not declared on `HTMLElementEventMap`, so a listener receives an `Event`. The entries export event maps to cast with — `ViewerEventMap` (`@mmdx/studio/viewer`), `EditorEventMap` (`@mmdx/studio/editor`), `DiffEventMap` (`@mmdx/studio/diff`), `ThemeEditorEventMap` (`@mmdx/studio/theme-editor`):
+The events are `CustomEvent`s that are not declared on `HTMLElementEventMap`, so a listener receives an `Event`. The entries export event maps to cast with — `ViewerEventMap` (`@mmdx/studio/viewer`), `EditorEventMap` (`@mmdx/studio/editor`), `DiffEventMap` (`@mmdx/studio/diff`), `ThemeEditorEventMap` (`@mmdx/studio/theme-editor`), `StyleEditorEventMap` (`@mmdx/studio/style-editor`):
 
 ```ts
 import type { ViewerEventMap } from '@mmdx/studio/viewer';

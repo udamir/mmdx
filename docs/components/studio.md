@@ -1,6 +1,6 @@
 # `<mmdx-studio>`
 
-The complete app, **Mermaid Studio**, in one element: the [editor](/components/editor), an examples gallery, opening and dropping files, the [theme editor](/components/theme-editor) in a dialog, and versions you save in the browser. It is the app of the live demo; open it in the [studio](/studio/){target="_self"}.
+The complete app, **Mermaid Studio**, in one element: the [editor](/components/editor), an examples gallery, opening and dropping files, the [theme editor](/components/theme-editor) and the [style editor](/components/style-editor) in one dialog, and versions you save in the browser. It is the app of the live demo; open it in the [studio](/studio/){target="_self"}.
 
 ```ts
 import '@mmdx/studio'; // <mmdx-studio>, DiagramStudio
@@ -38,7 +38,8 @@ The attributes are read when the studio is created; changing them later has no e
 | `themes` | — | `string` | — | URL of a theme manifest (`themes/index.json`). `?themes=<url>` on the page overrides it |
 | `persist` | — | `'local'[]` | `local` | `local` keeps the last document in browser storage; empty keeps nothing |
 | `initial` | — | `string` | the first example | Example id to open when nothing is stored |
-| `wheel` | — | `'always' \| 'zoom' \| 'ctrl' \| 'never'` | `always` | The mouse wheel on the canvas (the editor's `wheel`) |
+| `wheel` | — | `'zoom' \| 'always' \| 'ctrl' \| 'never'` | `zoom` | The mouse wheel on the canvas (the editor's `wheel`) |
+| `wheel-activation` | — | `'focus' \| 'always'` | `focus` | When the wheel reaches the canvas: once the editor is clicked or focused, or `always` at once (the editor's `wheel-activation`) |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where the document, the versions, edited themes and preferences are kept |
 | — | `images` | [`ImageStore`](/api/adapters#images) or `null` | `null` | The host's image store, handed to the editor: its image library and where uploads go (see the editor's [`images`](/components/editor#images)). It can be set at any time |
 
@@ -66,7 +67,7 @@ The studio dispatches no events of its own; the inner editor's [events](/compone
 | File name | The open document's name, with a dot while it has unsaved changes |
 | **Edit / View / Diff** | The mode switch (below) |
 | **Save version** | Records the current diagram as a version, with a message, in its history |
-| **Theme editor** | Opens `<mmdx-theme-editor>` in a dialog; saved themes apply to the open diagram |
+| **Theme & style** | Opens the theme and style dialog (below) |
 | **Plain Mermaid** | The diagram rendered by stock Mermaid, as GitHub or YouTrack show it (the editor's `plainMermaid()`; a bundled app gives it Mermaid with `configure({ mermaid: () => import('mermaid') })`) |
 
 Opening a document while the current one has unsaved changes asks first.
@@ -130,14 +131,24 @@ On start the studio opens, in this order: the last document from browser storage
 
 `local` stores the open document with its name, so a reload continues where you were.
 
+## Theme and style dialog
+
+**Theme & style** opens one dialog with two tabs in its header: **Theme** (`<mmdx-theme-editor>`, the colours — on a Colours page and an All colours page) and **Style** (`<mmdx-style-editor>`, how diagrams look: hand-drawn, fills, corners, lines, fonts — on a Global page for every diagram type, and each type's own settings on its page). Each tab's pages sit under the dialog's header. It opens on Theme. The editor's theme menu opens it too: **Edit theme…** under the themes on the Theme tab, **Edit style…** under the styles (Edit mode) on the Style tab.
+
+- **Theme** opens a new draft with stock Mermaid's colours (Mermaid Default, or Mermaid Dark in the dark UI), previewed in each style (the diagram's style first); **Use theme** in the header loads another theme into it — the diagram's, a built-in or shipped one (as a copy: they are read only) or one you saved — and **Import…** a theme file. Save stores it as a new theme, or back to the saved theme you loaded.
+- **Style** opens a new draft with stock Mermaid's look, previewed in each theme (the diagram's theme first); **Use style** in the header loads another style into it — the diagram's, a built-in one or one you saved — and **Import…** a style file. Save stores it as a new style, or back to the saved style you loaded.
+- Both stay open while you switch tabs (← / → move between them): each keeps its changes and its undo history. The header shows the open tab's unsaved status and its menus (Use theme or Use style, in the same place; ⋯: save as new, export…), and a dot on a tab that has unsaved changes.
+- **Save** in the footer, or ⌘S / Ctrl+S, saves the open tab. A saved theme or style applies to the open diagram and appears in the other tab's preview.
+- Closing (×, Esc or a click outside) with unsaved changes in either tab asks once, listing them: save them, drop them or stay.
+
 ## Themes
 
-The studio loads the themes of the `themes` manifest (or `?themes=<url>`) and registers them, with the built-in pair. Themes edited in its theme editor are stored in browser storage, layered over the manifest's files, and the editor redraws with them. The light / dark choice is remembered.
+The studio loads the themes of the `themes` manifest (or `?themes=<url>`) and registers them, with the built-in pair. Themes saved in its theme editor and styles saved in its style editor are stored in browser storage (`mmdx.themes`, `mmdx.styles`), and the editor redraws with them. The light / dark choice is remembered.
 
 ## See also
 
 - [Live studio](/studio/){target="_self"}
-- [`<mmdx-editor>`](/components/editor) and [`<mmdx-theme-editor>`](/components/theme-editor)
+- [`<mmdx-editor>`](/components/editor), [`<mmdx-theme-editor>`](/components/theme-editor) and [`<mmdx-style-editor>`](/components/style-editor)
 - [History](/guide/history), [Themes](/guide/themes)
 - [Adapters](/api/adapters): storage
 - [Components overview](/components/)

@@ -10,7 +10,19 @@ export interface ViewState {
   ty: number;
 }
 
+/**
+ * What the wheel does over an active diagram (`wheel`). `zoom`: zooms at the pointer (Shift + wheel and a sideways
+ * scroll pan); `ctrl`: only ⌘ / Ctrl + wheel or a pinch zooms, the plain wheel scrolls the page; `always`: the wheel
+ * pans and ⌘ / Ctrl + wheel zooms; `never`: the wheel is ignored.
+ */
 export type WheelMode = 'ctrl' | 'always' | 'zoom' | 'never';
+
+/**
+ * When the wheel, a pinch and a touch drag reach the diagram. `focus`: once it is active (clicked, tapped or focused
+ * with the keyboard) until the focus leaves it or Esc; till then it scrolls with the page like an image. `always`: at
+ * once (a component that fills the page).
+ */
+export type WheelActivation = 'focus' | 'always';
 
 export interface ViewportOptions {
   minK?: number;
@@ -18,9 +30,10 @@ export interface ViewportOptions {
   /** Margin kept around the content by fit(), in screen px. */
   pad?: number;
   /**
-   * `ctrl`: only ⌘/Ctrl+wheel (and trackpad pinch) zooms; plain scrolling is left to the page, so a docs page never
-   * traps the scroll. `always`: plain wheel pans and ⌘/Ctrl+wheel zooms (editor). `zoom`: plain wheel zooms at the
-   * pointer; Shift+wheel and a sideways scroll pan. `never`: wheel is ignored.
+   * `zoom` (default, every product): plain wheel zooms at the pointer; Shift+wheel and a sideways scroll pan;
+   * ⌘/Ctrl+wheel and a trackpad pinch zoom. `ctrl`: only ⌘/Ctrl+wheel (and trackpad pinch) zooms; plain scrolling is
+   * left to the page, so a docs page never traps the scroll. `always`: plain wheel pans and ⌘/Ctrl+wheel zooms.
+   * `never`: wheel is ignored.
    */
   wheel?: WheelMode;
   /** Primary-button drag on the element pans (viewer, Hand tool). */
@@ -28,6 +41,14 @@ export interface ViewportOptions {
   /** Extra insets (open side panels) that fit() keeps clear, in screen px. */
   insets?: () => { left: number; right: number; top: number; bottom: number };
   onChange?: (v: ViewState) => void;
+  /**
+   * Whether scrolling over the element reaches the view (default: always). While it is false the element is inert to
+   * scrolling, like an image: the wheel (with Shift or ⌘ / Ctrl too), Safari's pinch and touch drags are left to the
+   * page; a mouse drag still pans.
+   */
+  active?: () => boolean;
+  /** A ⌘ / Ctrl + wheel or a pinch that was left to the page because the view is not active (a hint may show). */
+  onInactiveZoom?: () => void;
 }
 
 export class Viewport {
@@ -46,9 +67,11 @@ export class Viewport {
   private glide = 0;
   private readonly unobserve: () => void;
   private readonly ac = new AbortController();
-  private readonly o: Required<Omit<ViewportOptions, 'insets' | 'onChange'>> & {
+  private readonly o: Required<Omit<ViewportOptions, 'insets' | 'onChange' | 'active' | 'onInactiveZoom'>> & {
     insets: ViewportOptions['insets'] | undefined;
     onChange: ViewportOptions['onChange'] | undefined;
+    active: ViewportOptions['active'] | undefined;
+    onInactiveZoom: ViewportOptions['onInactiveZoom'] | undefined;
   };
 
   constructor(private readonly el: Element, opts: ViewportOptions = {}) {
@@ -56,10 +79,12 @@ export class Viewport {
       minK: opts.minK ?? 0.1,
       maxK: opts.maxK ?? 4,
       pad: opts.pad ?? 20,
-      wheel: opts.wheel ?? 'ctrl',
+      wheel: opts.wheel ?? 'zoom',
       panOnDrag: opts.panOnDrag ?? true,
       insets: opts.insets,
       onChange: opts.onChange,
+      active: opts.active,
+      onInactiveZoom: opts.onInactiveZoom,
     };
     const sig = { signal: this.ac.signal };
     el.addEventListener('wheel', (e) => this.onWheel(e as WheelEvent), { passive: false, signal: this.ac.signal });
@@ -67,9 +92,17 @@ export class Viewport {
     el.addEventListener('pointermove', (e) => this.onMove(e as PointerEvent), sig);
     el.addEventListener('pointerup', (e) => this.onUp(e as PointerEvent), sig);
     el.addEventListener('pointercancel', (e) => this.onUp(e as PointerEvent), sig);
-    // Safari trackpad pinch
-    el.addEventListener('gesturestart', (e) => { e.preventDefault(); this.gestureScale = 1; }, sig);
+    // Safari trackpad pinch (left to the page, which zooms, while the view is not active)
+    el.addEventListener('gesturestart', (e) => {
+      if (!this.live) {
+        this.o.onInactiveZoom?.();
+        return;
+      }
+      e.preventDefault();
+      this.gestureScale = 1;
+    }, sig);
     el.addEventListener('gesturechange', (e) => {
+      if (!this.live) return;
       e.preventDefault();
       const g = e as Event & { scale: number; clientX: number; clientY: number };
       const p = this.local(g);
@@ -90,6 +123,11 @@ export class Viewport {
   setOptions(opts: Partial<Pick<ViewportOptions, 'wheel' | 'panOnDrag'>>): void {
     if (opts.wheel) this.o.wheel = opts.wheel;
     if (opts.panOnDrag !== undefined) this.o.panOnDrag = opts.panOnDrag;
+  }
+
+  /** Scrolling over the element reaches the view (the `active` option). */
+  private get live(): boolean {
+    return this.o.active?.() ?? true;
   }
 
   get size(): { w: number; h: number } {
@@ -208,6 +246,11 @@ export class Viewport {
     const mod = ev.ctrlKey || ev.metaKey;
     const mode = this.o.wheel;
     if (mode === 'never' || (mode === 'ctrl' && !mod)) return;
+    // not active: the page scrolls (or zooms, ⌘ / Ctrl), as over an image
+    if (!this.live) {
+      if (mod) this.o.onInactiveZoom?.();
+      return;
+    }
     // `zoom`: a mostly vertical scroll without Shift zooms; Shift and sideways scrolls pan
     const zoom = mod || (mode === 'zoom' && !ev.shiftKey && Math.abs(ev.deltaY) >= Math.abs(ev.deltaX));
     ev.preventDefault();
@@ -225,6 +268,8 @@ export class Viewport {
   }
 
   private onDown(ev: PointerEvent): void {
+    // a touch on a view that is not active scrolls the page (touch-action lets it): a tap activates it
+    if (ev.pointerType === 'touch' && !this.live) return;
     if (ev.pointerType === 'touch' && ev.button === 0) {
       this.down.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       // a second finger: the pan becomes a pinch (Chrome and Android send no gesture events)

@@ -147,8 +147,9 @@ describe('links', () => {
     expect(straight(d(`${flow('  A --> B\n  linkStyle 0 interpolate linear')}\n%%@ edge A->B {"routing":"curved"}`))).toBe(false);
   });
 
-  it('linkStyle color is the label colour', () => {
-    expect(renderProd(flow('  A -->|x| B\n  linkStyle 0 color:#ff0000')).svg).toMatch(/data-part="label"[^>]*><text[^>]*fill="#ff0000"/);
+  it('linkStyle color is the label colour (one that reads on the page; one that does not takes the ink)', () => {
+    expect(renderProd(flow('  A -->|x| B\n  linkStyle 0 color:#c00000')).svg).toMatch(/data-part="label"[^>]*><text[^>]*fill="#c00000"/);
+    expect(renderProd(flow('  A -->|x| B\n  linkStyle 0 color:#ffff00')).svg).not.toMatch(/data-part="label"[^>]*><text[^>]*fill="#ffff00"/);
   });
 
   it('animate: dashes with the animation class (slow, fast), still in exports; the CSS moves them only without reduced motion', () => {

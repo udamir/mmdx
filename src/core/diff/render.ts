@@ -9,11 +9,12 @@ import { el, g, text } from '../scene/build.js';
 import { escAttr, fmt, serializeNodes } from '../scene/serialize.js';
 import { withoutMarks } from '../text/marks.js';
 import type { SceneNode } from '../scene/types.js';
-import type { Rect } from '../types.js';
+import type { ItemKind, Rect } from '../types.js';
 import { annotate, badgeIcon, centreOf, DIFF_COLORS, MARKS, shapeOf, type DiffColors, type DiffView, type Mark } from './annotate.js';
 import { diffDiagramsWith, ignoreFacets } from './index.js';
 import type { DiagramDiff, DiffIgnore, ItemChange } from './types.js';
-import { withLayoutOf, withoutStyle } from './transform.js';
+import { withLayoutOf, withoutStyle, withPlaces, type Place } from './transform.js';
+import { splitSource } from '../meta/index.js';
 import { mergeDiagrams, type Merged } from './merge.js';
 import { maxOf } from '../geom.js';
 
@@ -64,6 +65,34 @@ const union = (a: Rect, b: Rect): Rect => {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 };
 
+const PLACED: Partial<Record<ItemKind, Place['coll']>> = { node: 'nodes', entity: 'entities', group: 'groups' };
+
+/** An item's drawn box (centre and size) in a render, through its type's diff kind; null when not drawn. */
+function boxIn(r: Rendered, kind: ItemKind, id: string): Place['box'] | null {
+  const s = shapeOf(r.result.geom, kind, id);
+  return s?.t === 'rect' ? { x: s.r.x + s.r.w / 2, y: s.r.y + s.r.h / 2, w: s.r.w, h: s.r.h } : null;
+}
+
+/**
+ * Layout off (`withLayoutOf` copies stored positions only): both versions with every node, table and group placed by
+ * hand where the renders put them — an item both have where the after version draws it, a removed one where the
+ * before version drew it — so the before picture and the merged one show no movement, and a removed item stays in its
+ * place. Only for the types whose items take such places (`placesByXY`); null for the others.
+ */
+function pinnedLayout(raw: DiagramDiff, before: Rendered, after: Rendered, srcBefore: string, srcAfter: string): { before: string; after: string } | null {
+  if (!raw.type || !diffKind(raw.type)?.placesByXY) return null;
+  const forBefore: Place[] = [], forAfter: Place[] = [];
+  for (const c of raw.items) {
+    const coll = PLACED[c.kind];
+    if (!coll) continue;
+    const a = c.status === 'removed' ? null : boxIn(after, c.kind, c.id);
+    const b = c.status === 'added' ? null : a ?? boxIn(before, c.kind, c.beforeId ?? c.id);
+    if (a) forAfter.push({ coll, id: c.id, box: a });
+    if (b) forBefore.push({ coll, id: c.beforeId ?? c.id, box: b });
+  }
+  return { before: withPlaces(srcBefore, forBefore), after: withPlaces(srcAfter, forAfter) };
+}
+
 /** Renders a diff with the given diagram kinds (parsers and renderers of both versions' types); `renderDiff` (all.ts) uses every kind. */
 export function renderDiffWith(kinds: Kinds, before: string, after: string, ctx: CoreContext, o: DiffRenderOptions = {}): DiffRendered {
   const ignore = o.ignore ?? {};
@@ -86,13 +115,27 @@ export function renderDiffWith(kinds: Kinds, before: string, after: string, ctx:
   }
   // sequence metadata is keyed by position, so its layout cannot be transplanted by id
   const layoutAligned = !!ignore.layout && !diffKind(raw.type)?.positionalIds && !raw.typeChanged;
+  const srcBeforeOwn = srcBefore;
   if (layoutAligned) srcBefore = withLayoutOf(srcBefore, srcAfter);
   const { ignore: _i, hide: _h, ...pipe } = o;
   // both versions with one theme (a fair comparison): the forced one, else the after version's own
   const ra = renderSourceWith(kinds, srcAfter, ctx, pipe, parse);
   const theme = ra.themeId;
   const popts: PipelineOptions = { ...pipe, theme };
-  const rb = renderSourceWith(kinds, srcBefore, ctx, popts, parse);
+  /** The after version's metadata the merged picture is made with (its items pinned when layout is off). */
+  let metaAfter = ra.doc.meta;
+  let rb: Rendered | null = null;
+  if (layoutAligned && diffKind(raw.type)?.placesByXY) {
+    // the before version as it was drawn (its removed items' places), then on the after version's places; the code
+    // panels keep comparing the sources as written (`sources`): the pinned places are the pictures' only
+    const own = renderSourceWith(kinds, srcBeforeOwn, ctx, popts, parse);
+    const pinned = pinnedLayout(raw, own, ra, srcBefore, srcAfter);
+    if (pinned) {
+      rb = renderSourceWith(kinds, pinned.before, ctx, popts, parse);
+      metaAfter = splitSource(pinned.after).doc.meta;
+    }
+  }
+  rb ??= renderSourceWith(kinds, srcBefore, ctx, popts, parse);
 
   const pos = (c: ItemChange): { x: number; y: number } => {
     const s = c.status === 'removed' ? shapeOf(rb.result.geom, c.kind, c.beforeId ?? c.id) : shapeOf(ra.result.geom, c.kind, c.id);
@@ -105,7 +148,7 @@ export function renderDiffWith(kinds: Kinds, before: string, after: string, ctx:
     .map((x) => x.c);
 
   let merged: DiffRendered['merged'] = null;
-  const m = isSupported(rb.model) && isSupported(ra.model) ? mergeDiagrams(diff, rb.model, ra.model, rb.doc.meta, ra.doc.meta) : null;
+  const m = isSupported(rb.model) && isSupported(ra.model) ? mergeDiagrams(diff, rb.model, ra.model, rb.doc.meta, metaAfter) : null;
   if (m) {
     const doc = { code: '', meta: m.meta };
     merged = { ...renderDocumentWith(kinds, doc, m.model, marklessContext(ctx), popts), doc, model: m.model, tooLarge: false, diagnostics: [], status: m.status };

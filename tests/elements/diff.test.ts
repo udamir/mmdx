@@ -290,6 +290,38 @@ describe('the view event in the diff element (B45)', () => {
     d.core.canvas.viewport!.panBy(10, 0);
     expect(n).toBeGreaterThan(0);
   });
+
+  it('the wheel scrolls the page until the comparison is clicked, then zooms it (both panes of side by side)', async () => {
+    const { d } = await mount({ beforeSource: 'flowchart LR\n  A --> B', afterSource: 'flowchart LR\n  A --> C' });
+    const vp = d.core.canvas.viewport!;
+    const wheel = (svg: SVGSVGElement): boolean => {
+      const ev = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+      svg.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    let k = vp.state.k;
+    expect(d.core.root.dataset['wheel']).toBe('idle');
+    expect(wheel(d.core.canvas.svg)).toBe(false);
+    expect(vp.state.k).toBe(k);
+    const down = new MouseEvent('pointerdown', { button: 0, bubbles: true, composed: true, cancelable: true });
+    Object.assign(down, { pointerId: 1, pointerType: 'mouse' });
+    d.core.canvas.svg.dispatchEvent(down);
+    expect(d.core.root.dataset['wheel']).toBe('active');
+    expect(wheel(d.core.canvas.svg)).toBe(true);
+    expect(vp.state.k).toBeGreaterThan(k);
+    d.setView('side');
+    await settle();
+    const second = d.core.canvasArea.el.querySelectorAll('svg');
+    expect(second.length).toBeGreaterThan(1);
+    k = vp.state.k;
+    expect(wheel(second[1] as SVGSVGElement)).toBe(true);
+    // Esc: idle again, for every pane
+    d.core.root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(wheel(second[1] as SVGSVGElement)).toBe(false);
+    expect(wheel(d.core.canvas.svg)).toBe(false);
+    d.set({ wheelActivation: 'always' });
+    expect(wheel(d.core.canvas.svg)).toBe(true);
+  });
 });
 
 describe('roles (BUG-023)', () => {

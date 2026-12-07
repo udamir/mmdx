@@ -160,9 +160,9 @@ describe('page and export', () => {
     expect(svg).toContain('viewBox="-160 -110 720 420"');
   });
 
-  it('page preset background, grid and border; diagram values win over the preset', () => {
-    const { result, ctx } = renderProd('flowchart LR\n  A --> B\n%%@ canvas {"preset":"grid","border":"@red","ratio":"16:9"}');
-    expect((result.pageSettings as { preset?: string }).preset).toBe('grid');
+  it('page background, grid and border; an old page preset is ignored', () => {
+    const { result, ctx } = renderProd('flowchart LR\n  A --> B\n%%@ canvas {"preset":"grid","background":"@page","grid":"@grid","border":"@red","ratio":"16:9"}');
+    expect((result.pageSettings as { preset?: string }).preset).toBeUndefined();
     expect(result.page.grid).toBe('rgba(0,0,0,0.05)');
     expect(result.page.border).toBe('#d0312d');
     expect(result.page.background).toBe('#ffffff');

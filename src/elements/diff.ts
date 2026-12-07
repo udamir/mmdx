@@ -11,7 +11,7 @@ import { applyKernelPatch, kernelOptions } from '../view/kernel-options.js';
 import { attr, MmdxElement, warnOnce, words, type AttrSpec, type Patch } from './base.js';
 import { Owner } from '../reactive/owner.js';
 import { fetchText } from '../adapters/fetch-text.js';
-import type { ThemeSource, HistoryAdapter, StorageAdapter } from '../ports.js';
+import type { StyleSource, ThemeSource, HistoryAdapter, StorageAdapter } from '../ports.js';
 import type { StaticVersion } from '../adapters/history.js';
 import type { CoreContext } from '../core/context.js';
 import type { IconPack } from '../core/icons/types.js';
@@ -19,7 +19,7 @@ import type { DiagramDiff as DiffResult, ItemChange } from '../core/diff/index.j
 import type { Rendered } from '../core/pipeline-core.js';
 import type { Diagnostic, Rect } from '../core/types.js';
 import { reducedMotion } from '../dom/motion.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { registerMessages } from '../i18n.js';
 import { DIFF_MESSAGES } from '../diff/messages.js';
 import { batch, computed, effect, signal, untracked, type Signal } from '../reactive/signal.js';
@@ -64,10 +64,12 @@ export interface DiffOptions {
   theme?: string;
   themeDark?: string;
   ui?: 'light' | 'dark' | 'auto';
-  /** The `compact` preset (component architecture §7.6): smaller, icon-only chrome; automatic below a host size. */
+  /** The `compact` preset: smaller, icon-only chrome; automatic below a host size. */
   compact?: boolean | 'auto';
-  /** `always` (default): wheel pans, ⌘ / Ctrl + wheel and pinch zoom; `zoom`: wheel zooms, Shift + wheel pans; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never`. */
+  /** `zoom` (default): wheel zooms, Shift + wheel pans; `always`: wheel pans, ⌘ / Ctrl + wheel and pinch zoom; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never`. */
   wheel?: WheelMode;
+  /** When the wheel, a pinch and touch reach the comparison: `focus` (default) once it is clicked or focused, scrolling with the page till then; `always`: at once. */
+  wheelActivation?: WheelActivation;
   /** File name stem of exports. */
   name?: string;
   /** Accessible name; generated with the change counts by default. */
@@ -78,6 +80,8 @@ export interface DiffOptions {
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })`; read when it is created. */
   iconPacks?: readonly IconPack[];
   themeSource?: ThemeSource;
+  /** Styles the versions may name besides the built-in ones. */
+  styleSource?: StyleSource;
   /** Host actions shown as buttons in the top right corner (e.g. the editor's Restore and Back). */
   actions?: readonly DiffAction[];
 }
@@ -130,8 +134,9 @@ export class DiagramDiff {
       css: [DIFF_TOKENS, DIFF_HOST_CSS, DIFF_CSS],
       root: { class: 'root', role: 'group' },
       areaClass: 'area',
-      canvas: { interaction: 'pan-zoom', wheel: o.wheel ?? 'always', panOnDrag: true, maxK: 8, insets: () => this.scene?.insets() ?? { left: 8, right: 8, top: 8, bottom: 52 } },
-      feature: (name) => this.o.features?.[name as DiffFeature] !== false,
+      canvas: { interaction: 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: true, maxK: 8, insets: () => this.scene?.insets() ?? { left: 8, right: 8, top: 8, bottom: 52 } },
+      // the theme menu's Edit theme… / Edit style… are the editor's (`editThemes`): never in the diff
+      feature: (name) => name !== 'editThemes' && this.o.features?.[name as DiffFeature] !== false,
       ...kernelOptions(o),
     });
     const core = this.core;
@@ -159,7 +164,7 @@ export class DiagramDiff {
       const D = session.rendered();
       return D ? t('diff.label', { added: D.diff.counts.added, removed: D.diff.counts.removed, changed: D.diff.counts.changed }) : t('diff.empty.nothing');
     });
-    this.scene = new DiffScene(sceneHost(core), session, { reducedMotion, label, canvas: () => ({ wheel: this.o.wheel ?? 'always' }) });
+    this.scene = new DiffScene(sceneHost(core), session, { reducedMotion, label, canvas: () => ({ wheel: this.o.wheel ?? 'zoom' }) });
 
     // what view settings and the export of the version read
     const shown = (): Rendered | null => (session.viewOnly.peek() ? session.plain.peek() : session.rendered.peek()?.after) ?? null;
@@ -214,12 +219,13 @@ export class DiagramDiff {
     if ('panels' in patch) core.setPanels({ ...panelState(patch.panels) });
     // the scheme, the themes, compact, storage and the main canvas's wheel as every product applies them; the wheel
     // reaches the second canvas of Side by side too
-    applyKernelPatch(core, patch, { wheel: 'always' });
+    applyKernelPatch(core, patch, { wheel: 'zoom', wheelActivation: 'focus' });
     if ('themeSource' in patch) core.setThemeSource(patch.themeSource);
+    if ('styleSource' in patch) core.setStyleSource(patch.styleSource);
     if ('ctx' in patch && patch.ctx !== ctx) warnOnce('diff: `ctx` is read when the diff is created');
     if ('label' in patch) this.label.set(patch.label ?? null);
     if ('actions' in patch) this.actions.set(patch.actions ?? []);
-    if ('wheel' in patch) for (const c of this.scene.canvases()) c.setOptions({ wheel: patch.wheel ?? 'always' });
+    if ('wheel' in patch) for (const c of this.scene.canvases()) c.setOptions({ wheel: patch.wheel ?? 'zoom' });
     if ('features' in patch || 'actions' in patch) core.refreshModules();
     if (reload) {
       void this.load();
@@ -389,7 +395,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<DiffOptions>>> = {
   view: ['view', attr.oneOf(DIFF_VIEWS)],
   filters: ['filters', attr.listOf(DIFF_FILTERS)], dim: ['dim', attr.bool], panels: ['panels', panelList],
   features: ['features', (v) => (v === null ? undefined : Object.fromEntries(DIFF_FEATURES.map((f) => [f, words(v).includes(f)])))],
-  theme: ['theme', text], 'theme-dark': ['themeDark', text], ui: ['ui', attr.ui], wheel: ['wheel', attr.wheel], name: ['name', text], label: ['label', text],
+  theme: ['theme', text], 'theme-dark': ['themeDark', text], ui: ['ui', attr.ui], wheel: ['wheel', attr.wheel], 'wheel-activation': ['wheelActivation', attr.wheelActivation], name: ['name', text], label: ['label', text],
   compact: ['compact', attr.compact],
 };
 
@@ -460,6 +466,12 @@ export class MmdxDiffElement extends MmdxElement<DiffOptions, DiagramDiff> {
   }
   set themeSource(v: ThemeSource | undefined) {
     this.setOpt({ themeSource: v });
+  }
+  get styleSource(): StyleSource | undefined {
+    return this.props.styleSource;
+  }
+  set styleSource(v: StyleSource | undefined) {
+    this.setOpt({ styleSource: v });
   }
   /** Host buttons in the top right corner. */
   get actions(): readonly DiffAction[] | undefined {

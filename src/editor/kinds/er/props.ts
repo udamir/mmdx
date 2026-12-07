@@ -1,13 +1,12 @@
 // The ER sections of the Properties panel, in the ER kind's chunk (A11d: loaded with the type, the `inspector` hook of its edit kind; A.6 rows 54–56; prototype app `attrEditor`, `relEditor`): a table's
-// attributes as editable lines with a style popup each (bold / italic / underline, font, size, colour, presets), and a
+// attributes as editable lines with a style popup each (bold / italic / underline, font, size, colour), and a
 // relationship's cardinalities and identifying flag. Every change is one history step.
-// The attribute style popup duplicates the table editor's presets (er-table `renderPresets`) as its own markup.
 import type { AttrHighlight, ItemMeta } from '../../../core/meta/types.js';
 import type { Cardinality, ErAttribute } from '../../../core/model.js';
 import { attrText, updateEntity, updateRel } from '../../../core/kinds/er/ops.js';
 import { cloneMeta, tidy } from '../../../core/ops/meta-util.js';
 import { parseAttrLine } from '../../../core/kinds/er/parse.js';
-import { ATTR_PRESETS, attrLook } from '../../../core/kinds/er/presets.js';
+import { attrLook } from '../../../core/kinds/er/presets.js';
 import { FONTS } from '../../../ui/diagram/fonts.js';
 import { h } from '../../../ui/kit/h.js';
 import { applyMeta } from '../../ops/doc.js';
@@ -104,7 +103,7 @@ export function attrEditor(p: PanelCtx, host: HTMLElement, id: string): void {
   host.append(h('div', { class: 'btnrow' }, add), h('div', { class: 'hint' }, t('attr.hint')));
 }
 
-/** The style popup of one attribute: preset, bold / italic / underline, font, size and colour, applied at once. */
+/** The style popup of one attribute: bold / italic / underline, font, size and colour, applied at once. */
 function attrStylePopup(p: PanelCtx, opener: HTMLElement, id: string, name: string): void {
   const { core } = p;
   const t = core.i18n.t;
@@ -117,18 +116,6 @@ function attrStylePopup(p: PanelCtx, opener: HTMLElement, id: string, name: stri
     const own = (core.getM('entity', id).attrs?.[name] ?? {}) as AttrHighlight;
     const look = attrLook(core.getM('entity', id).attrs, name);
     const head = (text: string): HTMLElement => h('div', { class: 'asp-label' }, text);
-    // presets
-    const presets = h('div', { class: 'asp-chips', role: 'group', 'aria-label': t('attr.preset') });
-    for (const pn of ['', ...Object.keys(ATTR_PRESETS)]) {
-      const on = (own.preset ?? '') === pn;
-      const pl = pn ? ATTR_PRESETS[pn]! : {};
-      const b = h('button', {
-        type: 'button', class: 'asp-chip' + (on ? ' on' : ''), 'aria-pressed': String(on),
-        style: { color: core.result.rctx.color(pl.color) ?? '', fontWeight: pl.bold ? '700' : '400', fontStyle: pl.italic ? 'italic' : 'normal', textDecoration: pl.underline ? 'underline' : 'none' },
-      }, t(`attrPreset.${pn || 'none'}`));
-      b.addEventListener('click', () => write({ preset: pn || undefined, color: undefined, bold: undefined, italic: undefined, underline: undefined }));
-      presets.append(b);
-    }
     // bold / italic / underline
     const styles = h('div', { class: 'asp-row', role: 'group', 'aria-label': t('attr.textStyle') });
     for (const [k, label] of [['bold', 'B'], ['italic', 'I'], ['underline', 'U']] as const) {
@@ -158,7 +145,6 @@ function attrStylePopup(p: PanelCtx, opener: HTMLElement, id: string, name: stri
       colors.append(b);
     }
     pop.replaceChildren(
-      head(t('attr.preset')), presets,
       head(t('attr.textStyle')), styles, h('div', { class: 'asp-row asp-font' }, font, size),
       head(t('attr.color')), colors,
     );

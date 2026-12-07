@@ -13,6 +13,7 @@ import { deleted, inserted, markStyledRuns, withoutMarks } from '../../../src/co
 import { createStaticMeasurer, type FontSpec } from '../../../src/core/text/measure.js';
 import { parseInline, runFont, runsLabel, runsText, runsWidth, wrapRuns, type IconResolver } from '../../../src/core/text/rich.js';
 import { wrap } from '../../../src/core/text/wrap.js';
+import type { SafeUrl } from '../../../src/core/validate.js';
 
 const measure = createStaticMeasurer();
 const font: FontSpec = { size: 14, weight: 400, family: 'Inter, sans-serif' };
@@ -54,6 +55,34 @@ describe('parseInline', () => {
     expect(md('x < y > z <b>w</b>')).toEqual([{ text: 'x < y > z <b>w</b>', mark: null }]);
     // tags are markdown only: a plain label shows them as written
     expect(parseInline('a <u>b</u>')).toEqual([{ text: 'a <u>b</u>', mark: null }]);
+  });
+
+  it('links: <a href> in any label, [text](url) in a markdown string, through the link resolver', () => {
+    const links = (u: string): SafeUrl | null => (/^https?:/.test(u) ? (u as SafeUrl) : null);
+    const href = (u: string): SafeUrl => u as SafeUrl;
+    // the HTML Mermaid draws as a link: double, single or no quotes, other attributes ignored, in a plain label too
+    expect(parseInline(`see <a href='https://a.io/x'>docs</a> now`, { links })).toEqual([
+      { text: 'see ', mark: null }, { text: 'docs', mark: null, href: href('https://a.io/x') }, { text: ' now', mark: null },
+    ]);
+    expect(parseInline('<A target="_blank" HREF="https://a.io">a</A><a href=https://b.io>b</a>', { links })).toEqual([
+      { text: 'a', mark: null, href: href('https://a.io') }, { text: 'b', mark: null, href: href('https://b.io') },
+    ]);
+    // markdown: [text](url), emphasis inside a link, parentheses in a target balanced, a title dropped
+    expect(parseInline('[the **docs**](https://a.io/x_(y) "Docs") or [f(x)](https://b.io)', { markdown: true, links })).toEqual([
+      { text: 'the ', mark: null, href: href('https://a.io/x_(y)') }, { text: 'docs', mark: null, bold: true, href: href('https://a.io/x_(y)') },
+      { text: ' or ', mark: null }, { text: 'f(x)', mark: null, href: href('https://b.io') },
+    ]);
+    // a target the link policy refuses: the text, without the link
+    expect(parseInline('[a](javascript:alert(1)) <a href="data:x">b</a>', { markdown: true, links })).toEqual([{ text: 'a b', mark: null }]);
+    // [text](url) is markdown only (stock Mermaid shows it as written); an <a> without a target, a stray </a>: text
+    expect(parseInline('[a](https://a.io)', { links })).toEqual([{ text: '[a](https://a.io)', mark: null }]);
+    expect(parseInline('<a>a</a> b </a> [c', { markdown: true, links })).toEqual([{ text: 'a b  [c', mark: null }]);
+    // without a resolver: no link, the text without its marks
+    expect(parseInline('<a href="https://a.io">a</a>')).toEqual([{ text: 'a', mark: null }]);
+    // words of a link wrap apart and keep it
+    const font = { size: 10, family: 'x' };
+    const lines = wrapRuns(parseInline('<a href="https://a.io">one two</a>', { links }), 30, font, createStaticMeasurer());
+    expect(lines.map((l) => l.map((r) => [r.text, r.href]))).toEqual([[['one', 'https://a.io']], [['two', 'https://a.io']]]);
   });
 
   it('icon tokens through the resolver; unknown tokens, URLs and times stay text', () => {

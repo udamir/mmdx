@@ -8,13 +8,13 @@ import { stateEdgePreset, stateGroupPreset, stateNodePreset, statePresets } from
 import type { StateGeometry } from '../../render/types.js';
 import type { ItemRef } from '../../types.js';
 import type { OpsKind } from '../../kind/ops-types.js';
-import { asPresets, collectionOps, pinAutoPlaced, resetGroupScope } from '../ops-kit.js';
+import { collectionOps, pinAutoPlaced, resetGroupScope } from '../ops-kit.js';
 import { minOf } from '../../geom.js';
 
 export const OPS: OpsKind<StateModel, StateGeometry> = {
   type: 'state',
   theme: { slots: { node: 'state.node', group: 'state.composite', edge: 'state.transition', note: 'state.note' } },
-  presets: (theme, meta) => asPresets(statePresets(theme, meta)),
+  legacyPresets: () => import('./legacy-presets.js').then((m) => ({ items: m.LEGACY_PRESETS, page: m.LEGACY_PAGE_PRESETS })),
   ...collectionOps<StateModel, StateGeometry>([
     {
       kind: 'node', ids: (m) => m.nodes.keys(), has: (m, id) => m.nodes.has(id), taken: true, boxes: (g) => g.nodes,
@@ -24,8 +24,8 @@ export const OPS: OpsKind<StateModel, StateGeometry> = {
     { kind: 'edge', ids: (m) => m.edges.map((e) => e.id), lines: (g) => g.edges, texts: (m) => m.edges.map((e) => [e.id, [e.label]] as const) },
     { kind: 'note', ids: (m) => m.notes.map((n) => n.id), boxes: (g) => g.notes, texts: (m) => m.notes.map((n) => [n.id, [n.text]] as const) },
   ]),
-  codePreset(model, meta, theme, { kind, id }) {
-    const P = statePresets(theme, meta);
+  codePreset(model, meta, { kind, id }) {
+    const P = statePresets(meta);
     if (kind === 'node') {
       const n = model.nodes.get(id);
       return n ? stateNodePreset(n, meta, P) : '';

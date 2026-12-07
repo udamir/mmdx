@@ -37,6 +37,8 @@ export interface TextRun {
   underline?: boolean;
   /** `<s>…</s>` (or `<del>`, `<strike>`) in a markdown string. */
   strike?: boolean;
+  /** A link (`<a href>`, `[text](url)`): its target, through the link policy; drawn as an `<a>` around the run, underlined in the link colour. */
+  href?: SafeUrl;
   /** An inline icon: `text` is empty, the run is `size` wide and its image is drawn beside the text. */
   icon?: { href: SafeImageUrl; size: number; name: string };
   /** Where the run starts (a run after an icon in a line with `anchor: 'start'`): a new positioned text chunk. */

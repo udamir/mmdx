@@ -3,10 +3,11 @@
 // keymap) and the shared state (mode, stage, chrome scheme, theme, display, panels, tool, compact), and puts together
 // the shell with its named slots (shell.ts), the scene stack with the canvas area (scene.ts), the events and actions
 // (bus.ts) and the module host (host.ts). Products are compositions: a kernel, a scene source and a set of modules.
+import { loadStyleSource } from '../platform/themes.js';
 import { ComponentShell } from './component-shell.js';
 import { type StorageAdapter } from '../ports.js';
 import { Owner } from '../reactive/owner.js';
-import type { ThemeSource, HistoryAdapter, HostFullscreen } from '../ports.js';
+import type { StyleSource, ThemeSource, HistoryAdapter, HostFullscreen } from '../ports.js';
 import type { StaticVersion } from '../adapters/history.js';
 import type { CoreContext } from '../core/context.js';
 import type { DiagramModel } from '../core/model.js';
@@ -18,6 +19,8 @@ import { clearHighlight, hoverHighlight } from '../dom/highlight.js';
 import { domImageSizes, onImageSize } from '../dom/image-sizes.js';
 import { observeSize } from '../dom/resize.js';
 import type { StrokeStore } from '../dom/pen.js';
+import type { WheelActivation } from '../dom/viewport.js';
+import { isTextTarget } from '../ui/kit/keys.js';
 import { registerMessages, type I18n } from '../i18n.js';
 import { VIEW_MESSAGES } from './messages.js';
 import { PopoverManager, Toaster } from '../ui/kit/popover.js';
@@ -31,7 +34,7 @@ import type { ModuleScope, Registration, ViewModule } from './module.js';
 import { SceneStack, type CanvasArea, type SceneSource } from './scene.js';
 import { createShell, SHELL_CSS, type Shell } from './shell.js';
 import { themeLoader, ThemeState, type Scheme, type UiOption } from './theme.js';
-import type { Display, DockItem, ExportFormat, Mode, PanelItem, SlotName, Stage, Tool, ViewActions, ViewEvents } from './types.js';
+import type { Display, DockItem, ExportFormat, Mode, PanelItem, SlotName, Stage, StyleChoice, Tool, ViewActions, ViewEvents } from './types.js';
 
 
 /**
@@ -57,12 +60,20 @@ export interface ViewCoreOptions {
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })` (T04). */
   iconPacks?: readonly IconPack[];
   themeSource?: ThemeSource;
+  /** Styles a diagram may name besides the built-in ones: all registered when given. */
+  styleSource?: StyleSource;
   /** Chrome scheme: `light` | `dark` | `auto` (the remembered toggle, else the page). */
   ui?: UiOption;
   theme?: string;
   themeDark?: string;
   /** The `compact` preset (§7.6): on, off, or automatic below a host size (default). */
   compact?: boolean | 'auto';
+  /**
+   * When scrolling over the canvases reaches them (default `focus`): once the component is active — clicked, tapped or
+   * focused with the keyboard, until the focus leaves it or Esc — so an embedded diagram scrolls with the page like an
+   * image until then; `always`: at once.
+   */
+  wheelActivation?: WheelActivation;
   /** The product's own CSS, adopted after the tokens and the base sheet. */
   css: readonly string[];
   /** The shell's root element: its class and role. */
@@ -128,6 +139,14 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
   readonly tool: ReadSignal<Tool> = this.toolState;
   /** The `compact` preset in effect (`setCompact`; automatic below a host size). */
   readonly compact: ReadSignal<boolean>;
+  /** When scrolling reaches the canvases (`setWheelActivation`). */
+  private readonly wheelActivationState: Signal<WheelActivation>;
+  readonly wheelActivation: ReadSignal<WheelActivation>;
+  /** The user made the component active: clicked or tapped it, or focused it; the focus leaving it or Esc ends it. */
+  private readonly engagedState = signal(false);
+  readonly engaged: ReadSignal<boolean> = this.engagedState;
+  /** When the "click to zoom" hint last showed (a pinch is a burst of events: one hint). */
+  private hintAt = 0;
   /** What the open panel stacks take from the canvas area (`--inset-l` / `--inset-r`); null: the product's CSS decides (`setStackInsets`). */
   readonly stackInsets: ReadSignal<{ left: number; right: number } | null>;
   /** Layers shown by the host's override (viewer / diff); undefined = the document's own visibility. */
@@ -158,6 +177,8 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
   readonly paramItems: KernelList<DockItem> = kernelList<DockItem>();
   /** Side panels of the left and right stacks, contributed by modules. */
   readonly panelItems: KernelList<PanelItem> = kernelList<PanelItem>();
+  /** The diagram's style in the theme menu (claimed by the editor, which can write it); null: the menu lists themes only. */
+  readonly styleChoice: KernelSlot<StyleChoice> = kernelSlot<StyleChoice>();
 
   /** What the kernel set up (effects, listeners, subscriptions), let go on destroy. */
   protected readonly owner = new Owner('kernel');
@@ -183,6 +204,7 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.storage = component.storage;
     this.ctx = component.ctx;
     this.source = o.themeSource;
+    if (o.styleSource) this.setStyleSource(o.styleSource);
     this.loadHistory = o.loadHistory ?? null;
     this.shadow = component.shadow;
 
@@ -194,6 +216,8 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.live = shell.live;
     this.compact = shell.compact;
     this.stackInsets = shell.stackInsets;
+    this.wheelActivationState = signal<WheelActivation>(o.wheelActivation ?? 'focus');
+    this.wheelActivation = this.wheelActivationState;
     // fit() uses the whole canvas: the panels float over it, so the diagram is as large as the window allows
     // pan and zoom fire `view` in every product, as documented (B45: only the editor fired it)
     const canvasOptions = (): CanvasOptions => ({
@@ -202,6 +226,9 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
         o.canvas.onView?.(v);
         this.modules.bus.fire('view', undefined);
       },
+      // every canvas of the component (side by side, History's) is active with it
+      active: () => this.wheelLive(),
+      onInactiveZoom: () => this.showWheelHint(),
     });
     this.canvas = new DiagramCanvas(this.area, canvasOptions());
     shell.placeAreaSlots();
@@ -217,6 +244,12 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.scheme = component.scheme;
     this.themes = new ThemeState({ registry: this.ctx.themes, storage: this.storage, product: o.product, scheme: this.scheme, theme: o.theme, themeDark: o.themeDark });
     this.loadTheme = themeLoader(this.ctx.themes, () => this.source, () => !this.destroyed);
+    // a pick follows the light / dark scheme through its linked theme, which may not be loaded yet (Default Dark is a
+    // chunk, others come from the theme source): loading it registers it, and the pick re-resolves
+    this.owner.add(effect(() => {
+      const link = this.themes.missingLink();
+      if (link) untracked(() => void this.loadTheme(link));
+    }));
     // an icon pack (or the icon code) finished loading: what was drawn as an empty box or a placeholder can show now
     this.owner.add(this.ctx.icons.onChange(() => {
       if (!this.destroyed) this.invalidate();
@@ -263,6 +296,63 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
     this.root.addEventListener('keydown', (ev) => {
       this.shortcuts.handle(ev, { mode: this.mode.peek(), stage: this.stage.peek() });
     }, { signal: this.ac.signal });
+    this.watchActivation();
+  }
+
+  // ---- wheel activation -------------------------------------------------------------------------------------------
+
+  /**
+   * The component becomes active when the user presses a mouse or pen button in it (a touch: when it is tapped) or the
+   * focus comes into it (Tab); it stops being active when the focus leaves it or on an Esc nothing else took. Clicks
+   * pass through as usual: the first one also follows a link or selects. While `wheelActivation` is `focus`, the root
+   * shows the state (`data-wheel`: `idle` lets touch scroll the page, `active` draws a thin ring).
+   */
+  private watchActivation(): void {
+    const root = this.root, sig = { signal: this.ac.signal };
+    const engage = (): void => this.engagedState.set(true);
+    root.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      engage();
+      // the canvas does not take the focus itself (its drag prevents the press): the root does, so a click outside ends it
+      if (!this.shadow.activeElement) this.focus();
+    }, { capture: true, ...sig });
+    root.addEventListener('click', engage, { capture: true, ...sig });
+    root.addEventListener('focusin', engage, sig);
+    root.addEventListener('focusout', (ev) => {
+      const to = ev.relatedTarget;
+      if (to instanceof Node && root.contains(to)) return;
+      // the focus may come back at once (an element that held it removed, the window left and back): read it after
+      setTimeout(() => {
+        if (!this.destroyed && !this.shadow.activeElement) this.engagedState.set(false);
+      }, 0);
+    }, sig);
+    root.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || ev.defaultPrevented || isTextTarget(ev.composedPath()[0] ?? ev.target)) return;
+      this.engagedState.set(false);
+    }, sig);
+    this.owner.add(effect(() => {
+      const gated = this.wheelActivationState() === 'focus';
+      if (gated) root.dataset['wheel'] = this.engagedState() ? 'active' : 'idle';
+      else delete root.dataset['wheel'];
+    }));
+  }
+
+  /** Scrolling over the canvases reaches them: always, or while the component is active. */
+  wheelLive(): boolean {
+    return this.wheelActivationState.peek() === 'always' || this.engagedState.peek();
+  }
+
+  /** When scrolling reaches the canvases: `focus` (once the component is active) or `always`. */
+  setWheelActivation(a: WheelActivation): void {
+    this.wheelActivationState.set(a);
+  }
+
+  /** A ⌘ / Ctrl + wheel or a pinch over the idle component zoomed the page: a short toast says how to zoom the diagram. */
+  private showWheelHint(): void {
+    const now = Date.now();
+    if (now - this.hintAt < 2000) return;
+    this.hintAt = now;
+    this.toaster.show(this.i18n.t('view.clickToZoom'), { ms: 1500 });
   }
 
   /** Whether a feature is on (`controls` / `features` of the product). Read while installing, it is the module's: a change installs the module again. */
@@ -405,6 +495,11 @@ export class ViewCore<A extends object = ViewActions, P extends Readonly<Record<
   setThemeSource(s: ThemeSource | undefined): void {
     this.source = s;
     void this.ensureTheme(this.shownTheme());
+  }
+
+  /** Registers a style source's styles; the diagram draws again once they are in. */
+  setStyleSource(s: StyleSource | undefined): void {
+    if (s) void loadStyleSource(this.ctx.themes, s, () => !this.destroyed);
   }
 
   /** Changes where UI preferences live: the remembered scheme and theme pick are read from it again. */

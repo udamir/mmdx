@@ -10,7 +10,8 @@ const base = palettes.find(([id]) => id === 'default-light')![1];
 
 // A deterministic spread of colours: every palette colour, nudged ones, greys and a few corners.
 const probes: string[] = [];
-for (const [, p] of palettes) for (const c of Object.values(p)) probes.push(c);
+// hex entries only: the role colours include an rgba() grid tint
+for (const [, p] of palettes) for (const c of Object.values(p)) if (c.startsWith('#')) probes.push(c);
 for (let i = 0; i < 120; i++) probes.push(rgbToHex((i * 53) % 256, (i * 97 + 31) % 256, (i * 151 + 7) % 256));
 probes.push('#000000', '#ffffff', '#808080', '#7f7f80', '#fff', '#abc');
 

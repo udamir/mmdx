@@ -5,7 +5,7 @@ import type { HistoryEventMap } from '../view/history.js';
 import type { Diagnostic } from '../core/types.js';
 import type { ChangeReason } from '../editor/store.js';
 import type { StaticVersion } from '../adapters/history.js';
-import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, ThemeSource } from '../ports.js';
+import type { HistoryAdapter, ImageStore, DocumentAdapter, StorageAdapter, StyleSource, ThemeSource } from '../ports.js';
 import { attr, MmdxElement, readInlineSource, warnOnce, words, type AttrSpec, type Patch } from '../elements/base.js';
 import { DEFAULT_FEATURES, type EditorFeatures } from '../editor/core.js';
 import type { EditorModule } from '../editor/module.js';
@@ -32,6 +32,8 @@ export interface EditorEventMap extends HistoryEventMap {
   'mmdx-export': CustomEvent<{ kind: string; name: string; data: Blob | string; type: string }>;
   'mmdx-error': CustomEvent<{ diagnostics: Diagnostic[] }>;
   'mmdx-ui': CustomEvent<{ ui: 'light' | 'dark' }>;
+  /** Edit theme… / Edit style… in the theme menu (feature `editThemes`): the host opens its theme or style editor. */
+  'mmdx-edit-themes': CustomEvent<{ tab: 'theme' | 'style' }>;
 }
 
 // ---- custom element ------------------------------------------------------------------------------------------------
@@ -51,6 +53,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<EditorOptions>>> = {
   name: ['name', attr.nonEmpty], theme: ['theme', text], 'theme-dark': ['themeDark', text],
   compact: ['compact', attr.compact],
   wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
   features: ['features', (v) => {
     if (v === null) return undefined;
     const on = new Set(words(v).map((w) => w.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())));
@@ -107,16 +110,20 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
         case 'themeDark':
         case 'compact':
         case 'wheel':
-          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'always' });
+        case 'wheelActivation':
+          applyKernelPatch(core, { [k]: p[k] }, { wheel: 'zoom', wheelActivation: 'focus' });
           break;
         case 'panels':
           core.setPanels({ ...p.panels });
           break;
         case 'storage':
-          applyKernelPatch(core, { storage: p.storage }, { wheel: 'always' });
+          applyKernelPatch(core, { storage: p.storage }, { wheel: 'zoom', wheelActivation: 'focus' });
           break;
         case 'themeSource':
           core.setThemeSource(p.themeSource);
+          break;
+        case 'styleSource':
+          core.setStyleSource(p.styleSource);
           break;
         case 'features':
           // modules read the features while installing: they are installed again (History, if open, stays)
@@ -197,6 +204,12 @@ export class MmdxEditorElement extends MmdxElement<EditorOptions, DiagramEditor>
   }
   set themeSource(s: ThemeSource | undefined) {
     this.setOpt({ themeSource: s });
+  }
+  get styleSource(): StyleSource | undefined {
+    return this.props.styleSource;
+  }
+  set styleSource(s: StyleSource | undefined) {
+    this.setOpt({ styleSource: s });
   }
   get modules(): readonly EditorModule[] | undefined {
     return this.props.modules;

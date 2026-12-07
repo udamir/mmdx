@@ -1,8 +1,8 @@
 // The emoji data (T05 §4.5): the generated English set loads as its own chunk, is read into the nine groups, finds
 // emoji by name and keywords, and puts skin tones where emojibase does.
-import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzip } from 'pako';
 import { describe, expect, it } from 'vitest';
 import { loadEmoji, searchEmoji, withTone } from '../../src/emoji/data.js';
 
@@ -13,7 +13,8 @@ describe('emoji data', () => {
     expect(set.groups.map((g) => g.key)).toEqual(['smileys', 'people', 'animals', 'food', 'travel', 'activities', 'objects', 'symbols', 'flags']);
     expect(set.groups.reduce((n, g) => n + g.items.length, 0)).toBeGreaterThan(1800);
     const raw = readFileSync(join(__dirname, '../../src/emoji/en.json'));
-    expect(gzipSync(raw, { level: 9 }).length).toBeLessThan(30 * 1024);
+    // pako as tools/size.mjs: node:zlib's output depends on the zlib the Node binary carries
+    expect(gzip(raw, { level: 9 }).length).toBeLessThan(30 * 1024);
   });
 
   it('search: names first, then keywords; every word must match', async () => {

@@ -147,7 +147,7 @@ describe('render worker client', () => {
     const one = renderInWorker('a', ctx, {}, {});
     const w = FakeWorker.all[0]!;
     w.start();
-    expect(w.posted[0]!.themes?.length).toBeGreaterThan(0);
+    expect(w.posted[0]!.themes?.themes.length).toBeGreaterThan(0);
     w.answer(w.posted[0]!.id);
     await one;
     const two = renderInWorker('b', ctx, {}, {});
@@ -155,7 +155,7 @@ describe('render worker client', () => {
     w.noThemes(w.posted[1]!.id);
     expect(w.posted).toHaveLength(3);
     expect(w.posted[2]!.src).toBe('b');
-    expect(w.posted[2]!.themes?.length).toBeGreaterThan(0);
+    expect(w.posted[2]!.themes?.themes.length).toBeGreaterThan(0);
     w.answer(w.posted[2]!.id);
     expect(await two).toBeNull();
   });

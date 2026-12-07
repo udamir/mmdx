@@ -46,6 +46,19 @@ export interface ExportFormat {
   run(): void | Promise<void>;
 }
 
+/**
+ * The diagram's style as the theme menu of the view params offers it (the style is the document's), claimed
+ * by a product that can write it (the editor). Without it the menu lists the themes only.
+ */
+export interface StyleChoice {
+  /** The style the diagram is drawn with. */
+  current(): string;
+  /** Whether the style can be changed now (read when the menu opens). */
+  editable(): boolean;
+  /** Sets the diagram's style (one history step). */
+  choose(id: string): void;
+}
+
 /** Actions every component may provide; modules call them through `core.run()`. */
 export interface ViewActions {
   fitView(): void;

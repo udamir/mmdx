@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '../..');
-const ENTRIES = ['adapters', 'core', 'diff', 'editor', 'markdown', 'react', 'studio', 'theme-editor', 'viewer', 'worker-inline'];
+const ENTRIES = ['adapters', 'core', 'diff', 'editor', 'markdown', 'react', 'studio', 'style-editor', 'theme-editor', 'viewer', 'worker-inline'];
 
 /**
  * Names a known downstream app imports (the YouTrack app, `../mermaid-studio-youtrack`). Removing one breaks a real

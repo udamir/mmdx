@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createThemeButton, themeMenuEntries, type ThemeInfo } from '../../../src/ui/blocks/theme-menu.js';
+import { createThemeButton, styleMenuEntries, themeMenuEntries, type StyleMenu, type ThemeInfo } from '../../../src/ui/blocks/theme-menu.js';
 import { h } from '../../../src/ui/kit/h.js';
 import { createI18n } from '../../../src/i18n.js';
 import { PopoverManager } from '../../../src/ui/kit/popover.js';
@@ -12,56 +12,68 @@ const THEMES: ThemeInfo[] = [
   { id: 'paper', name: 'Paper', appearance: 'light' },
   { id: 'default-dark', name: 'Default Dark', appearance: 'dark' },
 ];
+const STYLES = [{ id: 'clean', name: 'Clean' }, { id: 'sketch', name: 'Sketch' }, { id: 'mermaid', name: 'Mermaid' }];
 
-const shadowHost = (): { host: HTMLElement; root: ShadowRoot; pops: PopoverManager } => {
+const shadowHost = (width = 0): { host: HTMLElement; root: ShadowRoot; pops: PopoverManager } => {
   const host = h('div');
+  if (width) Object.defineProperty(host, 'clientWidth', { value: width });
   document.body.append(host);
   const root = host.attachShadow({ mode: 'open' });
   return { host, root, pops: new PopoverManager(root) };
 };
+const labels = (entries: ReturnType<typeof themeMenuEntries>): { label: string; checked?: boolean }[] =>
+  entries.filter((e) => typeof e === 'object' && 'label' in e) as { label: string; checked?: boolean }[];
+const key = (el: Element, k: string): void => void el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
 
 afterEach(() => document.body.replaceChildren());
 
 describe('themeMenuEntries', () => {
-  it('Follow first (ticked while nothing is picked), then Light / Dark sections, then Edit', () => {
-    const onEdit = vi.fn();
-    const entries = themeMenuEntries({ themes: THEMES, picked: null, onPick: vi.fn(), onFollow: vi.fn(), onEdit, t });
-    const items = entries.filter((e) => typeof e === 'object' && 'label' in e) as { label: string; checked?: boolean }[];
-    expect(items[0]).toMatchObject({ label: 'Follow light / dark', checked: true });
-    expect(items.slice(1, 4).every((x) => x.checked === false)).toBe(true);
-    expect(entries.filter((e) => typeof e === 'object' && 'section' in e)).toEqual([{ section: 'Light themes' }, { section: 'Dark themes' }]);
-    expect(items.at(-1)).toMatchObject({ label: 'Edit themes…' });
+  it('the themes of the mode only, the one drawn ticked, then Edit theme; no Follow entry', () => {
+    const entries = themeMenuEntries({ themes: THEMES, current: 'default-light', mode: 'light', onPick: vi.fn(), onEdit: vi.fn(), t });
+    const items = labels(entries);
+    expect(items.map((x) => x.label)).toEqual(['Default Light', 'Paper', 'Edit theme…']);
+    expect(items.filter((x) => x.checked).map((x) => x.label)).toEqual(['Default Light']);
     expect(items.at(-1)?.checked).toBeUndefined();
+    expect(entries.some((e) => typeof e === 'object' && 'section' in e)).toBe(false);
+    expect(labels(themeMenuEntries({ themes: THEMES, current: 'default-dark', mode: 'dark', onPick: vi.fn(), t })).map((x) => x.label)).toEqual(['Default Dark']);
   });
 
-  it('picked can be a signal, read when the entries are built', () => {
-    const picked = signal<string | null>(null);
-    const ticked = (): string[] => (themeMenuEntries({ themes: THEMES, picked, onPick: vi.fn(), onFollow: vi.fn(), t })
-      .filter((e) => typeof e === 'object' && 'label' in e && e.checked) as { label: string }[]).map((x) => x.label);
-    expect(ticked()).toEqual(['Follow light / dark']);
-    picked.set('default-dark');
-    expect(ticked()).toEqual(['Default Dark']);
+  it('current and mode can be signals, read when the entries are built', () => {
+    const current = signal('default-light');
+    const mode = signal<'light' | 'dark'>('light');
+    const build = (): { label: string; checked?: boolean }[] => labels(themeMenuEntries({ themes: THEMES, current, mode, onPick: vi.fn(), t }));
+    expect(build().filter((x) => x.checked).map((x) => x.label)).toEqual(['Default Light']);
+    mode.set('dark');
+    current.set('default-dark');
+    expect(build().map((x) => `${x.checked ? '✓' : ''}${x.label}`)).toEqual(['✓Default Dark']);
   });
 
-  it('ticks the picked theme only; no Edit entry without onEdit; empty groups are skipped', () => {
-    const entries = themeMenuEntries({ themes: THEMES.slice(0, 2), picked: 'paper', onPick: vi.fn(), onFollow: vi.fn(), t });
-    const items = entries.filter((e) => typeof e === 'object' && 'label' in e) as { label: string; checked?: boolean }[];
+  it('a theme drawn in the other appearance (a host\'s theme) stays listed and ticked; no Edit entry without onEdit', () => {
+    const items = labels(themeMenuEntries({ themes: THEMES, current: 'paper', mode: 'dark', onPick: vi.fn(), t }));
+    expect(items.map((x) => x.label)).toEqual(['Paper', 'Default Dark']);
     expect(items.filter((x) => x.checked).map((x) => x.label)).toEqual(['Paper']);
-    expect(items.some((x) => x.label === 'Edit themes…')).toBe(false);
-    expect(entries.some((e) => typeof e === 'object' && 'section' in e && e.section === 'Dark themes')).toBe(false);
+  });
+});
+
+describe('styleMenuEntries', () => {
+  it('every style with the current one ticked, then Edit style when given', () => {
+    const onPick = vi.fn();
+    const s: StyleMenu = { styles: STYLES, current: 'sketch', onPick, onEdit: vi.fn() };
+    const items = labels(styleMenuEntries(s, t));
+    expect(items.map((x) => x.label)).toEqual(['Clean', 'Sketch', 'Mermaid', 'Edit style…']);
+    expect(items.filter((x) => x.checked).map((x) => x.label)).toEqual(['Sketch']);
+    (styleMenuEntries(s, t)[2] as { run(): void }).run();
+    expect(onPick).toHaveBeenCalledWith('mermaid');
+    expect(labels(styleMenuEntries({ styles: STYLES, current: 'clean', onPick }, t)).some((x) => x.label === 'Edit style…')).toBe(false);
   });
 });
 
 describe('createThemeButton', () => {
-  it('labels with the shown theme, follows the signal, opens the menu with the current pick', () => {
+  it('labels with the theme drawn, follows the signal, opens the menu with it ticked and focused', async () => {
     const { host, root, pops } = shadowHost();
-    const shown = signal('default-light');
-    const picked = signal<string | null>(null);
-    const onPick = vi.fn((id: string) => {
-      picked.set(id);
-      shown.set(id);
-    });
-    const btn = createThemeButton({ themes: THEMES, picked, shown, onPick, onFollow: () => picked.set(null), popovers: pops, within: () => host, t });
+    const current = signal('default-light');
+    const onPick = vi.fn((id: string) => current.set(id));
+    const btn = createThemeButton({ themes: THEMES, current, mode: 'light', onPick, popovers: pops, within: () => host, t });
     root.append(btn.el);
     expect(btn.el.classList.contains('vp-btn')).toBe(true);
     expect(btn.el.querySelector('.vp-caret')).not.toBeNull();
@@ -70,24 +82,103 @@ describe('createThemeButton', () => {
     expect(btn.el.getAttribute('aria-haspopup')).toBe('menu');
     btn.el.click();
     expect(btn.el.getAttribute('aria-expanded')).toBe('true');
-    expect(root.querySelector('[role=menuitemradio]')?.getAttribute('aria-checked')).toBe('true'); // Follow
-    [...root.querySelectorAll<HTMLElement>('[role=menuitemradio]')][2]!.click();
+    const menu = root.querySelector('[role=menu]')!;
+    expect(menu.getAttribute('aria-label')).toBe('Diagram theme');
+    // the themes only: one column, headed by the appearance
+    expect(menu.querySelectorAll('[role=group]')).toHaveLength(1);
+    const group = menu.querySelector('[role=group]')!;
+    expect(root.getElementById(group.getAttribute('aria-labelledby')!)?.textContent).toBe('Light themes');
+    expect(root.querySelector('[role=menuitemradio]')?.getAttribute('aria-checked')).toBe('true'); // Default Light
+    [...root.querySelectorAll<HTMLElement>('[role=menuitemradio]')][1]!.click();
     expect(onPick).toHaveBeenCalledWith('paper');
+    expect(pops.isOpen).toBe(false);
     expect(btn.el.getAttribute('aria-label')).toBe('Diagram theme: Paper');
     btn.el.click();
     const checked = [...root.querySelectorAll('[role=menuitemradio][aria-checked=true]')].map((x) => x.textContent);
     expect(checked).toEqual(['✓Paper']);
+    await Promise.resolve();
+    expect(root.activeElement?.textContent).toBe('✓Paper'); // the focus moves to the theme drawn
+    btn.el.click(); // a second click closes it
+    expect(pops.isOpen).toBe(false);
+  });
+
+  it('a Styles column beside the themes when the host gives one: picks, keys between the columns, Esc', async () => {
+    const { host, root, pops } = shadowHost();
+    const onStyle = vi.fn();
+    const onEditStyle = vi.fn();
+    const style = vi.fn((): StyleMenu => ({ styles: STYLES, current: 'sketch', onPick: onStyle, onEdit: onEditStyle }));
+    const btn = createThemeButton({ themes: THEMES, current: 'paper', mode: 'dark', onPick: vi.fn(), onEdit: vi.fn(), style, popovers: pops, within: () => host, t });
+    root.append(btn.el);
+    expect(style).not.toHaveBeenCalled(); // read when the menu opens
+    btn.el.click();
+    const menu = root.querySelector<HTMLElement>('[role=menu]')!;
+    expect(menu.getAttribute('aria-label')).toBe('Diagram theme and style');
+    expect(menu.classList.contains('stacked')).toBe(false);
+    const [themes, styles] = [...menu.querySelectorAll<HTMLElement>('[role=group]')];
+    const head = (g: HTMLElement): string | undefined => root.getElementById(g.getAttribute('aria-labelledby')!)?.textContent ?? undefined;
+    expect(head(themes!)).toBe('Dark themes');
+    expect(head(styles!)).toBe('Styles');
+    const items = (g: HTMLElement): HTMLElement[] => [...g.querySelectorAll<HTMLElement>('[role^=menuitem]')];
+    expect(items(themes!).map((x) => x.textContent)).toEqual(['✓Paper', 'Default Dark', 'Edit theme…']);
+    expect(items(styles!).map((x) => x.textContent)).toEqual(['Clean', '✓Sketch', 'Mermaid', 'Edit style…']);
+    // ↓ moves in the column (wrapping), → to the same row of the styles, ← back
+    await Promise.resolve();
+    expect(root.activeElement).toBe(items(themes!)[0]);
+    key(items(themes!)[0]!, 'ArrowDown');
+    expect(root.activeElement).toBe(items(themes!)[1]);
+    key(items(themes!)[1]!, 'ArrowRight');
+    expect(root.activeElement).toBe(items(styles!)[1]);
+    key(items(styles!)[1]!, 'End');
+    expect(root.activeElement).toBe(items(styles!)[3]);
+    key(items(styles!)[3]!, 'ArrowDown');
+    expect(root.activeElement).toBe(items(styles!)[0]);
+    key(items(styles!)[0]!, 'ArrowLeft');
+    expect(root.activeElement).toBe(items(themes!)[0]);
+    key(items(themes!)[0]!, 'ArrowUp');
+    expect(root.activeElement).toBe(items(themes!)[2]);
+    key(items(themes!)[2]!, 'Escape');
+    expect(pops.isOpen).toBe(false);
+    expect(root.activeElement).toBe(btn.el);
+    // a style pick and Edit style
+    btn.el.click();
+    items(root.querySelector<HTMLElement>('.tm-styles')!)[2]!.click();
+    expect(onStyle).toHaveBeenCalledWith('mermaid');
+    expect(pops.isOpen).toBe(false);
+    btn.el.click();
+    items(root.querySelector<HTMLElement>('.tm-styles')!)[3]!.click();
+    expect(onEditStyle).toHaveBeenCalled();
+    // a host that cannot set the style now gives null: the themes only
+    style.mockReturnValueOnce(null as unknown as StyleMenu);
+    btn.el.click();
+    expect(root.querySelectorAll('[role=group]')).toHaveLength(1);
+    pops.close();
+  });
+
+  it('on a narrow component the columns stack, and ↓ / ↑ run through both', () => {
+    const { host, root, pops } = shadowHost(360);
+    const btn = createThemeButton({ themes: THEMES, current: 'default-light', mode: 'light', onPick: vi.fn(), style: { styles: STYLES, current: 'clean', onPick: vi.fn() }, popovers: pops, within: () => host, t });
+    root.append(btn.el);
+    btn.el.click();
+    const menu = root.querySelector<HTMLElement>('[role=menu]')!;
+    expect(menu.classList.contains('stacked')).toBe(true);
+    const all = [...menu.querySelectorAll<HTMLElement>('[role^=menuitem]')];
+    expect(all.map((x) => x.textContent)).toEqual(['✓Default Light', 'Paper', '✓Clean', 'Sketch', 'Mermaid']);
+    all[1]!.focus();
+    key(all[1]!, 'ArrowDown');
+    expect(root.activeElement).toBe(all[2]);
+    key(all[2]!, 'ArrowRight'); // no columns side by side: ← / → do nothing
+    expect(root.activeElement).toBe(all[2]);
     pops.close();
   });
 
   it('destroy() stops following the signal and detaches the menu', () => {
     const { root, pops } = shadowHost();
-    const shown = signal('paper');
-    const btn = createThemeButton({ themes: THEMES, picked: null, shown, onPick: vi.fn(), onFollow: vi.fn(), popovers: pops, t });
+    const current = signal('paper');
+    const btn = createThemeButton({ themes: THEMES, current, mode: 'light', onPick: vi.fn(), popovers: pops, t });
     root.append(btn.el);
     const el = btn.el;
     btn.destroy();
-    shown.set('default-dark');
+    current.set('default-dark');
     expect(el.getAttribute('aria-label')).toBe('Diagram theme: Paper');
     expect(el.isConnected).toBe(false);
     el.click();

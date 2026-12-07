@@ -5,9 +5,8 @@ import { IconRegistry } from '../core/icons/registry.js';
 import { renderSource, type PipelineOptions } from '../core/pipeline.js';
 import { createStaticMeasurer } from '../core/text/measure.js';
 import { ThemeRegistry } from '../core/theme/registry.js';
-import type { ThemeFile } from '../core/theme/types.js';
 import { createCanvasMeasurer } from './measure.js';
-import type { WorkerReady, WorkerRequest, WorkerResponse } from './worker-protocol.js';
+import type { ThemeBundle, WorkerReady, WorkerRequest, WorkerResponse } from './worker-protocol.js';
 
 const measure = createCanvasMeasurer() ?? createStaticMeasurer();
 /** Contexts by id prefix and theme registry revision (most recently used last). */
@@ -16,10 +15,10 @@ const contexts = new Map<string, CoreContext>();
 const registries = new Map<string, ThemeRegistry>();
 
 /** The context of a job, or null when its themes are neither given nor held. */
-function contextFor(idPrefix: string, themes: readonly ThemeFile[] | undefined, themesKey: string): CoreContext | null {
+function contextFor(idPrefix: string, themes: ThemeBundle | undefined, themesKey: string): CoreContext | null {
   let reg = registries.get(themesKey);
   if (reg) registries.delete(themesKey);
-  else if (themes) reg = new ThemeRegistry(themes);
+  else if (themes) reg = new ThemeRegistry(themes.themes, themes.styles);
   else return null;
   registries.set(themesKey, reg);
   if (registries.size > 8) registries.delete(registries.keys().next().value!);
@@ -52,6 +51,7 @@ addEventListener('message', (ev: MessageEvent<WorkerRequest>) => {
       model: r.model,
       result: r.result,
       themeId: r.themeId,
+      styleId: r.styleId,
       tooLarge: r.tooLarge,
       // fixes are functions: they stay on the main thread (the viewer never offers fixes)
       diagnostics: r.diagnostics.map(({ fix: _fix, ...d }) => d),

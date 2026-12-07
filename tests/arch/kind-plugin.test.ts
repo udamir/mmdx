@@ -13,7 +13,6 @@ import { outline } from '../../src/core/outline.js';
 import { detectType } from '../../src/core/parse/dispatch.js';
 import { renderSourceWith, standaloneSvg } from '../../src/core/pipeline-core.js';
 import { el, text } from '../../src/core/scene/build.js';
-import { themeSection, THEME_SECTIONS } from '../../src/core/schema/style-fields.js';
 import { starterSource } from '../../src/core/starter.js';
 import { ThemeRegistry } from '../../src/core/theme/registry.js';
 import { loadDiffKind, loadedKinds, loadExtrasKind, loadKind } from '../../src/platform/kinds.js';
@@ -61,7 +60,6 @@ const EXTRAS = {
 registerKindPlugin({
   info: { type: 'checklist', header: /^checklist\b/, starter: 'checklist\n', label: 'type.checklist', styleStatements: false },
   modules: { view: async () => ({ VIEW }), extras: async () => ({ EXTRAS }) },
-  themeSection: { title: 'Checklist', routing: false, items: [] },
   ui: { names: { name: 'Checklist', title: 'Checklist', blurb: 'Things to do, ticked off' }, sample: 'checklist\n  [x] Sample' },
 });
 
@@ -99,13 +97,11 @@ describe('a kind plugin (A11e)', () => {
     expect(d.items).toEqual([]);
   });
 
-  it('has a theme section and a UI', () => {
+  it('has a style section and a UI', () => {
     const themes = new ThemeRegistry();
-    themes.register({ id: 'base', name: 'Base' });
-    themes.register({ id: 'mine', name: 'Mine', extends: 'base', checklist: { node: { fill: '#ffeeaa' } } });
-    expect((themes.get('mine') as unknown as Record<string, unknown>)['checklist']).toEqual({ node: { fill: '#ffeeaa' } });
-    expect(THEME_SECTIONS.at(-1)?.type).toBe('checklist');
-    expect(themeSection('checklist').title).toBe('Checklist');
+    themes.registerStyle({ id: 'mine', name: 'Mine', checklist: { node: { fill: '@cream' } } });
+    themes.register({ id: 'base', name: 'Base', palette: { cream: '#ffeeaa' } });
+    expect((themes.get('base', 'mine') as unknown as Record<string, unknown>)['checklist']).toEqual({ node: { fill: '#ffeeaa' } });
     expect(kindUi('checklist').names.title).toBe('Checklist');
   });
 

@@ -50,9 +50,9 @@ export interface PopHost {
   pop(): HTMLElement | null;
   /**
    * Opens popover `name` under `btn` (filled by `fill`, then kept inside the host); the same name again closes it.
-   * `focusIn` moves the focus to the first of `focus` inside it.
+   * `focusIn` moves the focus to the first of `focus` inside it; `onClose` runs once it has closed, however it closed.
    */
-  toggle(name: string, btn: HTMLElement, fill: (pop: HTMLElement) => void, o?: { focusIn?: boolean; focus?: string }): void;
+  toggle(name: string, btn: HTMLElement, fill: (pop: HTMLElement) => void, o?: { focusIn?: boolean; focus?: string; onClose?: () => void }): void;
   /** Closes the open popover (the focus back on its button when asked). */
   close(returnFocus?: boolean): void;
   /** Forgets the open popover after the bar was rebuilt (its element went with the old children). */
@@ -136,7 +136,8 @@ export function createPopHost(o: PopHostOptions): PopHost {
       bar.append(pop);
       fill(pop);
       // up / down move through the items of a menu popover (the toolbars' popovers hold no select to focus first)
-      pops.open(pop, btn, { className: 'mtb-pop', dismiss, onClose: clear, focus: opts.focusIn !== false, ...(opts.focus ? { focusOn: opts.focus } : {}) });
+      const onClose = opts.onClose;
+      pops.open(pop, btn, { className: 'mtb-pop', dismiss, onClose: onClose ? () => (clear(), onClose()) : clear, focus: opts.focusIn !== false, ...(opts.focus ? { focusOn: opts.focus } : {}) });
       const bl = btn.offsetLeft + (btn.parentElement?.offsetLeft ?? 0);
       pop.style.left = `${Math.max(0, Math.min(bl - 20, bar.clientWidth - pop.offsetWidth))}px`;
       fit(pop);

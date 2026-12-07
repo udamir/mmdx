@@ -11,6 +11,7 @@ import { renderSvgString, renderWith } from './render/dispatch.js';
 import type { RenderContext, RenderResult } from './render/types.js';
 import { createColorResolver, diagramPaletteOf } from './theme/colors.js';
 import { BASELINE } from './theme/registry.js';
+import { BASE_STYLE_ID } from './theme/style.js';
 import type { ResolvedTheme } from './theme/types.js';
 import { Lru } from './text/measure.js';
 import type { Diagnostic, Point } from './types.js';
@@ -35,6 +36,8 @@ export interface Rendered {
   model: DiagramModel;
   theme: ResolvedTheme;
   themeId: string;
+  /** The style the diagram was drawn with (its `canvas.style`, else the base style). */
+  styleId: string;
   rctx: RenderContext;
   result: RenderResult;
   /** Parser, metadata and theme diagnostics together. */
@@ -69,14 +72,21 @@ export function renderContext(ctx: CoreContext, theme: ResolvedTheme, doc: Diagr
   return r;
 }
 
-/** Picks the theme: the given one, else baseline; reports a theme the registry does not have. */
-export function pickTheme(ctx: CoreContext, _doc: DiagramDocument, forced?: string): { id: string; theme: ResolvedTheme; diagnostics: Diagnostic[] } {
+/**
+ * Picks the theme and the style: the given theme, else the base theme; the diagram's style (`canvas.style`), else the
+ * base style. Reports a theme or a style the registry does not have.
+ */
+export function pickTheme(ctx: CoreContext, doc: DiagramDocument, forced?: string): { id: string; styleId: string; theme: ResolvedTheme; diagnostics: Diagnostic[] } {
   const want = forced ?? BASELINE;
   const diagnostics: Diagnostic[] = [];
   if (!ctx.themes.has(want))
-    diagnostics.push({ severity: 'info', code: 'theme.missing', message: `Theme "${want}" is not available; using Baseline`, source: 'meta', params: { theme: want } });
+    diagnostics.push({ severity: 'info', code: 'theme.missing', message: `Theme "${want}" is not available; using Default Light`, source: 'meta', params: { theme: want } });
   const id = ctx.themes.has(want) ? want : BASELINE;
-  return { id, theme: ctx.themes.get(id), diagnostics };
+  const wantStyle = typeof doc.meta.canvas.style === 'string' && doc.meta.canvas.style ? doc.meta.canvas.style : BASE_STYLE_ID;
+  if (!ctx.themes.hasStyle(wantStyle))
+    diagnostics.push({ severity: 'info', code: 'style.missing', message: `Style "${wantStyle}" is not available; using Clean`, source: 'meta', params: { style: wantStyle } });
+  const styleId = ctx.themes.hasStyle(wantStyle) ? wantStyle : BASE_STYLE_ID;
+  return { id, styleId, theme: ctx.themes.get(id, styleId), diagnostics };
 }
 
 export function renderDocumentWith(kinds: Kinds, doc: DiagramDocument, model: DiagramModel, ctx: CoreContext, opts: PipelineOptions = {}): Omit<Rendered, 'doc' | 'model' | 'tooLarge'> {
@@ -87,7 +97,7 @@ export function renderDocumentWith(kinds: Kinds, doc: DiagramDocument, model: Di
   if (opts.hideLabels) ropts.hideLabels = true;
   if (opts.tableView?.length) ropts.tableView = opts.tableView;
   const result = renderWith(kinds, model, doc.meta, picked.theme, rctx, ropts);
-  return { theme: picked.theme, themeId: picked.id, rctx, result, diagnostics: [...picked.diagnostics, ...(result.diagnostics ?? [])] };
+  return { theme: picked.theme, themeId: picked.id, styleId: picked.styleId, rctx, result, diagnostics: [...picked.diagnostics, ...(result.diagnostics ?? [])] };
 }
 
 /** Full pipeline from source text. Never throws on bad input. `parse` reads the code (a caller's memo: a diff parses each version once). */

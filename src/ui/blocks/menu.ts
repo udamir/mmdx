@@ -43,6 +43,23 @@ export const MENU_CSS = /* css */ `
 .mmdx-bmenu hr { border: 0; border-top: 1px solid var(--mmdx-float-line); margin: 5px 2px; }
 `;
 
+/**
+ * One item of a menu: a `menuitem`, or a `menuitemradio` with its tick when `checked` is given (`radio`: the menu has
+ * ticks, so every item keeps the tick column). `before` runs ahead of the item's `run` (the opener closes here).
+ */
+export function menuItemEl(e: MenuItem, radio: boolean, before: () => void, signal: AbortSignal): HTMLButtonElement {
+  const item = h('button', { type: 'button', role: e.checked !== undefined ? 'menuitemradio' : 'menuitem', title: e.title ?? '', tabindex: '-1', disabled: !!e.disabled, class: e.class ?? '' },
+    radio ? h('span', { class: 'mmdx-check', 'aria-hidden': 'true' }, e.checked ? '✓' : '') : null, h('span', { class: 'mmdx-menu-label' }, e.label),
+    e.keys ? h('kbd', { 'aria-hidden': 'true' }, formatKeys(e.keys)) : null);
+  if (e.checked !== undefined) item.setAttribute('aria-checked', String(e.checked));
+  if (e.keys) item.setAttribute('aria-keyshortcuts', ariaKeys(e.keys));
+  item.addEventListener('click', () => {
+    before();
+    e.run();
+  }, { signal });
+  return item;
+}
+
 export function createMenu(props: MenuProps): BlockHandle<MenuProps> {
   return defineBlock(props, (p, scope) => {
     const el = h('div', { role: 'menu' });
@@ -56,16 +73,7 @@ export function createMenu(props: MenuProps): BlockHandle<MenuProps> {
       el.replaceChildren(...p.entries.map((e) => {
         if (e === 'sep') return h('hr', { role: 'separator' });
         if ('section' in e) return h('div', { class: 'mmdx-sect', role: 'presentation' }, e.section);
-        const item = h('button', { type: 'button', role: e.checked !== undefined ? 'menuitemradio' : 'menuitem', title: e.title ?? '', tabindex: '-1', disabled: !!e.disabled, class: e.class ?? '' },
-          radio ? h('span', { class: 'mmdx-check', 'aria-hidden': 'true' }, e.checked ? '✓' : '') : null, h('span', { class: 'mmdx-menu-label' }, e.label),
-          e.keys ? h('kbd', { 'aria-hidden': 'true' }, formatKeys(e.keys)) : null);
-        if (e.checked !== undefined) item.setAttribute('aria-checked', String(e.checked));
-        if (e.keys) item.setAttribute('aria-keyshortcuts', ariaKeys(e.keys));
-        item.addEventListener('click', () => {
-          p.onPick?.(e);
-          e.run();
-        }, { signal: fx.signal });
-        return item;
+        return menuItemEl(e, radio, () => p.onPick?.(e), fx.signal);
       }));
     };
     return { el, render };
@@ -120,15 +128,19 @@ export function openMenu(o: OpenMenuOptions): void {
     return;
   }
   if (!opener) return;
-  const box = (within ?? opener.offsetParent ?? opener.parentElement)?.getBoundingClientRect();
-  const r = opener.getBoundingClientRect();
-  if (box) {
-    if ((o.placement ?? 'below') === 'below') menu.el.style.top = `${Math.round(r.bottom - box.top + 6)}px`;
-    else menu.el.style.bottom = `${Math.round(box.bottom - r.top + 6)}px`;
-    if ((o.align ?? 'right') === 'right') menu.el.style.right = `${Math.max(8, Math.round(box.right - r.right))}px`;
-    else menu.el.style.left = `${Math.max(8, Math.round(r.left - box.left))}px`;
-  }
+  placeAtOpener(menu.el, opener, o);
   o.popovers.open(menu.el, opener, { onClose });
+}
+
+/** Places a popover below (or above) its opener, its right (or left) edge aligned with the opener's, inside `within`. */
+export function placeAtOpener(el: HTMLElement, opener: HTMLElement, o: Pick<OpenMenuOptions, 'within' | 'align' | 'placement'>): void {
+  const box = (o.within ?? opener.offsetParent ?? opener.parentElement)?.getBoundingClientRect();
+  const r = opener.getBoundingClientRect();
+  if (!box) return;
+  if ((o.placement ?? 'below') === 'below') el.style.top = `${Math.round(r.bottom - box.top + 6)}px`;
+  else el.style.bottom = `${Math.round(box.bottom - r.top + 6)}px`;
+  if ((o.align ?? 'right') === 'right') el.style.right = `${Math.max(8, Math.round(box.right - r.right))}px`;
+  else el.style.left = `${Math.max(8, Math.round(r.left - box.left))}px`;
 }
 
 export interface MenuButtonProps {

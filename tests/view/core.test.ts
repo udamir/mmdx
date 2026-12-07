@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { memoryStorage } from '../../src/adapters/storage.js';
 import { h } from '../../src/ui/kit/h.js';
 import { ViewCore } from '../../src/view/core.js';
+import { ensureBuiltinThemes } from '../../src/platform/themes.js';
 import { lazyModule, orderModules, type ModuleScope, type ViewModule } from '../../src/view/module.js';
 import { BaseScene, type CanvasArea } from '../../src/view/scene.js';
 
@@ -297,21 +298,43 @@ describe('scenes', () => {
 });
 
 describe('theme', () => {
-  it('follows the scheme while nothing is picked; a pick stays across scheme changes; follow clears it', () => {
+  beforeAll(() => ensureBuiltinThemes());
+
+  it('the default pair follows the scheme while nothing is picked; a pick follows through its linked theme and is kept', () => {
     const storage = memoryStorage();
     const core = mount({ storage, ui: 'light' });
     expect(core.shownTheme()).toBe('default-light');
     core.setUi('dark');
     expect(core.shownTheme()).toBe('default-dark');
     core.themes.choose('default-light');
-    expect(core.shownTheme()).toBe('default-light');
+    // the pick's family in the chrome's appearance; the pick itself is remembered
+    expect(core.shownTheme()).toBe('default-dark');
     expect(storage.get('viewer.theme')).toBe('default-light');
     core.setUi('light');
     expect(core.shownTheme()).toBe('default-light');
-    core.themes.follow();
-    expect(core.shownTheme()).toBe('default-light');
+    expect(storage.get('viewer.theme')).toBe('default-light');
+  });
+
+  it('a pick without a linked theme shows the default theme of the other appearance and comes back with its own; a linked theme not loaded yet is loaded', async () => {
+    const storage = memoryStorage();
+    const core = mount({ storage, ui: 'light' });
+    core.ctx.themes.register({ id: 'lone', name: 'Lone', extends: 'default-light', appearance: 'light' });
+    core.themes.choose('lone');
+    expect(core.shownTheme()).toBe('lone');
     core.setUi('dark');
     expect(core.shownTheme()).toBe('default-dark');
+    expect(storage.get('viewer.theme')).toBe('lone');
+    core.setUi('light');
+    expect(core.shownTheme()).toBe('lone');
+    core.ctx.themes.register({ id: 'src-light', name: 'Src Light', extends: 'default-light', appearance: 'light', counterpart: 'src-dark' });
+    const get = vi.fn(async (id: string) => ({ id, name: 'Src Dark', extends: 'default-light', appearance: 'dark' as const, counterpart: 'src-light' }));
+    core.setThemeSource({ list: async () => [], get });
+    core.themes.choose('src-light');
+    expect(get).not.toHaveBeenCalled(); // nothing to load while the appearances match
+    core.setUi('dark');
+    expect(core.shownTheme()).toBe('default-dark'); // while its linked theme loads
+    await vi.waitFor(() => expect(core.shownTheme()).toBe('src-dark'));
+    expect(get).toHaveBeenCalledWith('src-dark');
   });
 
   it('the host attribute wins over a remembered pick; a pick made in the session wins over the attribute; theme-dark applies while dark', () => {
@@ -326,7 +349,7 @@ describe('theme', () => {
     expect(other.shownTheme()).toBe('stored');
   });
 
-  it('the scheme toggle is remembered per product and does not touch the theme', () => {
+  it('the scheme toggle is remembered per product and does not touch the pick', () => {
     const storage = memoryStorage();
     const core = mount({ storage });
     const seen = vi.fn();
@@ -336,18 +359,18 @@ describe('theme', () => {
     expect(core.scheme.peek()).toBe('dark');
     expect(core.host.getAttribute('data-ui')).toBe('dark');
     expect(storage.get('viewer.ui')).toBe('dark');
-    expect(core.shownTheme()).toBe('default-light');
+    expect(storage.get('viewer.theme')).toBe('default-light');
+    expect(core.shownTheme()).toBe('default-dark');
     expect(seen).toHaveBeenCalledOnce();
     expect(mount({ storage }).scheme.peek()).toBe('dark');
   });
 
-  it('the menu ticks the pick the shown theme comes from: none while the host attribute overrides a remembered pick', () => {
+  it('a remembered pick comes after the host attribute; one made in the session wins over it', () => {
     const core = mount({ storage: memoryStorage({ 'viewer.theme': 'stored' }), ui: 'light', theme: 'forced' });
     expect(core.shownTheme()).toBe('forced');
-    expect(core.themes.picked()).toBeNull();
     core.themes.choose('mine');
-    expect(core.themes.picked()).toBe('mine');
-    expect(mount({ storage: memoryStorage({ 'viewer.theme': 'stored' }), ui: 'light' }).themes.picked()).toBe('stored');
+    expect(core.shownTheme()).toBe('mine');
+    expect(mount({ storage: memoryStorage({ 'viewer.theme': 'stored' }), ui: 'light' }).shownTheme()).toBe('stored');
   });
 
   it('ui "auto" follows the remembered toggle, else the page', () => {
@@ -359,13 +382,14 @@ describe('theme', () => {
   });
 
   it('a scheme flip that keeps the theme repaints nothing', () => {
-    const core = mount({ storage: memoryStorage(), ui: 'light' });
-    core.themes.choose('default-light');
+    // the host's theme without theme-dark stays while the chrome is dark
+    const core = mount({ storage: memoryStorage(), ui: 'light', theme: 'default-light' });
     const theme = vi.fn();
     core.on('theme', theme);
     core.setUi('dark');
+    expect(core.shownTheme()).toBe('default-light');
     expect(theme).not.toHaveBeenCalled();
-    core.themes.follow();
+    core.themes.choose('default-dark');
     expect(theme).toHaveBeenCalledOnce();
   });
 });

@@ -1,5 +1,5 @@
 // Floating action bar for the page itself (A.7 row 64; prototype page-toolbar.js): shown when the page is clicked
-// with nothing else selected. One button per page property of its diagram type: type, direction, preset,
+// with nothing else selected. One button per page property of its diagram type: type, direction,
 // background, border, size, proportions, lines, and the sequence layout. Same look as the style toolbar (.mtb); the
 // host supplies a `PageToolbarApi` with the page state and actions. Listeners are scoped to the host's root node and
 // removed by destroy(). The popover host, sliders and colour grids are ui/toolbar-kit.ts's, shared with the style
@@ -32,9 +32,10 @@ export interface PageToolbarApi {
   /** Current direction, or null / undefined when the type has none (sequence). */
   direction(): string | null | undefined;
   directions(): readonly Choice[];
-  /** Page presets of the theme for this diagram type. */
-  presets(): readonly Choice[];
-  preset(): string | undefined;
+  /** The registered styles and the diagram's (optional: a host without styles has none). */
+  styles?(): readonly Choice[];
+  style?(): string;
+  setStyle?(id: string): void;
   sizeMode(): 'fit' | 'custom';
   ratio(): string | null | undefined;
   ratioLabel(): string;
@@ -51,7 +52,6 @@ export interface PageToolbarApi {
   set(patch: Readonly<Record<string, string | undefined>>): void;
   setType(type: string): void;
   setDirection(dir: string): void;
-  setPreset(id: string): void;
   setSizeMode(mode: string): void;
   setRatio(ratio: string): void;
   setRouting(routing: string): void;
@@ -74,7 +74,7 @@ export interface PageToolbarHandle {
   readonly el: HTMLElement;
 }
 
-type PopName = 'type' | 'direction' | 'preset' | 'background' | 'border' | 'size' | 'ratio' | 'routing' | 'gap' | 'rowH' | 'blockSpan';
+type PopName = 'type' | 'direction' | 'style' | 'background' | 'border' | 'size' | 'ratio' | 'routing' | 'gap' | 'rowH' | 'blockSpan';
 
 // Icon bodies: fixed, trusted SVG markup.
 const ICON: Readonly<Record<string, string>> = {
@@ -82,9 +82,10 @@ const ICON: Readonly<Record<string, string>> = {
   sequence: '<rect x="2.5" y="3" width="7" height="4" rx="1"/><rect x="14.5" y="3" width="7" height="4" rx="1"/><path d="M6 7v14M18 7v14" stroke-dasharray="2 2"/><path d="M6 11.5h11M15 9.5l2 2-2 2M18 16.5H7M9 14.5l-2 2 2 2"/>',
   er: '<rect x="2.5" y="3" width="8.5" height="10" rx="1.3"/><path d="M2.5 6.5h8.5"/><rect x="13" y="11" width="8.5" height="10" rx="1.3"/><path d="M13 14.5h8.5M11 8h3.5v3"/>',
   arrow: '<path d="M12 4v16M6 14l6 6 6-6"/>',
-  presets: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="currentColor" fill-opacity=".25"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="currentColor" fill-opacity=".25"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
   fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
   custom: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7 9.5h4M9 9.5v5" /><path d="M13.5 9.5l3.5 5M17 9.5l-3.5 5"/>',
+  // the style: a square, a circle and a stroke drawn by hand
+  style: '<rect x="3.5" y="3.5" width="8" height="8" rx="1.5"/><circle cx="16.5" cy="16.5" r="4"/><path d="M4 19c2-2 4 1 6-1"/>',
   ratio: '<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 18L21 6" stroke-dasharray="2 2"/>',
   curved: '<path d="M4 19c6 0 4-14 16-14"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/>',
   orthogonal: '<path d="M4 19h8V5h8"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/>',
@@ -131,12 +132,13 @@ export function createPageToolbar(host: HTMLElement, api: PageToolbarApi, opts: 
     const typeLabel = types.find(([v]) => v === type)?.[1] ?? t('ptb.diagram');
     const dir = api.direction();
     const dirLabel = api.directions().find(([v]) => v === dir)?.[1] ?? '';
-    const presetLabel = api.presets().find(([v]) => v === api.preset())?.[1];
     const custom = api.sizeMode() === 'custom', ratio = api.ratio();
+    const styles = api.styles?.() ?? [];
+    const styleLabel = styles.find(([v]) => v === api.style?.())?.[1] ?? styles[0]?.[1] ?? '';
     seg(
       pop('type', icon(ICON[type] ?? ICON['flowchart']!), t('ptb.type', { label: typeLabel })),
       dir ? pop('direction', dirIcon(dir), t('ptb.direction', { label: dirLabel })) : null,
-      api.presets().length ? pop('preset', icon(ICON['presets']!), t('ptb.preset', { label: presetLabel ?? t('ptb.presetNone') }), presetLabel ? 'active' : '') : null,
+      styles.length > 1 ? pop('style', icon(ICON['style']!), t('ptb.style', { label: styleLabel })) : null,
     );
     seg(
       pop('background', swatch(api.get('background')), t('ptb.background')),
@@ -243,8 +245,8 @@ export function createPageToolbar(host: HTMLElement, api: PageToolbarApi, opts: 
         });
       case 'direction':
         return one(t('ptb.directionLabel'), api.directions(), api.direction(), (v) => api.setDirection(v));
-      case 'preset':
-        return one(t('ptb.presetLabel'), [['', t('ptb.presetNoneLong')], ...api.presets()], api.preset() ?? '', (v) => api.setPreset(v));
+      case 'style':
+        return one(t('ptb.styleLabel'), api.styles?.() ?? [], api.style?.() ?? '', (v) => api.setStyle?.(v));
       case 'size':
         return one(t('ptb.sizeLabel'), [['fit', t('ptb.fitContent')], ['custom', t('ptb.customSize')]], api.sizeMode(), (v) => api.setSizeMode(v));
       case 'ratio':

@@ -1,6 +1,5 @@
 // Stroke icon paths (24×24, drawn with currentColor). A fixed, trusted set: never built from user input.
 // Each path is its own export, imported by name, so a bundle keeps only the icons it uses (P21).
-export const I_plus = 'M12 5v14M5 12h14';
 export const I_close = 'M6 6l12 12M18 6L6 18';
 export const I_chevronDown = 'M6 9l6 6 6-6';
 export const I_chevronLeft = 'M15 6l-6 6 6 6';

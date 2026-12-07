@@ -108,6 +108,8 @@ Do not set a `themeSource` that fetches. If the host stores custom themes, read 
 registerThemes(await host.storage.get('themes') ?? []);
 ```
 
+Styles work the same way: the built-in ones are bundled, and `registerStyles(files)` registers the host's.
+
 See [Themes](/guide/themes#registering-themes).
 
 ## Icons

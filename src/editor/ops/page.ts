@@ -1,25 +1,30 @@
-// Page ops of the editor (no UI): the page values in effect, page presets, fit / custom page size and proportions,
+// Page ops of the editor (no UI): the page values in effect, fit / custom page size and proportions,
 // each applied as one history step. Shared by the Properties panel and the page toolbar.
 import type { DiagramMeta } from '../../core/meta/types.js';
-import { setPage, setPagePreset } from '../../core/ops/document.js';
+import { setPage } from '../../core/ops/document.js';
 import { cloneMeta } from '../../core/ops/meta-util.js';
 import { effectivePage, ratioOf } from '../../core/render/page.js';
+import { BASE_STYLE_ID } from '../../core/theme/style.js';
 import type { EditorCore } from '../core.js';
 import { applyMeta } from './doc.js';
 
 /** Named proportions (the label is an i18n key when it starts with `ratio.`). */
 export { RATIOS } from '../../ui/diagram/page-ratios.js';
 
-/** Page values in effect: theme < page preset < the diagram's own. */
-export const pageEff = (core: EditorCore): ReturnType<typeof effectivePage> => effectivePage(core.model.type, core.meta, core.result.theme);
+/** Page values the diagram sets (the style's canvas is under them). */
+export const pageEff = (core: EditorCore): ReturnType<typeof effectivePage> => effectivePage(core.meta);
 
 /** The metadata with one page value set (`dflt`: the value that means "not set"); not applied. */
 export function setPageValue(core: EditorCore, k: string, v: unknown, dflt?: unknown): DiagramMeta {
-  return setPage(core.meta, core.result.theme, core.model.type, k, v, dflt).meta;
+  return setPage(core.meta, k, v, dflt).meta;
 }
 
-export function choosePagePreset(core: EditorCore, id: string): void {
-  applyMeta(core, core.i18n.t('history.pagePreset'), setPagePreset(core.meta, id || null));
+/**
+ * Sets the diagram's style (`canvas.style`; the base style is not written) as one history step. Shared by the page
+ * toolbar, Properties and the theme menu of the view params.
+ */
+export function setDiagramStyle(core: EditorCore, id: string): boolean {
+  return applyMeta(core, core.i18n.t('history.pageStyle'), { meta: setPageValue(core, 'style', id, BASE_STYLE_ID) });
 }
 
 /** Fit content / custom page size (a custom page starts from the current page). */

@@ -44,10 +44,11 @@ pnpm size             # gzip size budgets per entry point
 | `src/view` | The view kernel (`ViewCore`), module host, scene sources and the standard view modules |
 | `src/diff` | The diff session, scene and modules (`<mmdx-diff>` and History) |
 | `src/editor` | The editor core (on the kernel), its store scene, its feature modules and each diagram type's edit kind (`src/editor/kinds/<type>/`) |
-| `src/theme-editor` | The theme editor |
+| `src/theme-editor` | The theme editor and the style editor |
 | `src/elements` | The web components |
 | `src/adapters`, `src/markdown`, `src/wrappers` | Host adapters, Markdown plugins, React wrappers |
 | `themes/` | Built-in theme files (`node tools/build-themes.mjs` regenerates the generated ones) |
+| `styles/` | Built-in style files (Clean, Sketch, Mermaid; `node tools/build-theme-data.mjs` writes the bundled copies) |
 | `examples/` | Example diagrams used by the studio and the golden tests, and their version histories (`examples/history`) |
 | `apps/studio-site/` | The demo site deployed to GitHub Pages, with the diff samples (`diff-samples/`) |
 | `docs/` | This documentation portal (VitePress) |
@@ -66,13 +67,13 @@ A diagram type is a set of kinds in a folder of its own ([Architecture → Diagr
 2. Write the model (`src/core/model.ts`), the parser (`src/core/kinds/<type>/parse.ts`) and the renderer with its geometry index (`src/core/kinds/<type>/render.ts`, `src/core/render/types.ts`).
 3. Write the view, diff, ops and extras kinds (`view.ts`, `diff-kind.ts`, `ops-kind.ts`, `extras.ts` in the same folder) and add them to `all.ts`, `all-diff.ts`, `all-ops.ts` and `all-extras.ts`.
 4. Write the edit kind (`src/editor/kinds/<type>/index.ts`, re-exporting the view, ops and extras kinds) and add it to `src/editor/kinds/all.ts`.
-5. Fill the tables the compiler asks for: the kinds' importers (`kindModules` in `src/platform/kinds.ts`), the editor's (`src/editor/kinds/loader.ts`), the theme section (`src/core/theme/types.ts`, the registry's `SECTION_DEFAULTS`, the theme editor's sections, `SECTION_UI` in `src/core/schema/style-fields.ts`, and samples, `DEFAULT_SAMPLES` in `src/theme-editor/constants.ts`), and the UI (`src/ui/diagram/kind-ui.ts`: the pictogram, the preview kinds of items that share a kind with the flowchart but look different, as mindmap nodes and states do, and the type's item preview samples, `SAMPLES`, which become its `previewSamples`). Shapes only the type draws are registered by its view kind's chunk (as `src/core/shapes/state.ts` is by `src/core/kinds/state/view.ts`), so a page without that type does not load them.
+5. Fill the tables the compiler asks for: the kinds' importers (`kindModules` in `src/platform/kinds.ts`), the editor's (`src/editor/kinds/loader.ts`), the style section (`src/core/theme/types.ts`, the registry's `SECTION_DEFAULTS`, the type's defaults in `styles/clean.style.json`, `SECTION_UI` in `src/core/schema/style-fields.ts`, and samples, `DEFAULT_SAMPLES` in `src/theme-editor/constants.ts`), and the UI (`src/ui/diagram/kind-ui.ts`: the pictogram, the preview kinds of items that share a kind with the flowchart but look different, as mindmap nodes and states do, and the type's item preview samples, `SAMPLES`, which become its `previewSamples`). Shapes only the type draws are registered by its view kind's chunk (as `src/core/shapes/state.ts` is by `src/core/kinds/state/view.ts`), so a page without that type does not load them.
 6. Gestures of the type's own (keys, handles, drags) go into an editor module in `src/editor/modules/<type>/`, listed in `src/editor/modules/index.ts` and allow-listed in `tests/arch/no-kind-branches.test.ts`, as the sequence, `er-table` and mindmap modules are.
 7. Add an example to `examples/` (golden snapshots for every theme follow), parser and ops tests, a size row in `tools/size.mjs`, and the docs.
 
 ## Tests
 
-`pnpm test` runs every `tests/**/*.test.ts` with Vitest (Node environment, jsdom where a test needs the DOM): unit and geometry tests of the core, golden SVG snapshots of the examples, security tests, and DOM tests of the canvas, the blocks, the kernel and the elements. Add a test next to the area you change; UI blocks also get a story.
+`pnpm test` runs every `tests/**/*.test.ts` with Vitest (Node environment, jsdom where a test needs the DOM): unit and geometry tests of the core, golden SVG snapshots of the examples, security tests, and DOM tests of the canvas, the blocks, the kernel and the elements. `tests/examples/` opens every example (and every version of its history), diff sample, docs diagram and demo sample in the editor and fails when its Problems list is not empty; a sample written for an earlier version gets the Problems list's own fixes. Add a test next to the area you change; UI blocks also get a story.
 
 Run one file or one name while you work:
 
@@ -85,7 +86,7 @@ pnpm vitest run -t "conflict"
 
 `pnpm size` measures the gzip size of what a browser downloads and fails when anything is over budget, in two ways:
 
-- **Consumer bundles**: each entry bundled on its own the way a consumer's bundler ships it (esbuild, minified, code splitting). The viewer budget applies to the first diagram on screen: the viewer's static imports plus the lazily loaded parser and renderer of that diagram type. There are rows for the viewer with History opened, the editor (and with History), the theme editor, the diff and the core.
+- **Consumer bundles**: each entry bundled on its own the way a consumer's bundler ships it (esbuild, minified, code splitting). The viewer budget applies to the first diagram on screen: the viewer's static imports plus the lazily loaded parser and renderer of that diagram type. There are rows for the viewer with History opened, the editor (and with History), the theme editor, the style editor, the diff and the core.
 - **The library build**: the real multi-entry build of `dist/`, whose shared chunks a per-entry bundle never sees, per entry and per scenario (a diagram kind, History opened).
 
 A change that grows a budget says why in `tools/size.mjs`, next to the number.

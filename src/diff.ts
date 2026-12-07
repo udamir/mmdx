@@ -20,7 +20,8 @@ export { staticHistory, httpHistoryAdapter, contentId, type StaticVersion } from
 export { type HistoryAdapter, type VersionInfo } from './ports.js';
 export { ignoreFacets, diffReport, unifiedDiff, type DiagramDiff as DiffResult, type ItemChange, type FieldChange, type ChangeFacet } from './core/diff/index.js';
 export { configure, type Config } from './platform/config.js';
-export { registerThemes, registerBuiltinThemes } from './platform/themes.js';
+export { registerStyles, registerThemes, registerBuiltinThemes } from './platform/themes.js';
 export type { IconPack, IconifyJSON } from './core/icons/types.js';
+export type { WheelActivation, WheelMode } from './dom/viewport.js';
 
 defineDiff();

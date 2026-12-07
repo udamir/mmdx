@@ -1,8 +1,8 @@
 // Theme sources and stores (§8.3). Read: viewer, editor and theme editor share a ThemeSource. Write: the theme
 // editor saves through a ThemeStore. The library never talks to a backend by itself.
-import type { StorageAdapter, ThemeSource, ThemeStore } from '../ports.js';
+import type { StorageAdapter, StyleStore, ThemeSource, ThemeStore } from '../ports.js';
 import { BASE_THEME_ID } from '../core/theme/builtin-ids.js';
-import type { ThemeFile, ThemeInfo } from '../core/theme/types.js';
+import type { StyleFile, StyleInfo, ThemeFile, ThemeInfo } from '../core/theme/types.js';
 import { okFetch } from './http.js';
 import { createSubscribers } from './subscribers.js';
 
@@ -146,4 +146,75 @@ export async function isLocalEdit(store: ThemeStore, source: ThemeSource | undef
   } catch {
     return false;
   }
+}
+
+// ---- styles (design 006) --------------------------------------------------------------------------------------------
+
+const styleInfo = (s: StyleFile, version?: string): StyleInfo & { version?: string } => {
+  const i: StyleInfo & { version?: string } = { id: s.id, name: s.name ?? s.id, extends: s.extends ?? null };
+  if (version !== undefined) i.version = version;
+  return i;
+};
+
+/** Styles held in memory (the theme editor's default style store, and tests'). */
+export function memoryStyleStore(initial: readonly StyleFile[] = []): StyleStore {
+  const styles = new Map<string, { file: StyleFile; version: number }>();
+  for (const s of initial) styles.set(s.id, { file: clone(s), version: 1 });
+  const subs = createSubscribers();
+  return {
+    async list() {
+      return [...styles.values()].map((s) => styleInfo(s.file, String(s.version)));
+    },
+    async get(id) {
+      const s = styles.get(id);
+      if (!s) throw new Error(`Unknown style "${id}"`);
+      return clone(s.file);
+    },
+    async save(style, opts) {
+      const cur = styles.get(style.id);
+      if (cur && opts.version !== undefined && opts.version !== String(cur.version)) return { conflict: clone(cur.file) };
+      const version = (cur?.version ?? 0) + 1;
+      styles.set(style.id, { file: clone(style), version });
+      subs.notify();
+      return { version: String(version) };
+    },
+    async delete(id) {
+      styles.delete(id);
+      subs.notify();
+    },
+    subscribe: (cb) => subs.add(cb),
+  };
+}
+
+/** Styles edited in this browser (the studio's `mmdx.styles`): the whole file is stored on save. */
+export function localStorageStyleStore(storage: StorageAdapter, key = 'styles'): StyleStore {
+  const read = (): Record<string, StyleFile> => {
+    const v = storage.get<Record<string, StyleFile>>(key);
+    return v && typeof v === 'object' ? v : {};
+  };
+  const subs = createSubscribers();
+  return {
+    async list() {
+      return Object.values(read()).map((s) => styleInfo(s));
+    },
+    async get(id) {
+      const s = read()[id];
+      if (!s) throw new Error(`Unknown style "${id}"`);
+      return clone(s);
+    },
+    async save(style) {
+      const all = read();
+      all[style.id] = clone(style);
+      storage.set(key, all);
+      subs.notify();
+      return { version: String(Date.now()) };
+    },
+    async delete(id) {
+      const all = read();
+      delete all[id];
+      storage.set(key, all);
+      subs.notify();
+    },
+    subscribe: (cb) => subs.add(cb),
+  };
 }

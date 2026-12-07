@@ -2,15 +2,28 @@
 // on its box or re-attach it; a double press resets it), a bend point (move it, pull one out of a segment; a double
 // press removes it).
 import type { Side } from '../../../core/style.js';
-import type { ItemKind, ItemRef } from '../../../core/types.js';
+import type { CenterBox, ItemKind, ItemRef, Point } from '../../../core/types.js';
 import type { EditorCore, Gesture, Hit } from '../../core.js';
-import { deepInside, endpointBox, endpointId, geomBoxOf, portOn, projectToBox, targetAt } from '../../lib/geometry.js';
+import { deepInside, endpointBox, endpointId, geomBoxOf, MAGNETS, portOn, projectToBox, targetAt } from '../../lib/geometry.js';
 import { GESTURE } from '../../lib/priorities.js';
+import { sameRef } from '../../lib/refs.js';
 import { gestureTx, metaGesture } from '../../ops/gesture.js';
 import { createConnection, isLine, NOOP, reconnect, type LineKind } from './lib.js';
 import type { ConnScope, ConnState } from './state.js';
 
-/** Drag from a connection dot to another item (prototype `newDrag`). */
+/**
+ * Where a connector from `side` (at the middle) back to its own box ends: the magnet nearest the pointer, or on the
+ * start's own side the outer magnet on the pointer's half (a loop needs its two ends well apart to be seen).
+ */
+function loopEnd(box: CenterBox, side: Side, cur: Point, free: boolean): { side: Side; at: number } {
+  const pr = projectToBox(box, cur, free);
+  if (pr.side !== side || Math.abs(pr.at - 0.5) > 0.3) return pr;
+  const along = side === 't' || side === 'b' ? cur.x - box.x : cur.y - box.y;
+  const at = along < 0 ? MAGNETS[0]! : MAGNETS[MAGNETS.length - 1]!;
+  return { side, at: Math.round(at * 1000) / 1000 };
+}
+
+/** Drag from a connection dot to another item, or back onto its own (a connector to itself; prototype `newDrag`). */
 function newDrag(core: EditorCore, st: ConnState, hit: Hit, side: Side, src: ItemRef): Gesture | null {
   const srcBox = geomBoxOf(core, src.kind, src.id);
   if (!srcBox) return null;
@@ -20,11 +33,14 @@ function newDrag(core: EditorCore, st: ConnState, hit: Hit, side: Side, src: Ite
   return {
     move(dx, dy, ev) {
       const cur = { x: p0.x + dx, y: p0.y + dy };
-      const t = targetAt(core, ev, src);
+      // the dot sits outside its box, so the pointer over the box itself means a loop
+      const t = targetAt(core, ev);
       const box = t && geomBoxOf(core, t.kind, t.id);
       if (t && box) {
-        const auto = src.kind === 'participant' || deepInside(box, cur, core.viewport.state.k);
-        const pr = auto ? null : projectToBox(box, cur, ev.altKey);
+        const self = sameRef(t, src);
+        // a loop always ends on a side: deep inside, the renderer would pick the line through the box
+        const auto = !self && (src.kind === 'participant' || deepInside(box, cur, core.viewport.state.k));
+        const pr = auto ? null : self ? loopEnd(box, side, cur, ev.altKey) : projectToBox(box, cur, ev.altKey);
         const tip = pr ? portOn(box, pr.side, pr.at) : { x: box.x, y: box.y };
         st.linking = { a, b: tip, target: t };
         if (pr) {

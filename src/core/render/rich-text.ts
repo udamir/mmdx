@@ -7,12 +7,13 @@
 import { image, text } from '../scene/build.js';
 import type { SceneNode, TextLine, TextRun } from '../scene/types.js';
 import type { FontSpec, TextMeasurer } from '../text/measure.js';
-import { parseInline, runFont, runsText, runWidth, type IconResolver } from '../text/rich.js';
+import { hasLinkMarkup } from '../text/links.js';
+import { parseInline, runFont, runsText, runWidth, type IconResolver, type LinkResolver } from '../text/rich.js';
 import { textAttrs } from './common.js';
 import type { TextOpts } from './types.js';
 
-/** Whether a line needs its runs (styling, marks or icons); a single plain run is drawn as text. */
-const styledLine = (runs: readonly TextRun[]): boolean => runs.some((r) => r.icon || r.bold || r.italic || r.underline || r.strike || r.mark);
+/** Whether a line needs its runs (styling, links, marks or icons); a single plain run is drawn as text. */
+const styledLine = (runs: readonly TextRun[]): boolean => runs.some((r) => r.icon || r.bold || r.italic || r.underline || r.strike || r.href || r.mark);
 
 /**
  * Lines of runs centred vertically on y, like `textBlock`: the `<text>` first, then the images of its icons
@@ -58,13 +59,14 @@ export function richText(lines: readonly (readonly TextRun[])[], x: number, y: n
 }
 
 /**
- * A label's runs when it needs them — a markdown string (its emphasis), or icon tokens the resolver knows — else null:
- * the label is plain text, drawn and wrapped as before.
+ * A label's runs when it needs them — a markdown string (its emphasis and links), a link (`<a href>`, with a link
+ * resolver), or icon tokens the resolver knows — else null: the label is plain text, drawn and wrapped as before.
  */
-export function labelRuns(label: string, o: { markdown?: boolean; icons?: IconResolver; iconSize?: number }): TextRun[] | null {
-  if (!o.markdown && (!o.icons || !label.includes(':'))) return null;
+export function labelRuns(label: string, o: { markdown?: boolean; icons?: IconResolver; iconSize?: number; links?: LinkResolver }): TextRun[] | null {
+  const link = !!o.links && hasLinkMarkup(label, o.markdown);
+  if (!o.markdown && !link && (!o.icons || !label.includes(':'))) return null;
   const runs = parseInline(label, o);
-  return o.markdown || runs.some((r) => r.icon) ? runs : null;
+  return o.markdown || link || runs.some((r) => r.icon) ? runs : null;
 }
 
 /** Whether lines of runs draw anything but plain text (they go through `richText`, else `textBlock`). */

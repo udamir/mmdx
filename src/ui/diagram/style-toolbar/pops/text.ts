@@ -84,6 +84,7 @@ export function fontPop(f: Fill): void {
 export function linkPop(f: Fill): void {
   const { pop, x } = f;
   const { t, api } = x;
+  if ((api.textLinkAt?.() ?? null) !== null) return textLinkPop(f);
   const cur = str(api.eff('link'));
   const inp = h('input', { class: 'mtb-input', type: 'url', placeholder: 'https://…', 'aria-label': t('tb.link') });
   inp.value = cur;
@@ -103,6 +104,37 @@ export function linkPop(f: Fill): void {
     if (ev.key === 'Enter') save.click();
   });
   pop.append(popLabel(t('tb.linkLabel')), h('div', { class: 'mtb-row' }, inp, save, rm));
+  queueMicrotask(() => inp.focus());
+}
+
+/** While a label's text is edited: the link of its selected words (the text stays open while the field has the focus). */
+function textLinkPop(f: Fill): void {
+  const { pop, x } = f;
+  const { t, api } = x;
+  const cur = api.textLinkAt?.() ?? '';
+  api.textHold?.(true);
+  const inp = h('input', { class: 'mtb-input', type: 'url', placeholder: 'https://…', 'aria-label': t('tb.textLink') });
+  inp.value = cur;
+  const save = h('button', { type: 'button', class: 'mtb-btn mtb-ok', title: t('tb.saveLink'), 'aria-label': t('tb.saveLink') }, svgIcon('check'));
+  const rm = h('button', { type: 'button', class: 'mtb-btn danger', title: t('tb.removeLink'), 'aria-label': t('tb.removeLink') }, svgIcon('unlink'));
+  rm.hidden = !cur;
+  const finish = (v: string | null): void => {
+    api.textLink?.(v);
+    // the text takes the focus back as the popover closes (the toolbar's `textHold(false)`)
+    x.close(false);
+    x.refresh();
+  };
+  save.addEventListener('click', () => {
+    const v = inp.value.trim();
+    finish(v || null);
+  });
+  rm.addEventListener('click', () => finish(null));
+  inp.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') return;
+    ev.stopPropagation();
+    if (ev.key === 'Enter') save.click();
+  });
+  pop.append(popLabel(t('tb.textLinkLabel')), h('div', { class: 'mtb-row' }, inp, save, rm));
   queueMicrotask(() => inp.focus());
 }
 

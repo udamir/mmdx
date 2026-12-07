@@ -1,4 +1,4 @@
-// <mmdx-studio> (§8.4, UC4): the standalone all-in-one app — editor, theme editor (dialog), file menu, examples
+// <mmdx-studio> (§8.4, UC4): the standalone all-in-one app — editor, theme and style editors (one dialog), file menu, examples
 // gallery, appearance toggle — the prototype's index.html, packaged as one element. The studio gives the editor the
 // open document's versions (an example's bundled history and the versions saved here), shown by the editor's History.
 import { fileStem } from '../ui/kit/format.js';
@@ -7,18 +7,19 @@ import { ComponentShell } from '../view/component-shell.js';
 import { Owner } from '../reactive/owner.js';
 import { attr, MmdxElement, warnOnce, type AttrSpec, type Patch } from './base.js';
 import type { ImageStore } from '../ports.js';
+import type { LookDialog, LookTab } from '../theme-editor/look-dialog.js';
 import { type StorageAdapter, type ThemeSource, type HistoryAdapter } from '../ports.js';
-import { fetchThemeSource, localStorageThemeStore } from '../adapters/themes.js';
+import { fetchThemeSource, localStorageStyleStore, localStorageThemeStore } from '../adapters/themes.js';
 import { okFetch } from '../adapters/http.js';
 import { getShared } from '../platform/config.js';
-import { ensureBuiltinThemes } from '../platform/themes.js';
+import { ensureBuiltinThemes, loadStyleSource } from '../platform/themes.js';
 import { type DiagramEditor } from '../editor/editor.js';
 import { defineEditor, type MmdxEditorElement } from './editor.js';
 import { ExamplesGallery, type ExampleInfo } from './studio-gallery.js';
 import { StudioVersions } from './studio-versions.js';
 import { readDocumentFiles } from '../editor/lib/files.js';
 import { download } from '../dom/export.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { DIAGRAM_TYPES } from '../core/kinds/info.js';
 import { kindUi } from '../ui/diagram/kind-ui.js';
 import { starterSource, type StarterType } from '../core/starter.js';
@@ -27,7 +28,7 @@ import { createSegmented, type SegmentedOption, type SegmentedProps } from '../u
 import { MENU_CSS, openMenu } from '../ui/blocks/menu.js';
 import { h, icon } from '../ui/kit/h.js';
 import { effect, signal } from '../reactive/signal.js';
-import { I_close, I_eye, I_folder, I_palette, I_save } from '../ui/kit/icons.js';
+import { I_eye, I_folder, I_palette, I_save } from '../ui/kit/icons.js';
 import { logoMark } from '../ui/kit/logo.js';
 import { PopoverManager, Toaster } from '../ui/kit/popover.js';
 import { Dialogs, DIALOG_CSS } from '../ui/kit/dialog.js';
@@ -41,7 +42,7 @@ export type { ExampleInfo } from './studio-gallery.js';
 export interface StudioOptions {
   /** Examples manifest URL: `{ examples: [{ id, title, file, thumbnail?, tags? }] }`. */
   examples?: string;
-  /** Theme manifest URL (`themes/index.json`). `?themes=<url>` on the page overrides it (A.8 row 70). */
+  /** Theme manifest URL (`themes/index.json`). `?themes=<url>` on the page overrides it. */
   themes?: string;
   /** `local`: keep the last document in storage. */
   persist?: readonly 'local'[];
@@ -52,6 +53,8 @@ export interface StudioOptions {
   images?: ImageStore | null;
   /** What the mouse wheel does on the canvas: see the editor's `wheel`. */
   wheel?: WheelMode;
+  /** When the wheel reaches the canvas: see the editor's `wheelActivation` (default `focus`). */
+  wheelActivation?: WheelActivation;
 }
 
 const STORE_KEY = 'studio.doc';
@@ -82,10 +85,6 @@ mmdx-editor { position: absolute; inset: 0; height: auto; min-height: 0; }
 .card .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px; box-sizing: border-box; }
 .card .thumb.loading { opacity: .6; }
 .card .tags { color: var(--mmdx-muted); font-size: 12px; }
-.themes-dialog { position: absolute; inset: 0; z-index: 2000; background: rgba(10,12,20,.32); display: grid; place-items: center; }
-.themes-dialog > .box { width: min(1280px, calc(100% - 32px)); height: min(860px, calc(100% - 32px)); background: var(--mmdx-surface); border-radius: 12px; box-shadow: var(--mmdx-shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
-.themes-dialog .head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--mmdx-border); }
-.themes-dialog mmdx-theme-editor { flex: 1; min-height: 0; }
 .drop { position: absolute; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(79,70,229,.08); border: 2px dashed var(--mmdx-accent); font-size: 16px; color: var(--mmdx-accent); pointer-events: none; }
 .studio.dragover .drop { display: grid; }
 `;
@@ -105,6 +104,8 @@ export class DiagramStudio {
   private readonly owner = new Owner('studio');
   private examples: ExampleInfo[] = [];
   private themeSource: ThemeSource | undefined;
+  /** The shipped theme files (read only), when the studio has them. */
+  private baseThemes: ThemeSource | undefined;
   private name = 'diagram';
   /** The open document's versions: saved here and, for an example, bundled with it (its key: `example:<id>`, `file:<name>`). */
   private readonly versions: StudioVersions;
@@ -115,6 +116,10 @@ export class DiagramStudio {
   /** Bumps on every document opened: a slow load (an example, a file) started before gives up. */
   private openSeq = 0;
   private destroyed = false;
+  /** The theme and style dialog while it is open, the tab asked for, and whether its module is loading. */
+  private look: LookDialog | null = null;
+  private lookTab: LookTab = 'theme';
+  private lookLoading = false;
 
   /** The host's image store: the editor's image library and where its uploads go. */
   setImages(store: ImageStore | null): void {
@@ -130,9 +135,11 @@ export class DiagramStudio {
     defineEditor();
 
     this.editorEl = document.createElement('mmdx-editor');
-    this.editorEl.features = { open: true };
+    // Edit theme… / Edit style… in the editor's theme menu open the Theme & style dialog on that tab
+    this.editorEl.features = { open: true, editThemes: true };
     this.editorEl.setAttribute('ui', shell.scheme.peek());
     if (opts.wheel) this.editorEl.setAttribute('wheel', opts.wheel);
+    if (opts.wheelActivation) this.editorEl.setAttribute('wheel-activation', opts.wheelActivation);
     if (opts.images) this.editorEl.images = opts.images;
     this.nameEl = h('span', { class: 'name', title: 'File name' });
     const newBtn = h('button', { type: 'button', class: 'primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => this.openNewMenu(newBtn) }, '＋ New');
@@ -143,7 +150,7 @@ export class DiagramStudio {
       onChange: (m) => this.setMode(m),
     }));
     const saveVersion = h('button', { type: 'button', title: 'Record the current diagram as a version in its history (see History in the tool dock)', onclick: () => void this.saveVersion() }, icon(I_save), 'Save version');
-    const themesBtn = h('button', { type: 'button', title: 'Edit the diagram themes', onclick: () => void this.openThemeEditor() }, icon(I_palette), 'Theme editor');
+    const lookBtn = h('button', { type: 'button', title: 'Edit themes (the colours diagrams are drawn in) and styles (how they look: hand-drawn, fills, corners, lines, fonts)', 'aria-haspopup': 'dialog', onclick: () => void this.openLook('theme') }, icon(I_palette), 'Theme & style');
     const plainBtn = h('button', { type: 'button', title: 'Render with stock Mermaid (what YouTrack / GitHub show)', onclick: () => void this.editorEl.plainMermaid() }, icon(I_eye), 'Plain Mermaid');
     const top = h('header', { class: 'top', part: 'toolbar' },
       h('div', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, logoMark(24)), 'Mermaid Studio'),
@@ -151,7 +158,7 @@ export class DiagramStudio {
       this.nameEl,
       h('div', { class: 'spacer' }),
       h('div', { class: 'grp seg' }, modeSwitch.el),
-      h('div', { class: 'grp' }, saveVersion, themesBtn, plainBtn));
+      h('div', { class: 'grp' }, saveVersion, lookBtn, plainBtn));
     const main = h('div', { class: 'main' }, this.editorEl, h('div', { class: 'drop' }, 'Drop a .mmdx / .mmd / .md file'));
     const root = h('div', { class: 'studio' }, top, main);
     this.shadow.append(root);
@@ -173,7 +180,7 @@ export class DiagramStudio {
     const sig = { signal: this.ac.signal };
     this.editorEl.addEventListener('mmdx-change', () => this.persist(), sig);
     this.editorEl.addEventListener('mmdx-dirty', () => this.nameEl.classList.toggle('dirty', this.editorEl.dirty), sig);
-    this.editorEl.addEventListener('mmdx-edit-themes', () => void this.openThemeEditor(), sig);
+    this.editorEl.addEventListener('mmdx-edit-themes', (ev) => void this.openLook((ev as CustomEvent<{ tab?: LookTab }>).detail?.tab === 'style' ? 'style' : 'theme'), sig);
     // Diff is a comparison in the editor's History: the switch follows what History shows, whoever picks it (the
     // version panel, Esc, Back); the panel alone (nothing picked, or a version as it is) keeps Edit / View
     const docMode = (): StudioMode => (this.editorEl.readOnly ? 'view' : 'edit');
@@ -228,6 +235,7 @@ export class DiagramStudio {
     if (this.destroyed) return;
     this.destroyed = true;
     this.ac.abort();
+    this.look?.destroy();
     this.owner.dispose();
     this.toaster.destroy();
     this.shell.destroy();
@@ -264,11 +272,14 @@ export class DiagramStudio {
     const url = q ?? this.o.themes;
     const shared = getShared();
     const base = url ? fetchThemeSource(url) : undefined;
+    this.baseThemes = base;
     // themes edited in this browser layer over the files (A.12 `mmdx.themes`)
     const store = localStorageThemeStore(this.storage, base);
     this.themeSource = store;
     try {
       for (const info of await store.list()) shared.themes.register(await store.get(info.id));
+      // styles edited in this browser (design 006, `mmdx.styles`): every component can draw a diagram naming one
+      await loadStyleSource(shared.themes, localStorageStyleStore(this.storage));
     } catch (e) {
       this.toaster.show(`Themes could not be loaded: ${e instanceof Error ? e.message : String(e)}`, { error: true });
     }
@@ -375,7 +386,7 @@ export class DiagramStudio {
   }
 
   /**
-   * `.mmdx`, `.mmd`, `.md` (first ```mermaid block), `.txt`; a `.json` sidecar is merged (A.8 row 79). The one path for
+   * `.mmdx`, `.mmd`, `.md` (first ```mermaid block), `.txt`; a `.json` sidecar is merged. The one path for
    * files in the studio: its Open button, drops anywhere (the editor's canvas included) and the editor's ⋯ menu.
    */
   async openFiles(files: FileList | File[]): Promise<void> {
@@ -431,38 +442,52 @@ export class DiagramStudio {
     this.modeSwitch?.update({ options: this.modeOptions() });
   }
 
-  // ---- theme editor (dialog) ----------------------------------------------------------------------------------------
+  // ---- the theme and style dialog ---------------------------------------------------------------------------------
 
-  private async openThemeEditor(): Promise<void> {
-    const mod = await import('./theme-editor.js').catch(() => null);
+  /**
+   * Opens the theme and style dialog on `tab` (the theme editor and the style editor under two tabs; loaded on first
+   * use); already open, it shows `tab`, keeping both drafts.
+   */
+  private async openLook(tab: LookTab): Promise<void> {
+    this.lookTab = tab;
+    if (this.look) return this.look.select(tab, true);
+    if (this.lookLoading) return;
+    this.lookLoading = true;
+    const mod = await import('../theme-editor/look-dialog.js').catch(() => null);
+    this.lookLoading = false;
     if (this.destroyed) return;
     if (!mod) {
-      this.toaster.show('The theme editor is not available in this build', { error: true });
+      this.toaster.show('The theme and style editors are not available in this build', { error: true });
       return;
     }
-    mod.defineThemeEditor();
-    const te = document.createElement('mmdx-theme-editor') as HTMLElement & { store?: unknown; source?: unknown };
-    const store = localStorageThemeStore(this.storage, this.themeSource);
-    te.store = store;
-    te.setAttribute('ui', this.shell.scheme.peek());
-    // the theme the diagram is shown in (component state, §7.5; documents no longer carry one)
-    const current = this.editorEl.instance?.theme;
-    if (current) te.setAttribute('theme', current);
-    const close = h('button', { type: 'button', 'aria-label': 'Close theme editor', onclick: () => void done() }, icon(I_close));
-    const back = h('div', { class: 'themes-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Theme editor' },
-      h('div', { class: 'box' }, h('div', { class: 'head' }, h('b', null, 'Diagram themes'), close), te));
-    const done = async (): Promise<void> => {
-      const dirty = (te as HTMLElement & { dirty?: boolean }).dirty;
-      if (dirty && !(await this.dialogs.confirm('Discard theme changes?', 'Unsaved changes to the theme will be lost.', { ok: 'Discard', danger: true }))) return;
-      back.remove();
-      this.editorEl.instance?.redraw();
-    };
-    back.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && !ev.defaultPrevented) void done();
+    const core = this.editorEl.instance?.core;
+    // the theme the diagram is shown in (component state, §7.5) and the style it names
+    const theme = this.editorEl.instance?.theme;
+    const style = core?.result.styleId;
+    const el = h('div', { class: 'look' });
+    this.shadow.append(el);
+    const redraw = (): void => this.editorEl.instance?.redraw();
+    // a saved theme or style is registered in the shared registry by its editor: redraw with it
+    el.addEventListener('mmdx-theme-saved', redraw);
+    el.addEventListener('mmdx-style-saved', redraw);
+    const styles = localStorageStyleStore(this.storage);
+    const look = new mod.LookDialog(el, {
+      tab: this.lookTab,
+      ui: this.shell.scheme.peek(),
+      // the shipped themes are read only (the editor starts a copy); themes and styles edited here are kept in this
+      // browser, and each editor's preview strip shows the other's (the same stores, the shared registry). The theme
+      // editor opens a new draft with stock Mermaid's colours (Use theme loads the diagram's or another theme)
+      theme: { ...(this.baseThemes ? { source: this.baseThemes } : {}), store: localStorageThemeStore(this.storage, this.baseThemes), styleSource: styles, ...(style ? { previewStyle: style } : {}) },
+      // the style editor opens a new draft with stock Mermaid's look (Use style loads the diagram's or another style)
+      style: { store: styles, ...(this.themeSource ? { themeSource: this.themeSource } : {}), ...(theme ? { previewTheme: theme } : {}) },
+      onClose: () => {
+        if (this.look === look) this.look = null;
+        look.destroy();
+        el.remove();
+        redraw();
+      },
     });
-    // a saved theme is registered in the shared registry by the theme editor: redraw with it
-    te.addEventListener('mmdx-theme-saved', () => this.editorEl.instance?.redraw());
-    this.shadow.append(back);
+    this.look = look;
   }
 }
 
@@ -473,6 +498,7 @@ const ATTRS: Readonly<Record<string, AttrSpec<StudioOptions>>> = {
   examples: ['examples', attr.nonEmpty], themes: ['themes', attr.nonEmpty], initial: ['initial', attr.nonEmpty],
   persist: ['persist', attr.listOf(['local'])],
   wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
 };
 
 export class MmdxStudioElement extends MmdxElement<StudioOptions, DiagramStudio> {

@@ -10,6 +10,7 @@ import { h } from '../../../ui/kit/h.js';
 import { signal } from '../../../reactive/signal.js';
 import type { EditorModule } from '../../module.js';
 import { buildSegments, filterItems, filterLines, mergeFilteredView, viewOf, type Segment } from '../../ops/code-filter.js';
+import { legacyTablesLoaded } from '../../lib/legacy-presets.js';
 import { codeIssues, createIssuePill, createProblemsList, marksOf, type Issue } from './code-problems.js';
 import { createFilteredEditor } from './filtered-editor.js';
 import { MetaSync } from './meta-sync.js';
@@ -311,7 +312,8 @@ export const codePanelModule: EditorModule = {
       if (codeTimer === undefined && (core.code !== shownCode || codeEd.readOnly !== !!core.version.peek() && !filter)) syncEditor();
       // the document's revision, or the version shown instead of it; and its type, which a kind loaded later turns from
       // unsupported into the type (the same revision: its problems change)
-      const rev = `${store.revision.peek()}|${core.version.peek()?.id ?? ''}|${core.model.type ?? ''}`, theme = core.result.themeId;
+      // (and the presets of earlier versions, whose fixes show once their chunk is in)
+      const rev = `${store.revision.peek()}|${core.version.peek()?.id ?? ''}|${core.model.type ?? ''}|${legacyTablesLoaded()}`, theme = core.result.themeId;
       if (rev === revSeen && theme === themeSeen) return;
       revSeen = rev;
       themeSeen = theme;

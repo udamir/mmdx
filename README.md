@@ -7,7 +7,7 @@
 
 <h1 align="center">Mermaid Studio (mmdx)</h1>
 
-<p align="center">Visual editor, viewer, theme editor and visual diff for Mermaid diagrams, as framework-agnostic web components.<br>Mermaid stays the source of truth — layout and styling live in comment lines every Mermaid renderer ignores.</p>
+<p align="center">Visual editor, viewer, theme and style editors and visual diff for Mermaid diagrams, as framework-agnostic web components.<br>Mermaid stays the source of truth — layout and styling live in comment lines every Mermaid renderer ignores.</p>
 
 <p align="center">
   <a href="https://github.com/udamir/mmdx/actions/workflows/ci.yml"><img src="https://github.com/udamir/mmdx/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -28,7 +28,7 @@ Mermaid's auto-layout and styling are hard to control. Mermaid Studio lets you l
 - **Visual editing** of flowcharts, sequence diagrams, ER diagrams, mindmaps and state diagrams, two-way with the Mermaid code.
 - **Viewer** for documentation: pan, zoom, layers, full screen, export, server-side rendering to SVG.
 - **Visual diff and history**: how a diagram changed between versions, in the browser or in CI.
-- **Themes** with a theme editor; diagrams follow light and dark.
+- **Themes and styles** with a theme editor and a style editor; diagrams follow light and dark.
 - **Export** to `.mmdx`, portable `.mmd`, SVG and PNG.
 - **Framework-agnostic** custom elements, **secure by default** (untrusted input, strict CSP).
 
@@ -65,7 +65,7 @@ See [Getting started](https://udamir.github.io/mmdx/guide/getting-started.html) 
 ## Documentation
 
 - [Guide](https://udamir.github.io/mmdx/guide/introduction.html): the `.mmdx` format, themes, documents and history, Markdown, frameworks, sandboxed iframes, security
-- [Components](https://udamir.github.io/mmdx/components/): `<mmdx-viewer>`, `<mmdx-editor>`, `<mmdx-diff>`, `<mmdx-theme-editor>`, `<mmdx-studio>`
+- [Components](https://udamir.github.io/mmdx/components/): `<mmdx-viewer>`, `<mmdx-editor>`, `<mmdx-diff>`, `<mmdx-theme-editor>`, `<mmdx-style-editor>`, `<mmdx-studio>`
 - [API](https://udamir.github.io/mmdx/api/): entry points, core, adapters, events, the theme file
 - [Changelog](CHANGELOG.md)
 

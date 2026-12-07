@@ -25,6 +25,10 @@ export const SHELL_CSS = /* css */ `
 .slot-top-center:empty { display: none; }
 /* the right stack keeps clear of the view params (top right) and the zoom bar (bottom right) */
 .slot-right-stack > .mmdx-stack:not(.drawer) { top: 60px; bottom: 60px; }
+/* wheel activation (wheel-activation="focus"): until the component is active its canvases scroll with the page like
+   an image, touch included; once active a thin ring shows that the wheel is the diagram's */
+[data-wheel=idle] .mmdx-area svg { touch-action: manipulation !important; }
+[data-wheel=active]::after { content: ''; position: absolute; inset: 0; z-index: 60; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--mmdx-accent); opacity: .55; }
 `;
 
 export interface ShellOptions {

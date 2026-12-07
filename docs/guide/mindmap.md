@@ -63,7 +63,7 @@ mindmap
 | `id)text(` | Cloud |
 | <code v-pre>id{{text}}</code> | Hexagon |
 
-Mermaid's lexer quirks are kept: `id(text(` is a cloud, and `(-text-)` or `(-"text"-)` is the default shape (the form the editor writes for a default node whose text cannot stand alone on its line). The root without delimiters is drawn in the theme's root shape, rounded in the built-in themes, as Mermaid draws it. Shaped nodes are filled with their branch colour; the root has its own look. A shape of the [catalogue](/guide/shapes) that Mermaid's mindmap has no delimiters for can be given in the layout metadata (`shape`); mmdx draws it, stock Mermaid does not.
+Mermaid's lexer quirks are kept: `id(text(` is a cloud, and `(-text-)` or `(-"text"-)` is the default shape (the form the editor writes for a default node whose text cannot stand alone on its line). The root without delimiters is drawn in the style's root shape, rounded in the built-in styles, as Mermaid draws it. Shaped nodes are filled with their branch colour; the root has its own look. A shape of the [catalogue](/guide/shapes) that Mermaid's mindmap has no delimiters for can be given in the layout metadata (`shape`); mmdx draws it, stock Mermaid does not.
 
 ## Ids
 
@@ -86,7 +86,7 @@ The editor has no Icon button for nodes: an icon is the source of an image node 
 
 ## Classes and presets
 
-`:::urgent` on the line after a node gives it classes. Stock Mermaid styles them only with CSS of the page it runs on; mmdx draws a class that names a preset with that preset — of the theme's `mindmap.nodePresets` (the built-in themes have `idea`, `urgent`, `done`, `question`, `muted` and `plain`) or of the diagram's own (`%%@ style.node <name>`). A preset chosen in the editor goes into the metadata (`preset`). A default node with a fill of its own (from a preset or its style) draws a box behind its underlined label.
+`:::urgent` on the line after a node gives it classes. Stock Mermaid styles them only with CSS of the page it runs on; mmdx draws a class that names a preset of the diagram (`%%@ style.node <name>`) with that preset; themes and styles have none. A preset chosen in the editor goes into the metadata (`preset`). A default node with a fill of its own (from a preset or its style) draws a box behind its underlined label.
 
 ## Colours
 
@@ -100,7 +100,7 @@ mindmap
   root(Cell biology)
 ```
 
-Each child of the root starts a branch colour that its whole subtree shares, as in Mermaid (the i-th child takes section i % 11 of the theme's twelve `mindmap.sections`). With `colorBy: depth` each depth takes a colour instead. A node's metadata `section` (0–11) gives the node and its subtree another of the theme's colours. Branch lines and underlines take the section's `color`, shaped nodes its `fill` and `text`; presets and a node's own style go over them. The colours are palette references, so the map recolours with the theme ([Theme file → mindmap](/api/theme-file#mindmap)).
+Each child of the root starts a branch colour that its whole subtree shares, as in Mermaid (the i-th child takes section i % 11 of the style's twelve `mindmap.sections`). With `colorBy: depth` each depth takes a colour instead. A node's metadata `section` (0–11) gives the node and its subtree another of the style's colours. Branch lines and underlines take the section's `color`, shaped nodes its `fill` and `text`; presets and a node's own style go over them. The colours are palette references, so the map recolours with the theme ([Style file → mindmap](/api/theme-file#mindmap)).
 
 In the editor, the page's **Colours** setting (by branch, by depth) writes `colorBy: depth` into the frontmatter, and removes it again for by branch, Mermaid's default.
 
@@ -114,7 +114,7 @@ mmdx lays a mindmap out as a tidy tree: every subtree is placed next to its sibl
 | `right` | Every branch to the right of the root |
 | `down` | The tree from top to bottom, for wide, shallow maps |
 
-`mindLayout` is a page setting: `%%@ canvas {"mindLayout":"right"}`, the page presets `both`, `right` and `down` of every built-in theme, or the editor's page Properties (Mindmap → Layout). Three node keys adjust the result:
+`mindLayout` is a page setting: `%%@ canvas {"mindLayout":"right"}`, or the editor's page Properties (Mindmap → Layout). Three node keys adjust the result:
 
 | Key | Effect |
 |---|---|
@@ -122,7 +122,7 @@ mmdx lays a mindmap out as a tidy tree: every subtree is placed next to its sibl
 | `dx`, `dy` | The node and its subtree moved by this much from where the layout puts them |
 | `collapsed` | `true`: the subtree is folded and takes no space; a +N badge on the node counts the hidden nodes |
 
-Branches are curves from the parent's outer edge to the child's inner edge (the end of a default node's underline), 11, 8, 5 and 3 px wide from the first level down (the theme's `mindmap.branch.width` scales them).
+Branches are curves from the parent's outer edge to the child's inner edge (the end of a default node's underline), 11, 8, 5 and 3 px wide from the first level down (the style's `mindmap.branch.width` scales them).
 
 ## Folding
 

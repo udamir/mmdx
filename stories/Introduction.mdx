@@ -12,8 +12,9 @@ shipped examples (`examples/`) and themes (`themes/`). The guides and the API re
 - **`<mmdx-viewer>`** (`@mmdx/studio/viewer`): read-only diagram with pan and zoom, layers, pen, code view, history, export, fullscreen and fallbacks.
 - **`<mmdx-editor>`** (`@mmdx/studio/editor`): visual editor with the Mermaid code and layout metadata side by side, and the diagram's history (older versions read-only, comparisons with the current one); every feature can be switched off.
 - **`<mmdx-diff>`** (`@mmdx/studio/diff`): how a diagram changed between two versions, and its version history, for merge request reviews; the editor and the viewer show the same comparisons in their History.
-- **`<mmdx-theme-editor>`** (`@mmdx/studio/theme-editor`): edits themes (palette, fonts, item and page presets) with live previews.
-- **`<mmdx-studio>`** (`@mmdx/studio`): Mermaid Studio, the standalone app, with editor, examples (each with a six-version history and a preview), share, export, theme editor, Plain Mermaid and Diff.
+- **`<mmdx-theme-editor>`** (`@mmdx/studio/theme-editor`): edits a theme's colours (four base colours and six accents, every named colour on All colours), previewed in every style; it opens a draft with stock Mermaid's colours, Use theme loads another theme into it.
+- **`<mmdx-style-editor>`** (`@mmdx/studio/style-editor`): edits a style, how diagrams look (hand-drawn, fills, corners, lines, fonts, connectors), previewed in every theme.
+- **`<mmdx-studio>`** (`@mmdx/studio`): Mermaid Studio, the standalone app, with editor, examples (each with a six-version history and a preview), share, export, the theme and style editors, Plain Mermaid and Diff.
 - **Markdown** (`@mmdx/studio/markdown`): build-time HTML with server-rendered SVG, and the run-time upgrade of Mermaid code blocks.
 
 ## UI

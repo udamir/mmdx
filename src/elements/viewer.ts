@@ -9,7 +9,7 @@ import { attr, MmdxElement, readInlineSource, warnOnce, words, type AttrSpec, ty
 import type { HistoryEventMap } from '../view/history.js';
 import { applyKernelPatch, KERNEL_OPTION_KEYS, kernelOptions } from '../view/kernel-options.js';
 import { fetchText } from '../adapters/fetch-text.js';
-import type { ThemeSource, HistoryAdapter, StorageAdapter, HostFullscreen } from '../ports.js';
+import type { StyleSource, ThemeSource, HistoryAdapter, StorageAdapter, HostFullscreen } from '../ports.js';
 import type { StaticVersion } from '../adapters/history.js';
 import { getShared } from '../platform/config.js';
 import type { CoreContext } from '../core/context.js';
@@ -19,7 +19,7 @@ import { standaloneSvg } from '../core/pipeline-core.js';
 import { summarize } from '../core/summary.js';
 import { effect } from '../reactive/signal.js';
 import type { Diagnostic, Rect } from '../core/types.js';
-import type { WheelMode } from '../dom/viewport.js';
+import type { WheelActivation, WheelMode } from '../dom/viewport.js';
 import { h } from '../ui/kit/h.js';
 import { VIEWER_CSS } from '../view/styles.js';
 import { ViewCore } from '../view/core.js';
@@ -42,7 +42,10 @@ export interface ViewerOptions {
   interactive?: boolean;
   lazy?: boolean;
   layers?: readonly string[];
+  /** What the mouse wheel does once it reaches the diagram: `zoom` (default) zooms at the pointer, Shift + wheel pans; `ctrl`: only ⌘ / Ctrl + wheel zooms; `always` pans; `never`. */
   wheel?: WheelMode;
+  /** When the wheel, a pinch and touch reach the diagram: `focus` (default) once it is clicked or focused, scrolling with the page like an image till then; `always`: at once. */
+  wheelActivation?: WheelActivation;
   fallback?: FallbackMode;
   label?: string;
   labels?: boolean;
@@ -51,9 +54,11 @@ export interface ViewerOptions {
   ui?: 'light' | 'dark' | 'auto';
   /** With the `theme` control: the light / dark toggle next to the theme menu (default on). Off when the host sets `ui`. */
   schemeToggle?: boolean;
-  /** The `compact` preset (§7.6): smaller, icon-only chrome; automatic below a host size by default. */
+  /** The `compact` preset: smaller, icon-only chrome; automatic below a host size by default. */
   compact?: boolean | 'auto';
   themeSource?: ThemeSource;
+  /** Styles the diagrams may name besides the built-in ones. */
+  styleSource?: StyleSource;
   storage?: StorageAdapter;
   ctx?: Partial<CoreContext>;
   /** The component's own icon packs, over the shared ones of `configure({ iconPacks })`; read when it is created. */
@@ -99,7 +104,7 @@ export class DiagramViewer {
       // a group: it holds the controls; the picture alone is the image (BUG-023)
       root: { class: 'root', role: 'group' },
       areaClass: 'stage',
-      canvas: { interaction: o.interactive === false ? 'static' : 'pan-zoom', wheel: o.wheel ?? 'ctrl', panOnDrag: true, svgClass: 'scene', part: 'canvas' },
+      canvas: { interaction: o.interactive === false ? 'static' : 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: true, svgClass: 'scene', part: 'canvas' },
       feature: (name) => this.feature(name),
       loadHistory: () => import('../diff/history.js'),
       ...kernelOptions(o),
@@ -180,8 +185,9 @@ export class DiagramViewer {
     Object.assign(this.o, patch);
     for (const k of Object.keys(patch) as (keyof ViewerOptions)[]) if (patch[k] === undefined) delete this.o[k];
     const core = this.core;
-    applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'ctrl' });
+    applyKernelPatch(core, Object.fromEntries(KERNEL_OPTION_KEYS.filter(changed).map((k) => [k, this.o[k]])), { wheel: 'zoom', wheelActivation: 'focus' });
     if (changed('themeSource')) core.setThemeSource(this.o.themeSource);
+    if (changed('styleSource')) core.setStyleSource(this.o.styleSource);
     if (changed('ctx')) warnOnce('viewer: `ctx` is read when the viewer is created');
     if (changed('interactive')) {
       core.canvas.setInteraction(this.o.interactive === false ? 'static' : 'pan-zoom');
@@ -210,7 +216,7 @@ export class DiagramViewer {
     this.core.canvas.zoomTo(k);
   }
 
-  /** Re-fetches `src` (after an edit, §11.5). */
+  /** Re-fetches `src` (after an edit). */
   reload(): Promise<void> {
     return this.load();
   }
@@ -300,6 +306,9 @@ export class DiagramViewer {
         return c.includes('theme') && this.o.schemeToggle !== false;
       case 'history':
         return c.includes('history');
+      // the theme menu's Edit theme… / Edit style… are the editor's (a host that edits themes turns them on)
+      case 'editThemes':
+        return false;
       // History's own parts (the diff bar, the panels, selecting changes) are on while History is open
       case 'views':
       case 'filters':
@@ -324,7 +333,7 @@ export class DiagramViewer {
     this.core.root.classList.toggle('pinned', Object.values(panels).some(Boolean));
   }
 
-  /** The picture's accessible name (the root's too): the host's `label`, else the diagram's `accTitle`, else the generated summary (B20). */
+  /** The picture's accessible name (the root's too): the host's `label`, else the diagram's `accTitle`, else the generated summary. */
   private syncLabel(): void {
     const r = this.scene.rendered;
     if (!r) return;
@@ -363,6 +372,7 @@ const { text, bool } = attr;
 /** Attributes and the option each one sets (absent: the option's default; the element's default fit is `width`). */
 const ATTRS: Readonly<Record<string, AttrSpec<ViewerOptions>>> = {
   src: ['src', text], theme: ['theme', text], 'theme-dark': ['themeDark', text], fit: ['fit', (v) => v ?? 'width'], wheel: ['wheel', attr.wheel],
+  'wheel-activation': ['wheelActivation', attr.wheelActivation],
   fallback: ['fallback', text], label: ['label', text], ui: ['ui', attr.ui], interactive: ['interactive', bool], lazy: ['lazy', bool], labels: ['labels', bool],
   'hover-highlight': ['hoverHighlight', bool], 'scheme-toggle': ['schemeToggle', bool], compact: ['compact', attr.compact],
   // `list` (the former text outline) now opens the code view
@@ -403,6 +413,12 @@ export class MmdxViewerElement extends MmdxElement<ViewerOptions, DiagramViewer>
   }
   set themeSource(v: ThemeSource | undefined) {
     this.setOpt({ themeSource: v });
+  }
+  get styleSource(): StyleSource | undefined {
+    return this.props.styleSource;
+  }
+  set styleSource(v: StyleSource | undefined) {
+    this.setOpt({ styleSource: v });
   }
   get storage(): StorageAdapter | undefined {
     return this.props.storage;

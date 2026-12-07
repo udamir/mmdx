@@ -206,13 +206,9 @@ describe('ER attribute editing (table view)', () => {
     const bar = core.dom.wrap.querySelector<HTMLElement>('.mtb')!;
     expect(bar.hidden).toBe(false);
     const controls = Array.from(bar.querySelectorAll<HTMLElement>('.mtb-seg > [data-c]')).map((b) => b.dataset['c']);
-    expect(controls).toEqual(['selection', 'presets', 'font', 'size', 'bold', 'italic', 'underline', 'textColor', 'delete']);
+    expect(controls).toEqual(['selection', 'font', 'size', 'bold', 'italic', 'underline', 'textColor', 'delete']);
     bar.querySelector<HTMLButtonElement>('[data-c="italic"]')!.click();
     expect(core.getM('entity', 'CUSTOMER').attrs).toEqual({ name: { italic: true }, age: { italic: true } });
-    // a preset replaces the own look
-    bar.querySelector<HTMLButtonElement>('[data-c="presets"]')!.click();
-    Array.from(bar.querySelectorAll<HTMLButtonElement>('.mtb-pop .pp-item')).find((b) => b.querySelector('.pp-name')?.textContent === 'Muted')!.click();
-    expect(core.getM('entity', 'CUSTOMER').attrs).toEqual({ name: { preset: 'muted' }, age: { preset: 'muted' } });
     // delete from the toolbar
     bar.querySelector<HTMLButtonElement>('[data-c="delete"]')!.click();
     expect(names(core)).toEqual(['id']);

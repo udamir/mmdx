@@ -19,45 +19,28 @@ describe('validateTheme', () => {
     expect(validateTheme({ id: 'a\nb' }).theme).toBeNull();
   });
 
-  it('drops injected style values, fonts and palette entries', () => {
+  it('drops bad palette entries; anything but colours is reported and dropped', () => {
     const r = validateTheme({
       id: 'evil',
       font: "x;}</style><script>alert(1)</script>",
       appearance: 'sepia',
-      palette: { ok: '#123456', bad: 'url(javascript:x)', ref: '@ok', 'no space': '#fff' },
-      canvas: { background: 'red" onload="x', pad: 'big', grid: 'rgba(0,0,0,.1)' },
-      flowchart: {
-        node: { fill: 'url(javascript:x)', stroke: '@ok', fontFamily: '@import url(x)', dash: '4 4;', radius: 4 },
-        nodePresets: { a: { fill: 'expression(x)', text: '#fff' }, b: 'nope' },
-        pagePresets: { p: { label: 'Page', background: '</style>' } },
-      },
-      sequence: { layout: { gap: 'x', rowH: 40 } },
-      extraSection: { kept: true },
+      palette: { ok: '#123456', bad: 'url(javascript:x)', ref: '@ok', 'no space': '#fff', grid: 'rgba(0,0,0,.1)' },
+      canvas: { background: '#fff' },
+      flowchart: { node: { radius: 4 } },
+      description: 'Blue',
     });
-    expect(r.theme).toEqual({
-      id: 'evil',
-      palette: { ok: '#123456' },
-      canvas: { grid: 'rgba(0,0,0,.1)' },
-      flowchart: {
-        node: { stroke: '@ok', radius: 4 },
-        nodePresets: { a: { text: '#fff' } },
-        pagePresets: { p: { label: 'Page' } },
-      },
-      sequence: { layout: { rowH: 40 } },
-      extraSection: { kept: true },
-    });
-    expect(r.diagnostics.map((d) => d.params?.['key'])).toEqual([
-      'font', 'appearance', 'palette.bad', 'palette.ref', 'palette.no space', 'canvas.background', 'canvas.pad',
-      'flowchart.node.fill', 'flowchart.node.fontFamily', 'flowchart.node.dash', 'flowchart.nodePresets.a.fill',
-      'flowchart.nodePresets.b', 'flowchart.pagePresets.p.background', 'sequence.layout.gap',
+    expect(r.theme).toEqual({ id: 'evil', palette: { ok: '#123456', grid: 'rgba(0,0,0,.1)' }, description: 'Blue' });
+    expect(r.diagnostics.map((d) => [d.code, d.params?.['key']])).toEqual([
+      ['theme.not-colour', 'font'], ['theme.bad-value', 'appearance'], ['theme.bad-value', 'palette.bad'], ['theme.bad-value', 'palette.ref'],
+      ['theme.bad-value', 'palette.no space'], ['theme.not-colour', 'canvas'], ['theme.not-colour', 'flowchart'],
     ]);
   });
 
   it('the registry validates on register', () => {
     const reg = createDefaultRegistry();
-    const d = reg.register({ id: 'evil', extends: 'default-light', flowchart: { node: { fill: 'red" onload="x' } } });
+    const d = reg.register({ id: 'evil', extends: 'default-light', palette: { ink: 'red" onload="x' } });
     expect(d.map((x) => x.code)).toEqual(['theme.bad-value']);
-    expect(reg.get('evil').flowchart.node.fill).toBe(reg.get('default-light').flowchart.node.fill);
+    expect(reg.get('evil').flowchart.node.text).toBe(reg.get('default-light').flowchart.node.text);
     expect(reg.register({ nope: 1 })[0]?.severity).toBe('error');
   });
 
@@ -65,6 +48,7 @@ describe('validateTheme', () => {
     const t: ThemeFile = { id: 'a' };
     expect(migrateTheme(t)).toBe(t);
     expect(validateTheme({ id: 'a', schemaVersion: 1 }).diagnostics).toEqual([]);
+    expect(validateTheme({ id: 'a', schemaVersion: 2 }).diagnostics).toEqual([]);
     expect(validateTheme({ id: 'a', schemaVersion: 7 }).diagnostics[0]?.code).toBe('theme.newer-version');
     expect(validateTheme({ id: 'a', schemaVersion: 'x' }).diagnostics[0]?.code).toBe('theme.bad-value');
   });

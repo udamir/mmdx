@@ -1,6 +1,9 @@
-// The shared theme registry's contents: themes a host bundles (registerThemes) and the built-in ones loaded on demand.
+// The shared theme registry's contents: themes a host bundles (registerThemes) and the built-in ones loaded on demand;
+// the styles a host adds (registerStyles, a style source).
 import { BUILTIN_IDS } from '../core/theme/builtin-ids.js';
+import type { ThemeRegistry } from '../core/theme/registry.js';
 import type { Diagnostic } from '../core/types.js';
+import type { StyleSource } from '../ports.js';
 import { getShared } from './config.js';
 
 /**
@@ -34,3 +37,22 @@ export function ensureBuiltinThemes(): Promise<void> {
 
 /** Registers every built-in theme (`ensureBuiltinThemes`): resolves once they are in the shared registry. */
 export const registerBuiltinThemes = (): Promise<void> => ensureBuiltinThemes();
+
+/**
+ * Registers style files into the shared registry: a diagram names one with `%%@ canvas {"style": …}`.
+ * A file with the id of a registered style replaces it. Returns the validation diagnostics.
+ */
+export function registerStyles(styles: Iterable<unknown>): Diagnostic[] {
+  const reg = getShared().themes;
+  const out: Diagnostic[] = [];
+  for (const s of styles) out.push(...reg.registerStyle(s));
+  return out;
+}
+
+/** Registers every style of a source into `registry` (a host's styles; few, so all at once). Resolves when they are in. */
+export async function loadStyleSource(registry: ThemeRegistry, source: StyleSource, alive: () => boolean = () => true): Promise<void> {
+  const infos = await source.list().catch(() => []);
+  const files = await Promise.all(infos.map((i) => source.get(i.id).catch(() => null)));
+  if (!alive()) return;
+  for (const f of files) if (f) registry.registerStyle(f);
+}

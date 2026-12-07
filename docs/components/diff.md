@@ -84,13 +84,15 @@ Each attribute sets the `DiffOptions` option of the same name in camelCase (`the
 | `theme-dark` | — | `string` | — | The theme while the chrome is dark; `auto` picks the dark theme linked to `theme` |
 | `ui` | — | `'light' \| 'dark' \| 'auto'` | `auto` | Chrome colour scheme |
 | `compact` | — | `boolean \| 'auto'` | `auto` | The compact chrome (smaller, icon-only); automatic on small hosts |
-| `wheel` | — | `'always' \| 'zoom' \| 'ctrl' \| 'never'` | `always` | `always`: the wheel pans and ⌘ / Ctrl + wheel or pinch zooms; `zoom`: the wheel zooms at the pointer, Shift + wheel pans; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never` |
+| `wheel` | — | `'zoom' \| 'always' \| 'ctrl' \| 'never'` | `zoom` | What the wheel does once the comparison is active: `zoom`: the wheel zooms at the pointer, Shift + wheel pans, a pinch zooms; `always`: the wheel pans and ⌘ / Ctrl + wheel or pinch zooms; `ctrl`: only ⌘ / Ctrl + wheel zooms; `never` |
+| `wheel-activation` | — | `'focus' \| 'always'` | `focus` | `focus`: the wheel, a pinch and touch reach the panes once the diff is clicked or focused (until the focus leaves it or Esc); till then they scroll the page; `always`: at once. As in the [viewer](/components/viewer) |
 | `name` | — | `string` | `diagram` | File name stem of exports |
 | `label` | — | `string` | generated | Accessible name, e.g. "Diagram diff: 2 added, 1 removed, 5 changed" |
 | — | `loader` | `(url: string) => Promise<string>` | `fetch` | How `before` and `after` are fetched |
 | — | `actions` | `readonly DiffAction[]` | — | Host buttons in the top right corner: `{ id, label, title?, primary?, enabled?(pair), run() }` |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where UI preferences are kept (panels, light / dark, theme pick) |
 | — | `themeSource` | `ThemeSource` | `configure({ themeSource })` | Where themes the page has not loaded come from |
+| — | `styleSource` | `StyleSource` | — | Styles of the host (`{ list, get, subscribe? }`): every style of the source is registered when it is set, so diagrams that name one (`%%@ canvas {"style": …}`) draw with it. See [Styles](/guide/themes#styles) |
 | — | `ctx` | `Partial<CoreContext>` | the shared context | Read when the component is created |
 | — | — | `iconPacks: IconPack[]` | — | `DiagramDiff` option: icon packs of this component over the shared ones (see [Icons](/guide/icons#registering-packs)); read when it is created |
 
@@ -188,7 +190,7 @@ The bottom bar has the views (icon buttons), a filter for each kind of change th
 | `added` | Items only in the new version (green, `+`) are left out of the highlights and the change list |
 | `removed` | Items only in the old version (red, dashed, `−`) are left out of the highlights and the change list |
 | `content` | Changed content of kept items (amber, `C`: labels, shapes, connections, attributes, message text) is ignored |
-| `layout` | Position, size, bend points, ports and layers (blue, `L`) are ignored: the old version is drawn on the new layout |
+| `layout` | Position, size, bend points, ports and layers (blue, `L`) are ignored: the old version is drawn on the new layout — in the Before and Merged pictures an item both versions have is where the new version draws it (laid out automatically or placed by hand), a removed item where the old version drew it, and an added item where the new version draws it |
 | `style` | Colours, fonts, presets, classes and theme (purple, `S`) are ignored: both versions are drawn unstyled |
 
 Dim fades every unchanged item.

@@ -1,11 +1,10 @@
 // Preset pickers (A.7 row 60; prototype app `presetPicker`, `saveAsPreset`, `updatePreset`, `deleteLocalPreset`):
-// one live preview per preset (theme presets, then "This diagram"), the item's preset highlighted and marked
-// "modified" when it has own changes; header actions Save as preset / Reset / Update; × deletes a local preset.
+// one live preview per preset of the diagram (design 006: the only presets), the item's preset highlighted and marked
+// "modified" when it has own changes; header actions Save as preset / Reset / Update; × deletes a preset.
 // Used by the Properties panel and by the style toolbar's preset popover.
 import { deleteLocalPreset, ownLook, PRESET_KEYS, presetUsers, saveAsPreset, setStyle, suggestPresetName, updatePreset } from '../../core/ops/style-ops.js';
 import { ensure, tidy, cloneMeta } from '../../core/ops/meta-util.js';
-import { currentPreset, isLocalPreset, nodeShapeOf, participantShapeOf, presetOfItem, presetsFor } from '../../core/ops/style-env.js';
-import { participantPresetShape, presetShape } from '../../core/render/common.js';
+import { currentPreset, presetOfItem, presetsFor, shapeOfItem } from '../../core/ops/style-env.js';
 import { KIND_TO_COLL } from '../../core/meta/types.js';
 import type { ItemRef } from '../../core/types.js';
 import { h, icon } from '../../ui/kit/h.js';
@@ -74,7 +73,6 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
   const env = core.styleEnv();
   const { kind, id } = ref;
   const cols = opts.cols ?? 2;
-  const nodeShape = kind === 'node' ? nodeShapeOf(env, id) : null;
   const ownPreset = env.meta[KIND_TO_COLL[kind]]?.[id]?.preset;
   // several items (bulk) with different presets: no tile is theirs
   const presetOf = (r: ItemRef): string => {
@@ -85,31 +83,25 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
   const own = samePreset ? (typeof ownPreset === 'string' ? ownPreset : '') : null;
   // the item has its own changes on top of its preset: that preset's tile is marked "modified"
   const modified = Object.keys(ownLook(env.meta, ref)).length > 0;
-  const auto = kind === 'node' || kind === 'edge' || kind === 'group';
-  const autoName = auto ? currentPreset(env, ref) : '';
+  // the item's Mermaid classes name one of the presets (`:::core`): the Default tile shows it
+  const autoName = own ? '' : currentPreset(env, ref);
   grid.style.setProperty('--pp-cols', String(cols));
   const P = presetsFor(env, kind) ?? {};
-  // nodes / participants: only the presets of the item's shape
-  const shape = kind === 'node' ? nodeShape : kind === 'participant' ? participantShapeOf(env, id) : null;
-  const shapeOf = (p: string): string | undefined => {
-    const st = P[p];
-    if (!st) return undefined;
-    return kind === 'participant' ? participantPresetShape(st) : presetShape(st);
-  };
-  const all = Object.keys(P).filter((p) => !shape || shapeOf(p) === shape || p === own);
-  const local = all.filter((n) => isLocalPreset(env, kind, n));
+  // every preset of the item type (design 006: a preset has no shape), each drawn in the item's own shape
+  const shape = shapeOfItem(env, ref);
+  const all = Object.keys(P);
   const items: [HTMLElement, string][] = [];
   const done = (): void => opts.after?.();
-  const tile = (name: string, isLocal: boolean): void => {
+  const tile = (name: string): void => {
     const pic = h('div', { class: 'pp-pic', 'aria-hidden': 'true' });
-    const caption = name || (auto ? (autoName && !own ? t('presets.autoArrow', { name: autoName }) : t('presets.auto')) : t('presets.default'));
+    const caption = name || (autoName ? t('presets.autoArrow', { name: autoName }) : t('presets.default'));
     const isOn = name === own;
     const b = h('button', {
       type: 'button',
-      class: 'pp-item' + (isOn ? ' on' : '') + (isLocal ? ' local' : '') + (modified && isOn ? ' modified' : ''),
+      class: 'pp-item' + (isOn ? ' on' : '') + (name ? ' local' : '') + (modified && isOn ? ' modified' : ''),
       'aria-pressed': String(isOn),
     }, pic, h('span', { class: 'pp-name' }, caption));
-    b.title = (name ? t(isLocal ? 'presets.tipLocal' : 'presets.tip', { name }) : auto ? t('presets.tipAuto') : t('presets.tipDefault'))
+    b.title = (name ? t('presets.tip', { name }) : autoName ? t('presets.tipAuto') : t('presets.tipDefault'))
       + (modified && isOn ? ` — ${t('presets.tipModified')}` : '');
     b.addEventListener('click', () => {
       const out = cloneMeta(core.meta);
@@ -123,7 +115,7 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
       applyMeta(core, t('history.preset'), { meta: out });
       done();
     });
-    if (isLocal) {
+    if (name) {
       const del = h('span', { class: 'pp-del', role: 'button', tabindex: '0', title: t('presets.deleteTip'), 'aria-label': t('presets.deleteTip') }, '×');
       const go = (ev: Event): void => {
         ev.stopPropagation();
@@ -137,14 +129,10 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
       b.append(del);
     }
     grid.append(b);
-    items.push([pic, name || (auto && !own ? autoName : '')]);
+    items.push([pic, name || autoName]);
   };
-  tile('', false);
-  for (const n of all.filter((x) => !local.includes(x))) tile(n, false);
-  if (local.length) {
-    grid.append(h('div', { class: 'pp-sep' }, t('presets.thisDiagram')));
-    for (const n of local) tile(n, true);
-  }
+  tile('');
+  for (const n of all) tile(n);
   // the item's own changes → a preset: icon buttons in the picker's header
   if (opts.actions) {
     const acts = opts.actions;
@@ -158,7 +146,7 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
     });
     acts.append(save, reset);
     const cur = presetOfItem(env, ref);
-    if (modified && cur && isLocalPreset(env, kind, cur)) {
+    if (modified && cur && Object.hasOwn(P, cur)) {
       const up = h('button', { type: 'button', class: 'pp-act', title: t('presets.updateTip', { name: cur }), 'aria-label': t('presets.updateTip', { name: cur }) }, icon(ICON_UPDATE, 17));
       up.addEventListener('click', () => {
         updateItemPreset(core, ref);
@@ -172,7 +160,7 @@ export function presetPicker(core: EditorCore, grid: HTMLElement, ref: ItemRef, 
   const draw = (): void => {
     for (const [pic, name] of items) {
       try {
-        drawItemPreview(pic, previewKind(env.model.type, kind), name, env.theme, { fit: { h: fitH }, styles: env.meta.styles, ...(kind === 'node' || kind === 'participant' ? (shape ? { shape } : {}) : {}) });
+        drawItemPreview(pic, previewKind(env.model.type, kind), name, env.theme, { fit: { h: fitH }, styles: env.meta.styles, ...(shape ? { shape } : {}) });
       } catch (e) {
         console.error('[mmdx] preset preview', e);
       }

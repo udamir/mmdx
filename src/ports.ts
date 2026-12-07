@@ -1,7 +1,7 @@
 // The host interfaces (architecture §8.1 `ports`): what a host plugs in. Types only; src/adapters/ has the
 // implementations that ship with mmdx.
 import type { VersionInfo } from './core/diff/report.js';
-import type { ThemeFile, ThemeInfo } from './core/theme/types.js';
+import type { StyleFile, StyleInfo, ThemeFile, ThemeInfo } from './core/theme/types.js';
 
 export type { ContentUrlKind, UrlResolver } from './core/validate.js';
 export type { VersionInfo };
@@ -41,7 +41,7 @@ export type DocumentSaveResult = { version?: string } | { conflict: { source: st
 
 export interface DocumentAdapter {
   load(): Promise<LoadResult>;
-  /** Always `.mmdx` content (§5.1). */
+  /** Always `.mmdx` content. */
   save(source: string, ctx: { version?: string }): Promise<DocumentSaveResult>;
   /** Live updates from the host (another tab or user). Returns an unsubscribe function. */
   subscribe?(cb: (source: string, version: string) => void): () => void;
@@ -65,6 +65,22 @@ export interface ThemeStore extends ThemeSource {
   usage?(id: string): Promise<number>;
   /** The list with each theme's file and usage in one read (P19): the theme editor's library uses it when the store has it, instead of `list()`, then `get()` and `usage()` per theme. */
   listWithUsage?(): Promise<{ info: ThemeInfo; file: ThemeFile; usage?: number }[]>;
+}
+
+// ---- styles (design 006): how items look, picked by each diagram (`%%@ canvas {"style": …}`); the built-in ones are
+// bundled, a host adds its own through a source and the theme editor saves through a store
+export interface StyleSource {
+  list(): Promise<StyleInfo[]>;
+  get(id: string): Promise<StyleFile>;
+  subscribe?(cb: () => void): () => void;
+}
+
+export type StyleSaveResult = { version: string } | { conflict: StyleFile };
+
+export interface StyleStore extends StyleSource {
+  /** `style` is the theme editor's saved copy: a store that keeps it keeps a copy. */
+  save(style: StyleFile, opts: { version?: string }): Promise<StyleSaveResult>;
+  delete?(id: string): Promise<void>;
 }
 
 // ---- history (diff §8.6): the versions of a diagram, newest first

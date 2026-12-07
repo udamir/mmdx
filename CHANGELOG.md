@@ -1,6 +1,40 @@
 # Changelog
 
-All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Changed (breaking)**.
+All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Breaking changes** (**Changed (breaking)** in earlier entries).
+
+## 0.6.0 — 2026-12-07
+
+Themes are now colours only and a new style file sets how diagrams look, with editors for both.
+
+### Highlights
+
+- **Themes and styles.** A theme holds the colours; a style (Clean, Sketch, Mermaid or your own) holds how items look, and each diagram picks its style.
+- **Hand-drawn lines and fill styles.** Items can be drawn by hand and filled solid, hatched, dotted or not at all, the same on every render and export.
+- **A style editor and a new theme editor.** `<mmdx-style-editor>` and the reworked `<mmdx-theme-editor>` edit a draft that you save; the studio opens both from **Theme & style**.
+- **Closer to stock Mermaid.** New Mermaid Default and Mermaid Dark themes, and flowcharts, state and ER diagrams without stored positions are laid out as Mermaid lays them out (the layout engine makes the bundles larger).
+- **Diagrams act like images until you use them.** Scrolling passes over an embedded diagram; click, tap or Tab to it and the wheel zooms it.
+- **Links in labels.** HTML and markdown links in label text are drawn as links and open in View mode.
+- **Readable in every theme and style.** Labels, badges, borders and lifelines take colours that stand out from their fill and the page.
+
+### Breaking changes
+
+Each item is explained with before and after examples in the guide **Migrating to 0.6**.
+
+- Theme files hold colours only: fonts, page settings, item looks and per-shape looks in a theme are ignored and gone from the theme types. Move them into a style file and name it in the diagram.
+- Presets belong to the diagram: themes and styles hold none, the page presets are gone, Mermaid shapes and lines no longer pick presets, and a preset no longer sets a shape (its `shape` and `for` are ignored, and `for` is gone from the types). Open affected diagrams in the editor and apply the fixes its Problems list offers.
+- The mouse wheel zooms in every component, and an embedded diagram takes it only once it is clicked, tapped or tabbed to. Set `wheel-activation="always"` in a full-page app; the guide lists the settings that keep the 0.5 wheel.
+- `<mmdx-theme-editor>` always edits a draft: it no longer opens Default Light, loading or importing a theme fills the draft instead of saving it, and its default store starts empty. Give it a theme `source` and save after an import.
+- The theme editor's old controls and their saved settings are gone, its message keys changed and the theme menu's **Follow light / dark** entry is gone. Update your translations and any instructions that name the old controls.
+- Rendered diagrams look different: the new layout, darker or lighter borders and lifelines in some built-in themes, line-coloured sequence messages and ER relationships, and label colours replaced where they do not read on their fill. Review image snapshots.
+
+### New
+
+- Host API for styles: register, store and validate them; the built-in style files ship in the package.
+- Editor: pick the diagram's style and hand-drawn amount, set an item's fill style, link selected label words and draw a connector from a node to itself; with the `editThemes` feature the theme menu offers **Edit theme…** and **Edit style…**.
+
+### Fixes
+
+- A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, and the diff with Layout off places each item where its version draws it.
 
 ## 0.5.0 — 2026-11-14
 
