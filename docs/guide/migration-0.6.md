@@ -1,6 +1,6 @@
 # Migrating to 0.6
 
-0.6 splits what a theme held in two: a theme is colours, and how the items look is a style. Presets move into the diagrams that use them, the theme editor edits a draft, and an embedded diagram takes the mouse wheel only once you click it. Diagrams that use only the built-in themes and no presets look the same, apart from the new layout of diagrams without stored positions and the colour changes for readability listed under [Changes a host may notice](#changes-a-host-may-notice). This page lists everything a host can notice, with what to do.
+0.6 splits what a theme held in two: a theme is colours, and how the items look is a style. Presets move into the diagrams that use them, the theme editor edits a draft, and an embedded diagram takes the mouse wheel only once you click it. Diagrams that use only the built-in themes and no presets look the same, apart from the new layout of diagrams without stored positions, the built-in styles' new text sizes and the other changes listed under [Changes a host may notice](#changes-a-host-may-notice). This page lists everything a host can notice, with what to do.
 
 ## Changes that need an edit
 
@@ -149,6 +149,9 @@ After **Delete** the editor opens a new draft. The default store starts empty: g
 | The studio's **Theme editor** button is **Theme & style**, a dialog with the theme editor and the style editor under two tabs | Host instructions that named the button |
 | Flowcharts, state and ER diagrams without stored positions are laid out as stock Mermaid lays them out (dagre) | Pictures of such diagrams in tests or screenshots; diagrams with stored positions keep them |
 | Sequence messages and ER relationships take the line colour (`@line`) in the light themes | Snapshot tests of rendered diagrams |
+| The built-in styles use one text scale per diagram type. Clean and Sketch: labels 16 px, subgraph and composite titles 15, edge and transition labels 14, sequence participants 18 (was 30) in smaller heads, ER tables 17 / 15; Mermaid: 16 px throughout. Diagrams without stored sizes come out a little smaller | Pictures and snapshot tests of rendered diagrams; to keep the old sizes, set them in a style of your own (`extends: "clean"`) or in the diagram's presets |
+| Connectors are drawn on the layer of the items they join: a subgraph (composite state, ER subgraph) is drawn with everything in it, and a link over the frames of the subgraphs that hold its ends | Snapshot tests of rendered diagrams (the order of the elements changed) |
+| Sequence diagrams: a box keeps a title area above its participants, set by the new `pad` and `padTop` of the style's `sequence.box` (12 and 18 in Clean and Sketch, 10 and 10 in Mermaid) or per box, so a box with a title is taller; message labels wrap to 90% of their arrow, at most three lines; participant heads placed by hand closer than 10 px are pushed apart | Snapshot tests of sequence diagrams; a style of your own may set `sequence.box.pad` and `padTop` |
 | Borders and lifelines stand out on the page at 3:1 or more: darker in Catppuccin Latte and Rosé Pine Dawn, borders lighter in Catppuccin Mocha, GitHub Dark and Default Dark; Default Light's green and teal mindmap branches are a little darker | Snapshot tests of rendered diagrams |
 | The built-in dark themes (GitHub Dark, Catppuccin Mocha, Dracula) extend Default Dark instead of Default Light, and Default Dark holds Mermaid Dark's colours for the Mermaid style | A theme of yours that extends one of them inherits Default Dark's values where it sets none |
 | A label whose colour does not reach 4.5:1 on its fill or halo (3:1 for large text) is drawn in the theme's text colour, the paper colour, black or white, whichever reads first; this includes a colour the diagram sets (`color:white`, `rgb()`, `#hex`) | Diagrams that rely on a low-contrast label colour; snapshot tests |
@@ -163,3 +166,4 @@ After **Delete** the editor opens a new draft. The default store starts empty: g
 - [`<mmdx-style-editor>`](/components/style-editor) and the new [`<mmdx-theme-editor>`](/components/theme-editor); the studio's **Theme & style** dialog.
 - `wheel-activation` on the viewer, the editor, the diff and the studio.
 - Links in label text, and the editor toolbar's **Link**.
+- Sequence box settings `pad` and `padTop`, in the style (**Boxes** on the style editor's Sequence page) and per box (Properties).

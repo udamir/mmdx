@@ -2,25 +2,6 @@
 
 All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Breaking changes** (**Changed (breaking)** in earlier entries).
 
-## Unreleased
-
-### New
-
-- Sequence boxes have two spacing settings: `pad`, the padding around their participants, and `padTop`, the space between the title and the participants. Set them for a style under **Boxes** on the style editor's Sequence page, or for one box in Properties (**Padding**, **Space under the title**).
-
-### Changed
-
-- The built-in styles use one text scale per diagram type. Clean and Sketch: labels 16 px, subgraph and composite titles 15, edge and transition labels 14, sequence participants 18 (was 30) in smaller boxes, ER tables 17 / 15. Mermaid: every label 16 px, as stock Mermaid draws it. Diagrams without stored sizes come out a little smaller.
-
-### Fixes
-
-- Connectors are drawn on the layer of the items they join: a flowchart link, a state transition or an ER relationship is never hidden under a subgraph that holds one of its ends, and a link across another subgraph is drawn over that subgraph's nodes instead of under them. A subgraph (composite state, ER subgraph) is drawn with everything in it, and the pointer hits what is drawn on top.
-- The examples are tidied: no overlapping items, subgraphs or labels, connectors kept off the items they do not join, the same places in every version of their histories, and no text sizes that fight the style.
-- Sequence diagrams: a block's kind tag, condition and section labels (`else`, `and`, `option`) are drawn over the lifelines and activation bars that cross them, on a background of the block's colour, so an activation no longer hides their letters.
-- Sequence diagrams: a message's text wraps to cover at most 90% of its arrow, so the arrow stays visible. A self message's text wraps before the next lifeline. Line breaks you write are kept, a label shows at most three lines, and a longer text ends with "…" and shows in full as a tooltip.
-- Sequence diagrams: a box's title sits above its participants, never on them. A long title wraps to the box width, shows at most three lines, and ends with "…" with the full title as a tooltip. Boxes without a title look as before in Clean and Sketch. In the Mermaid style, boxes are a little tighter, closer to stock Mermaid.
-- Sequence diagrams: participant headers no longer overlap when participants are placed by hand. Headers keep at least 10 px between them, and a box keeps its padding around its participants.
-
 ## 0.6.0 — 2026-12-07
 
 Themes are now colours only and a new style file sets how diagrams look, with editors for both.
@@ -33,7 +14,7 @@ Themes are now colours only and a new style file sets how diagrams look, with ed
 - **Closer to stock Mermaid.** New Mermaid Default and Mermaid Dark themes, and flowcharts, state and ER diagrams without stored positions are laid out as Mermaid lays them out (the layout engine makes the bundles larger).
 - **Diagrams act like images until you use them.** Scrolling passes over an embedded diagram; click, tap or Tab to it and the wheel zooms it.
 - **Links in labels.** HTML and markdown links in label text are drawn as links and open in View mode.
-- **Readable in every theme and style.** Labels, badges, borders and lifelines take colours that stand out from their fill and the page.
+- **Readable in every theme and style.** Labels, badges, borders and lifelines take colours that stand out from their fill and the page, and the built-in styles use one text scale per diagram type.
 
 ### Breaking changes
 
@@ -44,16 +25,19 @@ Each item is explained with before and after examples in the guide **Migrating t
 - The mouse wheel zooms in every component, and an embedded diagram takes it only once it is clicked, tapped or tabbed to. Set `wheel-activation="always"` in a full-page app; the guide lists the settings that keep the 0.5 wheel.
 - `<mmdx-theme-editor>` always edits a draft: it no longer opens Default Light, loading or importing a theme fills the draft instead of saving it, and its default store starts empty. Give it a theme `source` and save after an import.
 - The theme editor's old controls and their saved settings are gone, its message keys changed and the theme menu's **Follow light / dark** entry is gone. Update your translations and any instructions that name the old controls.
-- Rendered diagrams look different: the new layout, darker or lighter borders and lifelines in some built-in themes, line-coloured sequence messages and ER relationships, and label colours replaced where they do not read on their fill. Review image snapshots.
+- Rendered diagrams look different: the new layout, smaller text in the built-in styles (one size per kind of label), darker or lighter borders and lifelines in some built-in themes, line-coloured sequence messages and ER relationships, label colours replaced where they do not read on their fill, and connectors drawn on the layer of the items they join. Review image snapshots.
 
 ### New
 
 - Host API for styles: register, store and validate them; the built-in style files ship in the package.
 - Editor: pick the diagram's style and hand-drawn amount, set an item's fill style, link selected label words and draw a connector from a node to itself; with the `editThemes` feature the theme menu offers **Edit theme…** and **Edit style…**.
+- Sequence boxes have `pad` and `padTop` settings, in the style and per box, for the space around their participants and under their title.
 
 ### Fixes
 
-- A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, and the diff with Layout off places each item where its version draws it.
+- A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, a connector is never hidden under a subgraph that holds one of its ends, and the diff with Layout off places each item where its version draws it.
+- Sequence diagrams: message labels wrap to fit their arrow (at most three lines, then "…" with the full text as a tooltip), box titles get room above the participants, participant heads never overlap, and block labels stay readable over activation bars.
+- The examples are tidier: no overlapping items or labels, and one text size per kind of label.
 
 ## 0.5.0 — 2026-11-14
 
