@@ -125,6 +125,9 @@ interface BlockOut {
   y0: number;
   y1: number;
   parts: Set<number>;
+  /** How far across the notes in it reach (`blockSpan: touched` puts the frame around them too). */
+  notesX0: number;
+  notesX1: number;
   elses: { y: number; label: string }[];
   depth: number;
   /** The block it is drawn in (its fill is behind this one's labels when this one has none). */
@@ -250,7 +253,10 @@ export function renderSequence(model: SequenceModel, env: RenderEnv): SubResult 
   let y0 = top - (model.boxes.length ? 40 : 14) - pad;
   for (const b of boxGeom.values()) y0 = Math.min(y0, b.y - b.h / 2 - 10 - pad);
   const y1 = (L.mirror ? bottom + rows.headH : bottom + 24) + pad + (model.boxes.length ? 0 : 26);
-  const bounds = { x: 0, y: y0, w: W + L.margin / 2 + pad, h: y1 - y0 };
+  // the page's right side: past the last participant, and past the frames of blocks around their participants
+  let right = W + L.margin / 2 + pad;
+  for (const b of blockGeom.values()) right = Math.max(right, b.x + b.w / 2 + pad);
+  const bounds = { x: 0, y: y0, w: right, h: y1 - y0 };
 
   // the diagram's `title` (parsed but never drawn by the prototype, A.13): a page title above the participants
   body.unshift(...diagramTitle(bounds, model.title, ctx, family, pad));
@@ -584,10 +590,13 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const text = r.textOf(it.text, font(fontSize, 400, family), st.text, it.src);
       const [x0, x1] = noteSpan(it, it.targets.map(cxOf), text.w + 24);
       const h = text.lines.length * fontSize * 1.3 + 16;
-      notes.push({
-        it, st, m, x0, x1, y0: y + 6, h, text,
-        hidden: it.targets.some((t) => hidden.participant.has(t)) || hidden.note.has(it.id) || inHiddenBlock(),
-      });
+      const noteHidden = it.targets.some((t) => hidden.participant.has(t)) || hidden.note.has(it.id) || inHiddenBlock();
+      notes.push({ it, st, m, x0, x1, y0: y + 6, h, text, hidden: noteHidden });
+      if (!noteHidden)
+        for (const b of blockStack) {
+          b.notesX0 = Math.min(b.notesX0, x0);
+          b.notesX1 = Math.max(b.notesX1, x1);
+        }
       y += h + 18;
       touched(it.targets);
     } else if (it.kind === 'blockStart') {
@@ -595,7 +604,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const fill = it.color ? it.color : undefined;
       const st = mergeStyle(ctx, S.block, L.blockTags ? null : { showTag: false }, baseStyle(meta, 'block'), fill ? { fill } : null, presetOf(P.block, str(m.preset)), pickStyle(m, ['showTag']));
       y += metaNum(m.dy) || 0;
-      const b: BlockOut = { it, m, st, y0: y, y1: y, parts: new Set(), elses: [], depth: blockStack.length, parent: blockStack[blockStack.length - 1], hidden: hidden.block.has(it.id) || inHiddenBlock() };
+      const b: BlockOut = { it, m, st, y0: y, y1: y, parts: new Set(), notesX0: Infinity, notesX1: -Infinity, elses: [], depth: blockStack.length, parent: blockStack[blockStack.length - 1], hidden: hidden.block.has(it.id) || inHiddenBlock() };
       blockStack.push(b);
       y += L.blockGapTop * (it.label || st.showTag ? 1 : 0.5);
     } else if (it.kind === 'blockElse') {
@@ -721,23 +730,38 @@ function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[
   const { ctx } = env;
   const blockGeom = new Map<string, BoxGeom & { y0: number; y1: number }>();
   const fullX0 = L.margin / 2, fullX1 = W;
+  const step = L.blockPad + 6;
+  const touched = (L.blockSpan || 'full') !== 'full';
+  // `touched`: a frame 60 px past its participants and 12 px past its notes, around the blocks in it a step further
+  // out (a block ends before the one it is in: `blocks` has the inner ones first)
+  const spans = new Map<BlockOut, [number, number]>();
+  if (touched)
+    for (const b of blocks) {
+      if (b.hidden || !b.parts.size) continue;
+      let [lo, hi] = spans.get(b) ?? [Infinity, -Infinity];
+      for (const i of b.parts) {
+        lo = Math.min(lo, cx[i]! - 60);
+        hi = Math.max(hi, cx[i]! + 60);
+      }
+      lo = Math.min(lo, b.notesX0 - 12);
+      hi = Math.max(hi, b.notesX1 + 12);
+      spans.set(b, [lo, hi]);
+      if (b.parent) {
+        const [plo, phi] = spans.get(b.parent) ?? [Infinity, -Infinity];
+        spans.set(b.parent, [Math.min(plo, lo - step), Math.max(phi, hi + step)]);
+      }
+    }
   for (const b of [...blocks].sort((p, q) => p.depth - q.depth)) {
     if (b.hidden) continue;
     const { st } = b;
     const labelSize = st.labelSize ?? 14, sw = st.strokeWidth ?? 1.5;
     let x0: number, x1: number;
-    const inset = b.depth * (L.blockPad + 6);
-    if ((L.blockSpan || 'full') === 'full' || !b.parts.size) {
+    const span = spans.get(b);
+    if (span) [x0, x1] = span;
+    else {
+      const inset = b.depth * step;
       x0 = fullX0 + inset;
       x1 = fullX1 - inset;
-    } else {
-      let lo = Infinity, hi = -Infinity;
-      for (const i of b.parts) {
-        lo = Math.min(lo, cx[i]!);
-        hi = Math.max(hi, cx[i]!);
-      }
-      x0 = lo - 60 - inset;
-      x1 = hi + 60 + inset;
     }
     const tag = st.showTag && b.it.block !== 'rect' ? b.it.block : '';
     const inner: SceneNode[] = shapeNodes('rect', { x: (x0 + x1) / 2, y: (b.y0 + b.y1) / 2, w: x1 - x0, h: b.y1 - b.y0 }, st);

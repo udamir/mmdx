@@ -142,6 +142,39 @@ describe('sequence look defaults (T11.2): dotted replies dashed, block kind tags
   });
 });
 
+describe('blockSpan touched: frames around their participants', () => {
+  const SRC = `sequenceDiagram
+  participant A
+  participant B
+  participant C
+  loop outer
+    A->>C: call
+    opt inner
+      B->>C: post
+      Note over C: a long note over C
+    end
+  end
+%%@ canvas {"blockSpan":"touched"}
+`;
+  const edges = (g: SequenceGeometry, id: string): [number, number] => {
+    const b = g.blocks.get(id)!;
+    return [b.x - b.w / 2, b.x + b.w / 2];
+  };
+  it('a block in another stays inside it, a step in; a note in a block stays inside its frame; the page holds them', () => {
+    const g = geomOf(SRC);
+    const [o0, o1] = edges(g, 'b1'), [i0, i1] = edges(g, 'b2');
+    const n = g.notes.get('n1')!;
+    expect(i0).toBeGreaterThan(o0);
+    expect(i1).toBeLessThan(o1);
+    expect(n.x - n.w / 2).toBeGreaterThan(i0);
+    expect(n.x + n.w / 2).toBeLessThan(i1);
+    // 60 px past the participants
+    const c = g.participants.get('C')!.x;
+    expect(i1).toBeGreaterThanOrEqual(c + 60);
+    expect(renderProd(SRC).result.bounds.w).toBeGreaterThan(o1);
+  });
+});
+
 describe('golden SVG: sequence features (T11.1)', () => {
   for (const theme of THEME_IDS)
     it(theme, () => {

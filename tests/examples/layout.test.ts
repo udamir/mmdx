@@ -1,9 +1,10 @@
 // The shipped examples (and every version of their histories) are laid out tidily, read from the render's geometry and
 // scene (the static text measurer: sizes are the stored ones or close to the browser's): no two items on top of each
-// other, subgraphs (composites, ER subgraphs) that hold their items and do not overlap their siblings, connectors that
-// do not run through items they do not join, edge labels clear of items and of each other, and one text scale — the
-// largest label at most 1.35 × the smallest (the diagram title, the sequence block tags and the mindmap's +N badges are
-// captions, left out).
+// other, subgraphs (composites, ER subgraphs, sequence blocks) that hold their items and do not overlap their
+// siblings, connectors that do not run through items they do not join, edge labels clear of items and of each other,
+// and one text scale — the largest label at most 1.35 × the smallest (the diagram title, the sequence block tags and
+// the mindmap's +N badges are captions, left out; so are the sequence participants whose names the file sets to a size
+// of their own: headings).
 import { describe, expect, it } from 'vitest';
 import { splitSource } from '../../src/core/meta/index.js';
 import { parse } from '../../src/core/parse/index.js';
@@ -68,8 +69,10 @@ function layoutOf(model: DiagramModel, result: RenderResult): Layout {
     for (const [id, b] of (m as Map<string, Box & { hidden?: boolean }> | undefined) ?? []) if (!b.hidden) into.set(`${kind}:${id}`, tl(b));
   };
   put(items, g.type === 'er' ? 'entity' : 'node', g.type === 'er' ? g['entities'] : g['nodes']);
-  put(items, 'note', g.type === 'state' ? g['notes'] : undefined);
+  put(items, 'note', g.type === 'state' || g.type === 'sequence' ? g['notes'] : undefined);
   put(groups, 'group', g['groups']);
+  // a sequence diagram's blocks (loop, opt, alt…) hold their notes and the blocks in them
+  put(groups, 'block', g.type === 'sequence' ? g['blocks'] : undefined);
   const kind = model.type ? ALL_VIEW_KINDS[model.type] : undefined;
   const m = model as never;
   const parent = new Map<string, string>();
@@ -120,15 +123,17 @@ function problems(src: string): string[] {
   return out;
 }
 
-/** The font sizes of the items' labels (captions left out: block tags, +N badges). */
+/** The font sizes of the items' labels (captions left out: block tags, +N badges; and headings: sequence participants sized in the file). */
 function textSizes(src: string): number[] {
   const { result } = renderProd(src);
+  const sized = Object.entries(splitSource(src).doc.meta.participants ?? {}).filter(([, m]) => m.fontSize !== undefined).map(([id]) => id);
+  const heading = (g: SceneNode): boolean => g.t === 'g' && g.item?.kind === 'participant' && sized.includes(g.item.id);
   const out: number[] = [];
   const walk = (nodes: readonly SceneNode[], inItem: boolean, caption: boolean): void => {
     for (const n of nodes) {
       if (n.t === 'g' || n.t === 'a') {
         const cls = n.t === 'g' ? String(n.attrs['class'] ?? '') : '';
-        walk(n.children, inItem || (n.t === 'g' && !!n.item), caption || /\b(mm-fold|look-solid)\b/.test(cls));
+        walk(n.children, inItem || (n.t === 'g' && !!n.item), caption || heading(n) || /\b(mm-fold|look-solid)\b/.test(cls));
       } else if (n.t === 'text' && inItem && !caption && n.lines.some((l) => l.text.trim())) out.push(Number(n.attrs['font-size']));
     }
   };
