@@ -135,7 +135,8 @@ export class DiagramDiff {
       root: { class: 'root', role: 'group' },
       areaClass: 'area',
       canvas: { interaction: 'pan-zoom', wheel: o.wheel ?? 'zoom', panOnDrag: true, maxK: 8, insets: () => this.scene?.insets() ?? { left: 8, right: 8, top: 8, bottom: 52 } },
-      feature: (name) => this.o.features?.[name as DiffFeature] !== false,
+      // the theme menu's Edit theme… / Edit style… are the editor's (`editThemes`): never in the diff
+      feature: (name) => name !== 'editThemes' && this.o.features?.[name as DiffFeature] !== false,
       ...kernelOptions(o),
     });
     const core = this.core;

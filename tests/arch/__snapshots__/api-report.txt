@@ -310,8 +310,8 @@ DiagramCanvas: typeof DiagramCanvas
 DiagramEditor: typeof DiagramEditor
 DocumentAdapter (type): { load, save, subscribe? }
 DocumentSaveResult (type): = { version?: string } | { conflict: { source: string; version: string } }
-EditorEventMap (type): { mmdx-load, mmdx-save, mmdx-saved, mmdx-conflict, mmdx-change, mmdx-dirty, mmdx-op, mmdx-selection, mmdx-link, mmdx-export, mmdx-error, mmdx-ui, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
-EditorFeatures (type): { codePanel, metadataTab, properties, layers, pen, copyStyle, styleToolbar, pageToolbar, autoLayout, plainMermaid, open, themePicker, schemeToggle, export, exportFormats, help, fullscreen, history }
+EditorEventMap (type): { mmdx-load, mmdx-save, mmdx-saved, mmdx-conflict, mmdx-change, mmdx-dirty, mmdx-op, mmdx-selection, mmdx-link, mmdx-export, mmdx-error, mmdx-ui, mmdx-edit-themes, mmdx-history-open, mmdx-history-close, mmdx-history-show, mmdx-history-version, mmdx-history-restore, mmdx-history-error }
+EditorFeatures (type): { codePanel, metadataTab, properties, layers, pen, copyStyle, styleToolbar, pageToolbar, autoLayout, plainMermaid, open, themePicker, schemeToggle, export, exportFormats, help, fullscreen, history, editThemes }
 EditorModule (type): = ViewModule<EditorModuleApi>
 EditorModuleApi (type): = Pick< EditorCore, // typing of the scope's events and actions | '$actions' | '$events' // kernel: context, state, services, events and actions | 'product' | 'host' | 'ctx' | 'i18n' | 'storage' | 'mode' | 'stage' | 'tool' | 'panels' | 'display' | 'scheme' | 'compact' | 'features' | 'toast' | 'emit' | 'on' | 'fire' | 'run' | 'has' | 'setPanel' | 'setTool' | 'setMode' // the…
 EditorOptions (type): { value?, adapter?, readOnly?, features?, panels?, toolbar?, autosave?, storage?, themeSource?, styleSource?, ui?, theme?, themeDark?, compact?, wheel?, wheelActivation?, guardUnload?, name?, ctx?, iconPacks?, modules?, history?, uploadImage?, images? }

@@ -122,6 +122,31 @@ describe('light / dark switch', () => {
     expect(root.querySelector('[role=menu]')!.getAttribute('aria-label')).toBe('Diagram theme');
   });
 
+  test('Edit theme… / Edit style… (feature editThemes, off by default) fire mmdx-edit-themes with the tab', () => {
+    const plain = mount('flowchart LR\n  a --> b\n');
+    plain.setMode('edit');
+    click('.view-params .mmdx-theme-btn');
+    const entry = (label: string): HTMLElement | undefined => [...host.shadowRoot!.querySelectorAll<HTMLElement>('[role=menu] [role=menuitem]')].find((b) => b.textContent === label);
+    expect(entry('Edit theme…')).toBeUndefined();
+    expect(entry('Edit style…')).toBeUndefined();
+    plain.destroy();
+    host.remove();
+    const e = mount('flowchart LR\n  a --> b\n', { features: { editThemes: true } });
+    e.setMode('edit');
+    const tabs: string[] = [];
+    host.addEventListener('mmdx-edit-themes', (ev) => tabs.push((ev as CustomEvent<{ tab: string }>).detail.tab));
+    click('.view-params .mmdx-theme-btn');
+    entry('Edit theme…')!.click();
+    click('.view-params .mmdx-theme-btn');
+    entry('Edit style…')!.click();
+    expect(tabs).toEqual(['theme', 'style']);
+    // View mode: the themes column only, with Edit theme…
+    e.setMode('view');
+    click('.view-params .mmdx-theme-btn');
+    expect(entry('Edit theme…')).toBeDefined();
+    expect(entry('Edit style…')).toBeUndefined();
+  });
+
   test('the remembered chrome choice applies on start, and the unpicked diagram follows it', () => {
     host = document.createElement('div');
     document.body.append(host);

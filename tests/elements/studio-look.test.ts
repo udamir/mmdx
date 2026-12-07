@@ -127,11 +127,19 @@ describe('studio: the theme and style dialog', () => {
     let lr = await opened(s);
     expect(s.look()!.current).toBe('style');
     expect(tab(lr, 'style').getAttribute('aria-selected')).toBe('true');
-    // the editor's mmdx-edit-themes: the Theme tab of the same dialog
-    s.root.querySelector('mmdx-editor')!.dispatchEvent(new CustomEvent('mmdx-edit-themes', { bubbles: true, composed: true }));
+    // the editor's mmdx-edit-themes (its theme menu's Edit theme… / Edit style…): that tab of the same dialog
+    const ed = s.root.querySelector('mmdx-editor')!;
+    expect((ed as unknown as { features?: { editThemes?: boolean } }).features?.editThemes).toBe(true);
+    ed.dispatchEvent(new CustomEvent('mmdx-edit-themes', { detail: { tab: 'theme' }, bubbles: true, composed: true }));
     await tick();
     expect(s.look()!.current).toBe('theme');
     expect(s.root.querySelectorAll('.look')).toHaveLength(1);
+    ed.dispatchEvent(new CustomEvent('mmdx-edit-themes', { detail: { tab: 'style' }, bubbles: true, composed: true }));
+    await tick();
+    expect(s.look()!.current).toBe('style');
+    ed.dispatchEvent(new CustomEvent('mmdx-edit-themes', { detail: { tab: 'theme' }, bubbles: true, composed: true }));
+    await tick();
+    expect(s.look()!.current).toBe('theme');
     await s.openLook('style');
     expect(s.look()!.current).toBe('style');
     // closed and opened again: on the tab asked for

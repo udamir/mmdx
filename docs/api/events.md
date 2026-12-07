@@ -119,6 +119,7 @@ Typed by `EditorEventMap` (`@mmdx/studio/editor`), which also declares the Histo
 | `mmdx-fullscreen-request` | `{ enter: boolean }` | yes | yes | As on the viewer |
 | `mmdx-fullscreen` | `{ active: boolean }` | no | yes | As on the viewer |
 | `mmdx-ui` | `{ ui: 'light' \| 'dark' }` | no | yes | The user picked light or dark with the scheme toggle |
+| `mmdx-edit-themes` | `{ tab: 'theme' \| 'style' }` | no | yes | **Edit theme…** or **Edit style…** in the theme menu, with the `editThemes` feature on (off by default): the host opens its theme or style editor on that tab. `<mmdx-studio>` opens its Theme & style dialog |
 | `mmdx-error` | `{ diagnostics: Diagnostic[] }` | no | yes | The adapter's load failed (`load.failed`), a save failed (`save.failed`), an export failed (`export.failed`), a PNG export used local fonts (`export.font-missing`, `warning`: one diagnostic, the families in `params.fonts`) or left out remote images whose host does not allow CORS (`export.image-missing`, `warning`) |
 
 Saving runs `mmdx-save` → `adapter.save(source, { version })` → `mmdx-saved`, or `mmdx-conflict` and the dialog, or `mmdx-error` when the adapter throws.

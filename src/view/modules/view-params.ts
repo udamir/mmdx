@@ -52,6 +52,9 @@ export const viewParamsModule: ViewModule<ViewCore> = {
       for (const x of fromSource()) if (!out.some((o) => o.id === x.id)) out.push({ id: x.id, name: x.name, appearance: x.appearance === 'dark' ? 'dark' : 'light' });
       return out;
     };
+    // Edit theme… / Edit style… (the editor's `editThemes`): the host opens its theme or style editor
+    const editThemes = core.feature('editThemes');
+    const edit = (tab: 'theme' | 'style') => (): void => void core.emit('mmdx-edit-themes', { tab });
     const theme = core.feature('theme')
       ? createThemeButton({
         themes: themeList(),
@@ -61,9 +64,10 @@ export const viewParamsModule: ViewModule<ViewCore> = {
         style: () => {
           const c = core.styleChoice();
           if (!c?.editable()) return null;
-          return { styles: core.ctx.themes.styles().map((x) => ({ id: x.id, name: x.name })), current: c.current(), onPick: (id: string) => c.choose(id) };
+          return { styles: core.ctx.themes.styles().map((x) => ({ id: x.id, name: x.name })), current: c.current(), onPick: (id: string) => c.choose(id), ...(editThemes ? { onEdit: edit('style') } : {}) };
         },
         onPick: (id) => core.themes.choose(id),
+        ...(editThemes ? { onEdit: edit('theme') } : {}),
         popovers: core.popovers,
         within,
         t,

@@ -32,6 +32,8 @@ export interface EditorEventMap extends HistoryEventMap {
   'mmdx-export': CustomEvent<{ kind: string; name: string; data: Blob | string; type: string }>;
   'mmdx-error': CustomEvent<{ diagnostics: Diagnostic[] }>;
   'mmdx-ui': CustomEvent<{ ui: 'light' | 'dark' }>;
+  /** Edit theme… / Edit style… in the theme menu (feature `editThemes`): the host opens its theme or style editor. */
+  'mmdx-edit-themes': CustomEvent<{ tab: 'theme' | 'style' }>;
 }
 
 // ---- custom element ------------------------------------------------------------------------------------------------

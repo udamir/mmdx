@@ -306,6 +306,9 @@ export class DiagramViewer {
         return c.includes('theme') && this.o.schemeToggle !== false;
       case 'history':
         return c.includes('history');
+      // the theme menu's Edit theme… / Edit style… are the editor's (a host that edits themes turns them on)
+      case 'editThemes':
+        return false;
       // History's own parts (the diff bar, the panels, selecting changes) are on while History is open
       case 'views':
       case 'filters':

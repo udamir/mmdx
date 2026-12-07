@@ -81,7 +81,7 @@ Each attribute sets the `EditorOptions` option of the same name in camelCase (`r
 | — | `adapter` | `DocumentAdapter` | — | `{ load, save, subscribe? }`: the Save button, ⌘S, the conflict dialog and live updates. Setting another adapter loads its document |
 | — | `value` | `string` | `''` | The source when there is no adapter. Reading it returns the current source |
 | `read-only` | `readOnly` | `boolean` | `false` | View mode only: no editing, links open on click |
-| `features` | `features` | `Partial<EditorFeatures>` or `string` | all on except `open` | The parts that are on. The attribute (and a string property) lists them like the viewer's `controls` (`features="pen code-panel layers"`, or `none`); the object turns parts off. See [Features](#features) |
+| `features` | `features` | `Partial<EditorFeatures>` or `string` | all on except `open` and `editThemes` | The parts that are on. The attribute (and a string property) lists them like the viewer's `controls` (`features="pen code-panel layers"`, or `none`); the object turns parts off. See [Features](#features) |
 | — | `history` | `HistoryAdapter \| readonly StaticVersion[] \| null` | — | The document's versions, newest first (`[{ id, message?, author?, date?, source }]`): the tool dock gets a History button |
 | — | `panels` | `{ code?, properties?, layers? }` | remembered, else all open | Which of Edit mode's side panels are open |
 | — | `storage` | `StorageAdapter` | `localStorage` (`mmdx.` keys), else in memory | Where UI preferences are kept (panels, light / dark, theme pick); never the document. `memoryStorage()`, `localStorageAdapter()` and `preloadedStorage(read, write)` come from `@mmdx/studio/adapters` |
@@ -154,6 +154,7 @@ All events bubble and are composed. Types: `EditorEventMap`.
 | `mmdx-export` | `{ kind, name: string, data: string \| Blob, type: string }` | yes | Before an export downloads. Cancel it to upload instead |
 | `mmdx-link` | `{ href: string, id: string \| null }` | yes | A link is clicked in View mode. Cancel it to route the link yourself |
 | `mmdx-ui` | `{ ui: 'light' \| 'dark' }` | no | The user switched the light / dark toggle |
+| `mmdx-edit-themes` | `{ tab: 'theme' \| 'style' }` | no | **Edit theme…** or **Edit style…** in the theme menu (the `editThemes` feature): open your theme or style editor on that tab |
 | `mmdx-fullscreen-request` | `{ enter: boolean }` | yes | Before the full-screen button enters or leaves full screen |
 | `mmdx-fullscreen` | `{ active: boolean }` | no | Full screen started or ended |
 | `mmdx-error` | `{ diagnostics: Diagnostic[] }` | no | A load, save or export failed, or fonts were not embedded into a PNG |
@@ -165,7 +166,7 @@ All events bubble and are composed. Types: `EditorEventMap`.
 
 ## Features
 
-`features` turns parts of the editor on and off. The object form is merged with the defaults, so it only needs the parts to turn off (or `open` to turn on); the attribute and the string form list the parts that are on, in kebab-case or camelCase (`code-panel` or `codePanel`), and everything not listed is off (`exportFormats` keeps its default). Changing features reinstalls the modules in place; an open History stays.
+`features` turns parts of the editor on and off. The object form is merged with the defaults, so it only needs the parts to turn off (or `open` and `editThemes` to turn on); the attribute and the string form list the parts that are on, in kebab-case or camelCase (`code-panel` or `codePanel`), and everything not listed is off (`exportFormats` keeps its default). Changing features reinstalls the modules in place; an open History stays.
 
 ```ts
 editor.features = { pen: false, export: false };   // all on except these
@@ -192,6 +193,7 @@ editor.features = 'code-panel properties layers';  // only these
 | `help` | `true` | The `?` help button and popup |
 | `fullscreen` | `true` | The full-screen button on the zoom bar |
 | `history` | `true` | The History button (shown when the editor has a `history`) |
+| `editThemes` | `false` | **Edit theme…** under the theme menu's themes and **Edit style…** under its styles: they send `mmdx-edit-themes` with `{ tab: 'theme' }` or `{ tab: 'style' }`, for the host to open its theme or style editor (`<mmdx-studio>` turns it on and opens its Theme & style dialog) |
 
 ## Panels and tools
 

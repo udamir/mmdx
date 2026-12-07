@@ -65,12 +65,17 @@ export interface EditorFeatures {
   fullscreen: boolean;
   /** The History button (shown when the editor has a `history`). */
   history: boolean;
+  /**
+   * "Edit theme…" and "Edit style…" in the theme menu: they fire `mmdx-edit-themes` for the host to open its theme
+   * or style editor. Off by default (the studio turns it on).
+   */
+  editThemes: boolean;
 }
 
 export const DEFAULT_FEATURES: EditorFeatures = {
   codePanel: true, metadataTab: true, properties: true, layers: true, pen: true, copyStyle: true, styleToolbar: true,
   pageToolbar: true, autoLayout: true, plainMermaid: true, open: false, themePicker: true, schemeToggle: true, export: true,
-  exportFormats: ['mmdx', 'mmd', 'svg', 'png'], help: true, fullscreen: true, history: true,
+  exportFormats: ['mmdx', 'mmd', 'svg', 'png'], help: true, fullscreen: true, history: true, editThemes: false,
 };
 
 /** What the inline text editor offers the toolbar: its selection's formats, and formatting it. */
@@ -531,6 +536,8 @@ export class EditorCore extends ViewCore<EditorActions & ViewActions, EditorPane
         return f.layers;
       case 'history':
         return f.history;
+      case 'editThemes':
+        return f.editThemes;
       default:
         return true;
     }

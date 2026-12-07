@@ -135,7 +135,8 @@ export class DiagramStudio {
     defineEditor();
 
     this.editorEl = document.createElement('mmdx-editor');
-    this.editorEl.features = { open: true };
+    // Edit theme… / Edit style… in the editor's theme menu open the Theme & style dialog on that tab
+    this.editorEl.features = { open: true, editThemes: true };
     this.editorEl.setAttribute('ui', shell.scheme.peek());
     if (opts.wheel) this.editorEl.setAttribute('wheel', opts.wheel);
     if (opts.wheelActivation) this.editorEl.setAttribute('wheel-activation', opts.wheelActivation);
@@ -179,7 +180,7 @@ export class DiagramStudio {
     const sig = { signal: this.ac.signal };
     this.editorEl.addEventListener('mmdx-change', () => this.persist(), sig);
     this.editorEl.addEventListener('mmdx-dirty', () => this.nameEl.classList.toggle('dirty', this.editorEl.dirty), sig);
-    this.editorEl.addEventListener('mmdx-edit-themes', () => void this.openLook('theme'), sig);
+    this.editorEl.addEventListener('mmdx-edit-themes', (ev) => void this.openLook((ev as CustomEvent<{ tab?: LookTab }>).detail?.tab === 'style' ? 'style' : 'theme'), sig);
     // Diff is a comparison in the editor's History: the switch follows what History shows, whoever picks it (the
     // version panel, Esc, Back); the panel alone (nothing picked, or a version as it is) keeps Edit / View
     const docMode = (): StudioMode => (this.editorEl.readOnly ? 'view' : 'edit');
