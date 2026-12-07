@@ -2,6 +2,12 @@
 
 All notable changes to `@mmdx/studio` (named `mmdx` before 0.3.0). The project follows [semantic versioning](https://semver.org/); below 1.0, a minor version may change public API, listed under **Breaking changes** (**Changed (breaking)** in earlier entries).
 
+## Unreleased
+
+### Fixes
+
+- Sequence diagrams: a block's kind tag, condition and section labels (`else`, `and`, `option`) are drawn over the lifelines and activation bars that cross them, on a background of the block's colour, so an activation no longer hides their letters.
+
 ## 0.6.0 — 2026-12-07
 
 Themes are now colours only and a new style file sets how diagrams look, with editors for both.

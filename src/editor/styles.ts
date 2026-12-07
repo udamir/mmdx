@@ -14,7 +14,7 @@ svg.canvas.panning { cursor: grabbing; }
 .ed.tool-hand svg.canvas, .ed.space-pan svg.canvas, .mode-view svg.canvas { cursor: grab; }
 .ed.tool-hand svg.canvas.panning, .mode-view svg.canvas.panning { cursor: grabbing; }
 .mode-edit .canvas .el.node, .mode-edit .canvas .el.entity, .mode-edit .canvas .el.participant { cursor: move; }
-.mode-edit .canvas .el.group > :first-child, .mode-edit .canvas .el.block > rect:first-child { cursor: move; }
+.mode-edit .canvas .el.group > :first-child, .mode-edit .canvas .el.block > rect:first-child, .mode-edit .canvas .el.block-label { cursor: move; }
 .mode-edit .canvas .el.message, .mode-edit .canvas .el.note { cursor: ns-resize; }
 .mode-edit .canvas .el.elabel { cursor: move; }
 .canvas .el.edge, .canvas .el.rel { cursor: pointer; }
