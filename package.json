@@ -152,6 +152,7 @@
     "lit": "^3.3.3",
     "mermaid": "~12.2.0",
     "mermaid-11": "npm:mermaid@11.17.2",
+    "pako": "3.0.3",
     "storybook": "^10.6.5",
     "typescript": "^5.9.3",
     "vite": "^7.3.7",

@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { gzip } from 'pako';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -97,5 +97,5 @@ const sorted = Object.fromEntries(Object.entries(fa).sort(([a], [b]) => (a < b ?
 const out = JSON.stringify(pack);
 writeFileSync(join(ROOT, 'src/icons/builtin.json'), `${out}\n`);
 writeFileSync(join(ROOT, 'src/icons/fa-fallback.json'), `${JSON.stringify(sorted, null, 1)}\n`);
-const gz = (s) => (gzipSync(s, { level: 9 }).length / 1024).toFixed(1);
+const gz = (s) => (gzip(s, { level: 9 }).length / 1024).toFixed(1);
 console.log(`build-icons: ${order.length} icons in ${Object.keys(categories).length} groups (${(out.length / 1024).toFixed(1)} kB, ${gz(out)} kB gzip), ${Object.keys(fa).length} Font Awesome look-alikes (${gz(JSON.stringify(sorted))} kB gzip); Tabler ${info.version}`);
