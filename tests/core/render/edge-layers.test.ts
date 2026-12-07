@@ -7,6 +7,8 @@
 // The checks read only the scene order (what the SVG paints, and so what the pointer hits) and the model's own
 // containment (`parents`, `connectors`), so they hold for any renderer, examples, random documents, z-order moves
 // and the diff's pictures.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createContext } from '../../../src/core/context.js';
 import { renderDiff } from '../../../src/core/diff/all.js';
@@ -23,6 +25,9 @@ import { rng, randomEr, randomFlowchart, randomSequence, randomState } from '../
 import { EXAMPLES, renderProd } from './helpers.js';
 
 type Ref = { readonly kind: string; readonly id: string };
+
+/** The fusion-services example as it was laid out when the crossing was reported (the example no longer crosses there). */
+const FUSION_CROSSING = readFileSync(join(__dirname, '../../fixtures/fusion-services-crossing.mmdx'), 'utf8');
 const K = (r: Ref): string => `${r.kind}:${r.id}`;
 
 /** The kinds whose containers stack with their contents (sequence boxes and blocks are backgrounds; a mindmap has none). */
@@ -250,8 +255,7 @@ describe('flowchart connectors are on the layer of their ends', () => {
   });
 
   it('the reported picture (fusion-services): Indexing → Monitoring is over Utility Services and Admin Service', () => {
-    const ex = EXAMPLES.find((e) => e.name === 'fusion-services.mmdx')!;
-    const { order } = checked(ex.src);
+    const { order } = checked(FUSION_CROSSING);
     const at = (k: string) => order.indexOf(k);
     for (const e of ['edge:index->mon', 'edge:query->mon']) {
       expect(at(e)).toBeGreaterThan(at('node:adminSvc'));
@@ -460,7 +464,7 @@ function hitAt(result: RenderResult, p: { x: number; y: number }): string | null
 
 describe('hit testing follows the drawing', () => {
   it('the reported picture: where Indexing → Monitoring crosses Admin Service the line is hit, elsewhere the node', () => {
-    const { result } = renderProd(EXAMPLES.find((e) => e.name === 'fusion-services.mmdx')!.src);
+    const { result } = renderProd(FUSION_CROSSING);
     const g = result.geom as unknown as { nodes: Map<string, Box>; edges: Map<string, { d: string }> };
     const node = g.nodes.get('adminSvc')!;
     const on = samples(g.edges.get('index->mon')!.d).filter((q) => inBox({ ...node, w: node.w - 16, h: node.h - 16 }, q));

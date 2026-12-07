@@ -21,7 +21,7 @@ export const STYLE_CLEAN: StyleFile = {
       "stroke": "@border",
       "strokeWidth": 1.6,
       "text": "@ink",
-      "fontSize": 18,
+      "fontSize": 16,
       "fontWeight": 400,
       "radius": 10,
       "stack": false,
@@ -37,7 +37,7 @@ export const STYLE_CLEAN: StyleFile = {
       "strokeWidth": 1.2,
       "radius": 12,
       "stack": false,
-      "titleSize": 14,
+      "titleSize": 15,
       "titleColor": "@title",
       "titleWeight": 600,
       "titleAlign": "center",
@@ -49,7 +49,7 @@ export const STYLE_CLEAN: StyleFile = {
       "width": 1.3,
       "dash": "",
       "arrow": "open",
-      "labelSize": 12,
+      "labelSize": 14,
       "labelColor": null,
       "curve": 1
     }
@@ -59,12 +59,12 @@ export const STYLE_CLEAN: StyleFile = {
       "fill": "@paper",
       "stroke": "@border",
       "strokeWidth": 2.2,
-      "radius": 16,
+      "radius": 12,
       "text": "@ink",
-      "fontSize": 30,
+      "fontSize": 18,
       "fontWeight": 400,
-      "minW": 300,
-      "h": 86,
+      "minW": 160,
+      "h": 60,
       "padX": 24,
       "shape": "box"
     },
@@ -93,7 +93,7 @@ export const STYLE_CLEAN: StyleFile = {
       "fill": "@cream",
       "stroke": "@border",
       "strokeWidth": 1.4,
-      "fontSize": 15,
+      "fontSize": 14,
       "text": "@ink",
       "radius": 4
     },
@@ -101,7 +101,7 @@ export const STYLE_CLEAN: StyleFile = {
       "fill": "@pale-lime",
       "stroke": "@border",
       "strokeWidth": 2.6,
-      "labelSize": 20,
+      "labelSize": 16,
       "labelColor": "@ink",
       "showTag": true,
       "radius": 0
@@ -111,7 +111,7 @@ export const STYLE_CLEAN: StyleFile = {
       "stroke": "@frame",
       "strokeWidth": 1.2,
       "text": "@title",
-      "labelSize": 16
+      "labelSize": 15
     },
     "layout": {
       "gap": 90,
@@ -132,9 +132,9 @@ export const STYLE_CLEAN: StyleFile = {
       "strokeWidth": 1.6,
       "radius": 18,
       "text": "@ink",
-      "titleSize": 19,
+      "titleSize": 17,
       "titleWeight": 700,
-      "attrSize": 18,
+      "attrSize": 15,
       "attrColor": "@ink",
       "mode": "compact",
       "showTypes": false,
@@ -149,7 +149,7 @@ export const STYLE_CLEAN: StyleFile = {
       "color": "@line",
       "width": 1,
       "dash": "6 4",
-      "labelSize": 13,
+      "labelSize": 14,
       "labelColor": "@ink",
       "curve": 1,
       "labelAt": 0.18,
@@ -250,7 +250,7 @@ export const STYLE_CLEAN: StyleFile = {
       "stroke": "@border",
       "strokeWidth": 1.4,
       "text": "@ink",
-      "fontSize": 15,
+      "fontSize": 16,
       "fontWeight": 400,
       "radius": 10,
       "stack": false,
@@ -287,7 +287,7 @@ export const STYLE_CLEAN: StyleFile = {
       "strokeWidth": 1.2,
       "radius": 12,
       "stack": false,
-      "titleSize": 14,
+      "titleSize": 15,
       "titleColor": "@title",
       "titleWeight": 600,
       "titleAlign": "center",
@@ -333,7 +333,7 @@ export const STYLE_CLEAN: StyleFile = {
       "stroke": "@ochre",
       "text": "@ink",
       "strokeWidth": 1,
-      "fontSize": 13,
+      "fontSize": 14,
       "color": "@ochre"
     },
     "transition": {
@@ -341,7 +341,7 @@ export const STYLE_CLEAN: StyleFile = {
       "width": 1.3,
       "dash": "",
       "arrow": "filled",
-      "labelSize": 12,
+      "labelSize": 14,
       "labelColor": null,
       "curve": 1
     }

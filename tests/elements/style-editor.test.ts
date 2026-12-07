@@ -164,7 +164,7 @@ describe('<mmdx-style-editor>', () => {
     expect(d.look).toEqual({ handDrawn: 40, fillStyle: 'dots' });
     expect(d.flowchart?.edge).toMatchObject({ arrow: 'none', curve: 0 });
     expect(d.sequence?.message?.arrow).toBe('none');
-    expect(d.flowchart?.node?.fontSize).toBe(21);
+    expect(d.flowchart?.node?.fontSize).toBe(18);
     // the name, on Global
     const name = root.querySelector<HTMLInputElement>('.ed-name')!;
     name.value = 'Brand';

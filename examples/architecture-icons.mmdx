@@ -53,3 +53,18 @@ flowchart LR
   classDef store fill:#e8f1ff,stroke:#2962ff
   class db,queue store
   style payments stroke:#00897b
+
+%% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
+%%@ canvas {"v":1}
+%%@ node web {"x":120,"y":150}
+%%@ node mobile {"x":120,"y":330}
+%%@ node cdn {"x":340,"y":150}
+%%@ node gw {"x":340,"y":330}
+%%@ node orders {"x":580,"y":150}
+%%@ node payments {"x":580,"y":510}
+%%@ node search {"x":580,"y":330}
+%%@ node db {"x":830,"y":150}
+%%@ node queue {"x":830,"y":510}
+%%@ node index {"x":830,"y":330}
+%%@ node bank {"x":580,"y":690}
+%%@ edge e3 {"labelDy":-70}
