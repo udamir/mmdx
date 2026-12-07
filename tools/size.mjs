@@ -100,7 +100,8 @@ for (const k of ['flowchart', 'sequence', 'er', 'mindmap', 'state']) {
   // viewer (first flowchart / sequence / er / mindmap / state) 130.1, 96.4, 125.7, 91 and 132.3 kB (129.7, 96.0, 125.3, 90.6 and 131.9 measured): the measurement's gzip moved from node:zlib to pako (the same chunks: node:zlib compresses with whichever zlib the Node binary carries, and the official builds' Chromium zlib, which CI runs, measured 0.4 to 1.1 kB more than the system zlib these budgets were measured with), re-set to measured + 0.4 kB
   // viewer (first flowchart / sequence / er / mindmap / state) 130.6, 96.9, 126.2, 91.5 and 132.8 kB (130.2, 96.5, 125.8, 91.1 and 132.4 measured): connector layers (core/render/stack.ts in every render: a container drawn with everything in it, a connector on the layer of its higher end), re-set to measured + 0.4 kB
   // viewer (first sequence) 97.4 kB (97.0 measured): sequence message labels fitted to their arrow (text/fit.ts: word wrap, long words broken, three lines with "…" and the whole text as a tooltip; the renderer's label widths for arrows and self messages), re-set to measured + 0.4 kB
-  report(`viewer (first ${k})`, v.size(v.base) + v.size(extra), ({ flowchart: 130.6, sequence: 97.4, er: 126.2, mindmap: 91.5, state: 132.8 })[k] * KB);
+  // viewer (first sequence) 98.3 kB (97.9 measured): 0.6.0 fixes: connector layers, text scale, sequence labels and boxes, re-set to measured + 0.4 kB
+  report(`viewer (first ${k})`, v.size(v.base) + v.size(extra), ({ flowchart: 130.6, sequence: 98.3, er: 126.2, mindmap: 91.5, state: 132.8 })[k] * KB);
 }
 // a flowchart that draws one of the shapes beyond the 17 (T02.9): their geometry, 4.3 kB, loads before it renders (72.7 kB measured; 73.5 kB with media in the scene, T03; 76.3 kB with the icon registry, T04); since T06 the chunk also holds the media kit (rich labels, icons, images), which a flowchart with markdown, icon tokens, icon or image nodes loads the same way (86.8 kB measured: +5.5 kB the flowchart's own growth, +5 kB the kit); 92.7 kB with the compound layout (T07, 92.3 kB measured: the flowchart's +5.1 kB)
 // 97.1 kB with media in every kind and the sequence and ER fixes (T10, T11: 96.7 kB measured, the viewer's +2 kB)
@@ -230,7 +231,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // core 158.7, theme-editor 169.1, style-editor 168.6, editor 221.3 and diff 103.8 kB (158.3, 168.7, 168.2, 220.9 and 103.4 measured): connector layers (core/render/stack.ts in every render: a container drawn with everything in it, a connector on the layer of its higher end), re-set to measured + 0.4 kB
 // core 159.1, theme-editor 169.5 and style-editor 169.1 kB (158.7, 169.1 and 168.7 measured): sequence message labels fitted to their arrow (text/fit.ts: word wrap, long words broken, three lines with "…" and the whole text as a tooltip; the renderer's label widths for arrows and self messages), re-set to measured + 0.4 kB
 // core 159.5, theme-editor 169.9 and style-editor 169.6 kB (159.1, 169.5 and 169.2 measured): sequence box title areas and participant spacing (the box's pad / padTop and wrapped title, heads kept apart; the style editor's Boxes fields), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 159.5], ['theme-editor', 169.9], ['style-editor', 169.6], ['editor', 221.3], ['diff', 103.8]]) {
+// core 160.1, theme-editor 170.5 and style-editor 170.2 kB (159.7, 170.1 and 169.8 measured): 0.6.0 fixes: connector layers, text scale, sequence labels and boxes, re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 160.1], ['theme-editor', 170.5], ['style-editor', 170.2], ['editor', 221.3], ['diff', 103.8]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {
@@ -279,7 +281,8 @@ for (const [entry, budget] of [['core', 159.5], ['theme-editor', 169.9], ['style
       // editor (first flowchart / sequence / er) 282.9, 257.9 and 281.9 kB (282.5, 257.5 and 281.5 measured): the measurement's gzip moved from node:zlib to pako (the same chunks: node:zlib compresses with whichever zlib the Node binary carries, and the official builds' Chromium zlib, which CI runs, measured 0.4 to 1.1 kB more than the system zlib these budgets were measured with), re-set to measured + 0.4 kB
       // editor (first flowchart / sequence / er) 283.4, 258.4 and 282.4 kB (283.0, 258.0 and 282.0 measured): connector layers (core/render/stack.ts in every render: a container drawn with everything in it, a connector on the layer of its higher end), re-set to measured + 0.4 kB
       // editor (first sequence) 258.9 kB (258.5 measured): sequence message labels fitted to their arrow (text/fit.ts: word wrap, long words broken, three lines with "…" and the whole text as a tooltip; the renderer's label widths for arrows and self messages), re-set to measured + 0.4 kB
-      report(`editor (first ${k})`, b.size(b.base) + b.size(kind) + b.size(mods), ({ flowchart: 283.4, sequence: 258.9, er: 282.4 })[k] * KB);
+      // editor (first sequence) 259.8 kB (259.4 measured): 0.6.0 fixes: connector layers, text scale, sequence labels and boxes, re-set to measured + 0.4 kB
+      report(`editor (first ${k})`, b.size(b.base) + b.size(kind) + b.size(mods), ({ flowchart: 283.4, sequence: 259.8, er: 282.4 })[k] * KB);
     }
     {
       // a mindmap: its kinds and the mindmap module's gestures, both loaded with the first mindmap (T08: 228.3 kB measured; the view, ops and edit kinds with the geometry of bang and cloud and the media kit, which its edit kind registers as the flowchart's does, and the drag, handles and keys of the outline)
@@ -807,7 +810,8 @@ const rows = [
   // core 179.4 kB (179.0 measured): connector layers (core/render/stack.ts in every render: a container drawn with everything in it, a connector on the layer of its higher end), re-set to measured + 0.4 kB
   // core 179.8 kB (179.4 measured): sequence message labels fitted to their arrow (text/fit.ts: word wrap, long words broken, three lines with "…" and the whole text as a tooltip; the renderer's label widths for arrows and self messages), re-set to measured + 0.4 kB
   // core 180.3 kB (179.9 measured): sequence box title areas and participant spacing (the box's pad / padTop and wrapped title, heads kept apart; the style editor's Boxes fields), re-set to measured + 0.4 kB
-  ['core', ['src/core.ts'], 180.3],
+  // core 180.8 kB (180.4 measured): 0.6.0 fixes: connector layers, text scale, sequence labels and boxes, re-set to measured + 0.4 kB
+  ['core', ['src/core.ts'], 180.8],
 ];
 for (const [name, keys, budget] of rows) report(name, (await loads(keys)).n, budget * KB);
 // the pickers' chunks (T05), beyond what the editor with a flowchart has loaded
