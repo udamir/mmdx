@@ -75,6 +75,9 @@ export const STYLE_MERMAID: StyleFile = {
       "fill": "@mermaid-activation",
       "stroke": "@mermaid-border",
       "strokeWidth": 1
+    },
+    "block": {
+      "labelColor": "@mermaid-text"
     }
   },
   "er": {
@@ -83,7 +86,8 @@ export const STYLE_MERMAID: StyleFile = {
       "stroke": "@mermaid-border",
       "strokeWidth": 1,
       "radius": 0,
-      "text": "@mermaid-text"
+      "text": "@mermaid-text",
+      "attrColor": "@mermaid-text"
     },
     "rel": {
       "color": "@mermaid-line",

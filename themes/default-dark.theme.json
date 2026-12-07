@@ -55,10 +55,19 @@
     "azure": "#6aa8f2",
     "iris": "#a99bf7",
     "magenta": "#f06ab0",
-    "border": "#5d6779",
+    "border": "#6b7588",
     "canvas": "#12161d",
     "page": "#12161d",
     "grid": "rgba(255,255,255,0.06)",
-    "lifeline": "#7c8698"
+    "lifeline": "#7c8698",
+    "mermaid-fill": "#1f2020",
+    "mermaid-border": "#cccccc",
+    "mermaid-text": "#cccccc",
+    "mermaid-line": "#cccccc",
+    "mermaid-cluster": "#474949",
+    "mermaid-cluster-border": "#7f7f7f",
+    "mermaid-note": "#474949",
+    "mermaid-lifeline": "#cccccc",
+    "mermaid-activation": "#474949"
   }
 }
