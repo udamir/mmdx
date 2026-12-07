@@ -322,9 +322,9 @@ A Mermaid shape or line type picks no preset: a cylinder or a diamond node, a do
 ::: details Clean values
 ```json
 {
-  "node": { "fill": "@paper", "stroke": "@border", "strokeWidth": 1.6, "text": "@ink", "fontSize": 18, "fontWeight": 400, "radius": 10, "stack": false, "shape": "rect", "minW": 120, "minH": 56, "padX": 18, "padY": 12 },
-  "group": { "fill": "@mist", "stroke": "@silver", "strokeWidth": 1.2, "radius": 12, "stack": false, "titleSize": 14, "titleColor": "@title", "titleWeight": 600, "titleAlign": "center", "pad": 14, "padTop": 34 },
-  "edge": { "color": "@line", "width": 1.3, "dash": "", "arrow": "open", "labelSize": 12, "labelColor": null, "curve": 1 }
+  "node": { "fill": "@paper", "stroke": "@border", "strokeWidth": 1.6, "text": "@ink", "fontSize": 16, "fontWeight": 400, "radius": 10, "stack": false, "shape": "rect", "minW": 120, "minH": 56, "padX": 18, "padY": 12 },
+  "group": { "fill": "@mist", "stroke": "@silver", "strokeWidth": 1.2, "radius": 12, "stack": false, "titleSize": 15, "titleColor": "@title", "titleWeight": 600, "titleAlign": "center", "pad": 14, "padTop": 34 },
+  "edge": { "color": "@line", "width": 1.3, "dash": "", "arrow": "open", "labelSize": 14, "labelColor": null, "curve": 1 }
 }
 ```
 :::
@@ -376,13 +376,13 @@ Spacing of the sequence layout, in px unless noted. A diagram's page settings (`
 ::: details Clean values
 ```json
 {
-  "participant": { "fill": "@paper", "stroke": "@border", "strokeWidth": 2.2, "radius": 16, "text": "@ink", "fontSize": 30, "fontWeight": 400, "minW": 300, "h": 86, "padX": 24, "shape": "box" },
+  "participant": { "fill": "@paper", "stroke": "@border", "strokeWidth": 2.2, "radius": 12, "text": "@ink", "fontSize": 18, "fontWeight": 400, "minW": 160, "h": 60, "padX": 24, "shape": "box" },
   "lifeline": { "color": "@lifeline", "width": 2.2, "dash": "0.1 6" },
   "activation": { "fill": "@paper", "stroke": "@border", "strokeWidth": 2.4, "w": 14 },
   "message": { "color": "@line", "width": 2.6, "arrow": "filled", "labelSize": 16, "labelColor": "@ink", "dash": "", "replyDash": "4 3", "labelOnLine": true },
-  "note": { "fill": "@cream", "stroke": "@border", "strokeWidth": 1.4, "fontSize": 15, "text": "@ink", "radius": 4 },
-  "block": { "fill": "@pale-lime", "stroke": "@border", "strokeWidth": 2.6, "labelSize": 20, "labelColor": "@ink", "showTag": true, "radius": 0 },
-  "box": { "fill": "@smoke", "stroke": "@frame", "strokeWidth": 1.2, "text": "@title", "labelSize": 16, "pad": 12, "padTop": 18 },
+  "note": { "fill": "@cream", "stroke": "@border", "strokeWidth": 1.4, "fontSize": 14, "text": "@ink", "radius": 4 },
+  "block": { "fill": "@pale-lime", "stroke": "@border", "strokeWidth": 2.6, "labelSize": 16, "labelColor": "@ink", "showTag": true, "radius": 0 },
+  "box": { "fill": "@smoke", "stroke": "@frame", "strokeWidth": 1.2, "text": "@title", "labelSize": 15, "pad": 12, "padTop": 18 },
   "layout": { "gap": 90, "top": 30, "rowH": 52, "lineH": 1.35, "blockGapTop": 58, "blockGapBottom": 26, "blockPad": 12, "mirror": false, "margin": 26 }
 }
 ```
@@ -407,8 +407,8 @@ ER subgraphs (Mermaid 11.17+) have no section of their own: their frames take th
 ::: details Clean values
 ```json
 {
-  "entity": { "fill": "@mint", "stroke": "@border", "strokeWidth": 1.6, "radius": 18, "text": "@ink", "titleSize": 19, "titleWeight": 700, "attrSize": 18, "attrColor": "@ink", "mode": "compact", "showTypes": false, "showComments": true, "pkUnderline": false, "padX": 14, "padY": 12, "maxW": 330, "minW": 160 },
-  "rel": { "color": "@line", "width": 1, "dash": "6 4", "labelSize": 13, "labelColor": "@ink", "curve": 1, "labelAt": 0.18, "routing": "curved" }
+  "entity": { "fill": "@mint", "stroke": "@border", "strokeWidth": 1.6, "radius": 18, "text": "@ink", "titleSize": 17, "titleWeight": 700, "attrSize": 15, "attrColor": "@ink", "mode": "compact", "showTypes": false, "showComments": true, "pkUnderline": false, "padX": 14, "padY": 12, "maxW": 330, "minW": 160 },
+  "rel": { "color": "@line", "width": 1, "dash": "6 4", "labelSize": 14, "labelColor": "@ink", "curve": 1, "labelAt": 0.18, "routing": "curved" }
 }
 ```
 :::
