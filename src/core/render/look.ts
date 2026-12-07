@@ -13,7 +13,7 @@
 // A group whose class has the `look-solid` token (a badge drawn over the item) is left as it is.
 import { KIND_TO_COLL, type DiagramMeta } from '../meta/types.js';
 import { def, el, g } from '../scene/build.js';
-import type { SceneNode, SceneShape, SvgAttrs } from '../scene/types.js';
+import type { SceneNode, SceneShape, SceneText, SvgAttrs } from '../scene/types.js';
 import type { FillStyle } from '../style.js';
 import type { ItemRef } from '../types.js';
 
@@ -34,8 +34,29 @@ export interface LookEnv {
 /** WCAG AA for text: what a label needs against the page once its fill no longer sits behind it. */
 const AA = 4.5;
 
-/** WCAG relative luminance of a #rrggbb / #rgb colour; NaN for anything else. */
-const lum = (c: unknown): number => {
+/** The CSS colour names diagrams most often use (classDef / style values keep the author's spelling), as #rrggbb. */
+const NAMED: Readonly<Record<string, string>> = {
+  white: '#ffffff', black: '#000000', red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00', orange: '#ffa500',
+  purple: '#800080', gray: '#808080', grey: '#808080', silver: '#c0c0c0', navy: '#000080', teal: '#008080', aqua: '#00ffff',
+  cyan: '#00ffff', lime: '#00ff00', maroon: '#800000', olive: '#808000', fuchsia: '#ff00ff', magenta: '#ff00ff', pink: '#ffc0cb',
+  gold: '#ffd700', brown: '#a52a2a', lightgray: '#d3d3d3', lightgrey: '#d3d3d3', darkgray: '#a9a9a9', darkgrey: '#a9a9a9',
+};
+
+/** A colour name or `rgb()` / `rgba()` as #rrggbb; anything else as it is. */
+const toHex = (c: unknown): unknown => {
+  if (typeof c !== 'string') return c;
+  const v = c.trim().toLowerCase();
+  if (NAMED[v]) return NAMED[v];
+  const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(v);
+  return m ? '#' + [m[1], m[2], m[3]].map((x) => Math.min(255, Number(x)).toString(16).padStart(2, '0')).join('') : v;
+};
+
+/** Whether `c` is a colour this module can judge (#hex, a known name or rgb()). */
+const judgeable = (c: unknown): c is string => typeof c === 'string' && /^#([\da-f]{3}){1,2}$/i.test(String(toHex(c)));
+
+/** WCAG relative luminance of a #rrggbb / #rgb colour (or a known name, rgb()); NaN for anything else. */
+const lum = (c0: unknown): number => {
+  const c = toHex(c0);
   const h = typeof c === 'string' && /^#([\da-f]{3}){1,2}$/i.test(c) ? (c.length < 5 ? c.replace(/\w/g, '$&$&') : c) : '';
   return [0.2126, 0.7152, 0.0722].reduce((s, k, i) => {
     const x = parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255;
@@ -43,7 +64,7 @@ const lum = (c: unknown): number => {
   }, 0);
 };
 
-/** WCAG contrast of two colours; 21 (nothing to judge) when either is not a #hex colour. */
+/** WCAG contrast of two colours; 21 (nothing to judge) when either is not a #hex colour, a known name or rgb(). */
 export function contrast(a: unknown, b: unknown): number {
   const x = lum(a), y = lum(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) || 21;
@@ -407,4 +428,80 @@ export function applyLook(body: readonly SceneNode[], defs: SceneNode[], env: Lo
 function hasOwnFills(meta: DiagramMeta): boolean {
   const sets = (o: unknown): boolean => !!o && typeof o === 'object' && Object.values(o as Record<string, unknown>).some((m) => !!m && typeof m === 'object' && 'fillStyle' in m);
   return Object.values(KIND_TO_COLL).some((c) => sets(meta[c])) || Object.values(meta.styles).some(sets);
+}
+
+// ---- readable labels ----------------------------------------------------------------------------------------------
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** The box of a shape (null for one this pass cannot read). */
+function shapeBox(s: SceneShape): Box | null {
+  const a = s.attrs;
+  if (s.t === 'rect') return { x: n(a['x']), y: n(a['y']), w: n(a['width']), h: n(a['height']) };
+  if (s.t === 'circle') return { x: n(a['cx']) - n(a['r']), y: n(a['cy']) - n(a['r']), w: 2 * n(a['r']), h: 2 * n(a['r']) };
+  if (s.t === 'ellipse') return { x: n(a['cx']) - n(a['rx']), y: n(a['cy']) - n(a['ry']), w: 2 * n(a['rx']), h: 2 * n(a['ry']) };
+  const outs = outlines(s);
+  if (!outs) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const o of outs) for (const [x, y] of o.pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return Number.isFinite(x0) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+
+/** WCAG AA for large text (24px, or 18.66px bold). */
+const AA_LARGE = 3;
+
+/** The contrast a label needs: 3:1 when it is large text, else 4.5:1. */
+function needs(t: SceneText): number {
+  const size = n(t.attrs['font-size']), w = String(t.attrs['font-weight'] ?? '');
+  return size >= 24 || (size >= 18.66 && (w === 'bold' || Number(w) >= 700)) ? AA_LARGE : AA;
+}
+
+/**
+ * Every label in a colour that reads on what is behind it: its halo when it has one, else the smallest solid shape of
+ * its item under it. A label below 4.5:1 there (3:1 for large text) takes the first of the ink, the paper, black and
+ * white that reaches it (the mindmap's rule, for every diagram type): a fill picked from the palette or a classDef's
+ * literal fill keeps readable text in every theme. Runs before the look, which then moves labels off patterned fills.
+ */
+export function readableLabels(body: readonly SceneNode[], env: { paper: string; ink?: string }): SceneNode[] {
+  const pick = (bg: string, cur: unknown, min: number): string | null => {
+    if (ratio(cur, bg) >= min) return null;
+    const c = [env.ink, env.paper, '#000000', '#ffffff'].filter(judgeable);
+    return c.find((x) => ratio(x, bg) >= min) ?? [...c].sort((p, q) => ratio(q, bg) - ratio(p, bg))[0] ?? null;
+  };
+  const shapesOf = (nodes: readonly SceneNode[], out: { box: Box; fill: string }[]): void => {
+    for (const c of nodes) {
+      if (c.t === 'g') { if (!c.item) shapesOf(c.children, out); continue; }
+      if (c.t === 'a') { shapesOf(c.children, out); continue; }
+      if (!isShape(c)) continue;
+      const f = c.attrs['fill'];
+      if (!judgeable(f)) continue;
+      const b = shapeBox(c);
+      if (b && b.w > 2 && b.h > 2) out.push({ box: b, fill: f });
+    }
+  };
+  const fix = (nodes: readonly SceneNode[], shapes: { box: Box; fill: string }[]): SceneNode[] =>
+    nodes.map((c) => {
+      if (c.t === 'g') {
+        if (c.item) {
+          const own: { box: Box; fill: string }[] = [];
+          shapesOf(c.children, own);
+          return { ...c, children: fix(c.children, own) };
+        }
+        return { ...c, children: fix(c.children, shapes) };
+      }
+      if (c.t === 'a') return { ...c, children: fix(c.children, shapes) };
+      if (c.t !== 'text' || !c.lines.length) return c;
+      const halo = c.attrs['paint-order'] === 'stroke' && typeof c.attrs['stroke'] === 'string' ? (c.attrs['stroke'] as string) : null;
+      let bg: string | null = halo;
+      if (!bg) {
+        const x = c.lines[0]!.x, y = c.lines.reduce((s, l) => s + l.y, 0) / c.lines.length;
+        let best: { box: Box; fill: string } | null = null;
+        for (const s of shapes) if (x >= s.box.x && x <= s.box.x + s.box.w && y >= s.box.y && y <= s.box.y + s.box.h && (!best || s.box.w * s.box.h < best.box.w * best.box.h)) best = s;
+        bg = best?.fill ?? null;
+      }
+      if (!bg) return c;
+      const col = pick(bg, c.attrs['fill'], needs(c));
+      return col ? { ...c, attrs: { ...c.attrs, fill: col } } : c;
+    });
+  return fix(body, []);
 }

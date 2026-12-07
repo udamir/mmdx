@@ -110,6 +110,7 @@ export const STYLE_CLEAN: StyleFile = {
       "fill": "@smoke",
       "stroke": "@frame",
       "strokeWidth": 1.2,
+      "text": "@title",
       "labelSize": 16
     },
     "layout": {
