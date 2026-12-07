@@ -42,6 +42,8 @@ export const FIELD_DEFS: Readonly<Record<string, FieldDef>> = {
   titleAlign: { label: 'Title align', type: 'select', options: ['center', 'left'] },
   titleWeight: { label: 'Title weight', type: 'select', options: ['400', '600', '700'] },
   pad: { label: 'Padding', type: 'number' }, padTop: { label: 'Top padding', type: 'number' },
+  // a sequence box's space between its title and its participants
+  titleGap: { key: 'padTop', label: 'Space under the title', type: 'number' },
   align: { label: 'Text align', type: 'select', options: ['left', 'center', 'right'] },
   valign: { label: 'Vertical', type: 'select', options: ['top', 'middle', 'bottom'] },
   wrap: { label: 'Word wrap', type: 'bool' },
@@ -84,7 +86,7 @@ export const STYLE_FIELDS: Readonly<Record<ItemKind, readonly string[]>> = {
   entity: ['fill', 'fillStyle', 'stroke', 'text', 'strokeWidth', 'radius', 'stack', 'titleSize', 'attrSize', 'attrColor', 'mode', 'showTypes', 'showComments', 'pkUnderline', 'maxW'],
   rel: ['color', 'width', 'dash', 'labelSize', 'labelColor', 'curve', 'routing', 'labelAt'],
   activation: ['fill', 'stroke', 'strokeWidth', 'dash', 'barW'],
-  box: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'dash', 'text', 'labelSize'],
+  box: ['fill', 'fillStyle', 'stroke', 'strokeWidth', 'dash', 'text', 'labelSize', 'pad', 'titleGap'],
 };
 
 /** The stored key of a field (`pshape` → `shape`). */

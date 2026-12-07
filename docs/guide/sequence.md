@@ -115,7 +115,9 @@ A central connection's end is a small circle on the lifeline's centre, where the
 
 The kind tags are on by default (the style's `block.showTag`). The page setting `blockTags: false` (`%%@ canvas {"blockTags":false}`, **Block kind tags** in the page's Properties) hides them; a block's own `showTag` (its metadata or its preset) still wins. See [Style file → sequence](/api/theme-file#sequence).
 
-`box` … `end` groups the participants declared inside it under a title, in its colour.
+`box` … `end` groups the participants declared inside it under a title, in its colour. The title sits above the participants, never on them: the box keeps room for it (wrapped to the box's width, at most three lines, then cut with "…" and shown in full as a tooltip). The space around the participants (`pad`) and under the title (`padTop`) come from the style (**Boxes** on the style editor's Sequence page) and can be set per box in Properties (**Padding**, **Space under the title**). See [Style file → sequence](/api/theme-file#sequence).
+
+Participants never overlap: when they are placed by hand (`x`) closer than their heads allow, the ones on the right move right until there are 10 px between heads, and a box's padding (10 px between two boxes) at a box's edge. Stock Mermaid spaces participants with `actorMargin` and pads boxes with `boxMargin` and `boxTextMargin`; mmdx keeps its own spacing (`gap`) and only pushes overlapping participants apart.
 
 ## Links
 

@@ -82,7 +82,9 @@ export const STYLE_MERMAID: StyleFile = {
       "labelSize": 16
     },
     "box": {
-      "labelSize": 16
+      "labelSize": 16,
+      "pad": 10,
+      "padTop": 10
     }
   },
   "er": {

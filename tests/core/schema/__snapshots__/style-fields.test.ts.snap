@@ -567,6 +567,11 @@ exports[`style fields > field definitions 1`] = `
     "label": "Title colour",
     "type": "color",
   },
+  "titleGap": {
+    "key": "padTop",
+    "label": "Space under the title",
+    "type": "number",
+  },
   "titleSize": {
     "label": "Title size",
     "type": "number",
@@ -673,6 +678,8 @@ exports[`style fields > fields of each item kind 1`] = `
     "dash",
     "text",
     "labelSize",
+    "pad",
+    "titleGap",
   ],
   "edge": [
     "color",

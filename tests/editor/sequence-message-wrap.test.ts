@@ -12,8 +12,8 @@ const SEQ = `sequenceDiagram
   participant A as Service
   participant B as Repository
   B-->>A: ${LONG}
-%%@ participant A {"x":120}
-%%@ participant B {"x":300}
+%%@ participant A {"x":120,"w":80}
+%%@ participant B {"x":300,"w":80}
 `;
 
 const editors: DiagramEditor[] = [];
