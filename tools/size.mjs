@@ -92,7 +92,8 @@ for (const k of ['flowchart', 'sequence', 'er', 'mindmap', 'state']) {
   // viewer (first flowchart / sequence / er / mindmap / state) 127.4, 93.6, 123, 88.3 and 129.6 kB (127.0, 93.2, 122.6, 87.9 and 129.2 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer (first flowchart / sequence / er / mindmap / state) 127.9, 94.2, 123.5, 89 and 130 kB (127.5, 93.8, 123.1, 88.6 and 129.6 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
   // viewer (first flowchart / sequence / er / mindmap / state) 128.5, 94.8, 124.1, 89.6 and 130.6 kB (128.1, 94.4, 123.7, 89.2 and 130.2 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  report(`viewer (first ${k})`, v.size(v.base) + v.size(extra), ({ flowchart: 128.5, sequence: 94.8, er: 124.1, mindmap: 89.6, state: 130.6 })[k] * KB);
+  // viewer (first flowchart / sequence / er / mindmap / state) 129.5, 96, 125.2, 90.6 and 131.7 kB (129.1, 95.6, 124.8, 90.2 and 131.3 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  report(`viewer (first ${k})`, v.size(v.base) + v.size(extra), ({ flowchart: 129.5, sequence: 96, er: 125.2, mindmap: 90.6, state: 131.7 })[k] * KB);
 }
 // a flowchart that draws one of the shapes beyond the 17 (T02.9): their geometry, 4.3 kB, loads before it renders (72.7 kB measured; 73.5 kB with media in the scene, T03; 76.3 kB with the icon registry, T04); since T06 the chunk also holds the media kit (rich labels, icons, images), which a flowchart with markdown, icon tokens, icon or image nodes loads the same way (86.8 kB measured: +5.5 kB the flowchart's own growth, +5 kB the kit); 92.7 kB with the compound layout (T07, 92.3 kB measured: the flowchart's +5.1 kB)
 // 97.1 kB with media in every kind and the sequence and ER fixes (T10, T11: 96.7 kB measured, the viewer's +2 kB)
@@ -113,7 +114,8 @@ for (const k of ['flowchart', 'sequence', 'er', 'mindmap', 'state']) {
 // viewer (flowchart, more shapes) 137.8 kB (137.4 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
 // viewer (flowchart, more shapes) 138.2 kB (137.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
 // viewer (flowchart, more shapes) 138.8 kB (138.4 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...flow, ...lazy(v, 'src/core/extras.ts', new Set([...v.base, ...flow]))])), 138.8 * KB);
+// viewer (flowchart, more shapes) 139.9 kB (139.5 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...flow, ...lazy(v, 'src/core/extras.ts', new Set([...v.base, ...flow]))])), 139.9 * KB);
 // the built-in icon set (T04 §4.7: about 250 Tabler icons with keywords and the Font Awesome look-alikes), a lazy chunk of its own that loads with the first built-in icon; the decoder (body validation and transforms) loads with the first icon of any pack (19.1 and 2.5 kB measured; 20.1 kB in the library build)
 {
   const icons = lazy(v, 'src/icons/builtin.ts', v.base);
@@ -154,7 +156,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
   // viewer + History opened 186.2 kB (185.8 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
   // viewer + History opened 189.6 kB (189.2 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer + History opened 190.6 kB (190.2 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  report('viewer + History opened', v.size(loaded) + v.size(new Set(hist)), 190.6 * KB);
+  // viewer + History opened 191.6 kB (191.2 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  report('viewer + History opened', v.size(loaded) + v.size(new Set(hist)), 191.6 * KB);
 }
 // core includes the diff engine (diffs, merged model, annotations, reports, renderDiffToSvg)
 // editor: 180 kB once the editor loads diagram types on demand (T01.9: 178.2 kB without the code of the types not shown; every type's editor code is a chunk of its own, measured in the "editor (first <type>)" rows); 188.2 kB with the view kernel (187.7 kB after the kernel split, the blocks merge and the element lifecycle; 173.2 kB measured in phase 3; 184.3 kB summed per chunk once History loads the clipboard ops on demand, which splits them into chunks of their own: 177.9 kB as one stream, as before; 165 kB before the kernel), provisional like the viewer's
@@ -211,7 +214,8 @@ report('viewer (flowchart, more shapes)', v.size(v.base) + v.size(new Set([...fl
 // theme-editor 166.4 kB (166.0 measured): the theme editor edits a draft as the style editor does (Use theme and its
 // menu, Import into the draft, Save as new, the Colours / All colours pages in place of Start from and Advanced, the
 // preview's type arrows and dots in place of its tabs), re-set to measured + 0.4 kB
-for (const [entry, budget] of [['core', 156.1], ['theme-editor', 166.4], ['style-editor', 166.1], ['editor', 218.7], ['diff', 101.8]]) {
+// core 157.3, theme-editor 167.6, style-editor 167.2, editor 219.9 and diff 102.9 kB (156.9, 167.2, 166.8, 219.5 and 102.5 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+for (const [entry, budget] of [['core', 157.3], ['theme-editor', 167.6], ['style-editor', 167.2], ['editor', 219.9], ['diff', 102.9]]) {
   const b = await bundle(entry);
   report(entry, b.size(b.base), budget * KB);
   if (entry === 'editor') {
@@ -256,7 +260,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 166.4], ['style
       // editor (first flowchart / sequence / er) 279.2, 254.1 and 278.2 kB (278.8, 253.7 and 277.8 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
       // editor (first flowchart / sequence / er) 280.1, 255 and 279.1 kB (279.7, 254.6 and 278.7 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
       // editor (first flowchart / sequence / er) 280.7, 255.6 and 279.7 kB (280.3, 255.2 and 279.3 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-      report(`editor (first ${k})`, b.size(b.base) + b.size(kind) + b.size(mods), ({ flowchart: 280.7, sequence: 255.6, er: 279.7 })[k] * KB);
+      // editor (first flowchart / sequence / er) 281.9, 256.9 and 280.9 kB (281.5, 256.5 and 280.5 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+      report(`editor (first ${k})`, b.size(b.base) + b.size(kind) + b.size(mods), ({ flowchart: 281.9, sequence: 256.9, er: 280.9 })[k] * KB);
     }
     {
       // a mindmap: its kinds and the mindmap module's gestures, both loaded with the first mindmap (T08: 228.3 kB measured; the view, ops and edit kinds with the geometry of bang and cloud and the media kit, which its edit kind registers as the flowchart's does, and the drag, handles and keys of the outline)
@@ -289,7 +294,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 166.4], ['style
       // editor (first mindmap) 253.2 kB (252.8 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
       // editor (first mindmap) 254.2 kB (253.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
       // editor (first mindmap) 254.7 kB (254.3 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-      report('editor (first mindmap)', b.size(b.base) + b.size(new Set([...kind, ...gestures])), 254.7 * KB);
+      // editor (first mindmap) 255.9 kB (255.5 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+      report('editor (first mindmap)', b.size(b.base) + b.size(new Set([...kind, ...gestures])), 255.9 * KB);
     }
     // a state diagram: its view, ops and edit kinds in one chunk loaded with the first state diagram (T09: 240.5 kB measured; the parser, compound layout, renderer, state shapes, ops, palette and Properties controls)
     // 249.4 kB with media in every kind and the sequence and ER fixes (T10, T11: 249 kB measured)
@@ -317,7 +323,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 166.4], ['style
     // editor (first state) 292.9 kB (292.5 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
     // editor (first state) 293.7 kB (293.3 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
     // editor (first state) 294.3 kB (293.9 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-    report('editor (first state)', b.size(b.base) + b.size(lazy(b, 'src/editor/kinds/state/index.ts', b.base)), 294.3 * KB);
+    // editor (first state) 295.5 kB (295.1 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+    report('editor (first state)', b.size(b.base) + b.size(lazy(b, 'src/editor/kinds/state/index.ts', b.base)), 295.5 * KB);
     // the insert dock's lazy chunks (T05): the pickers (icon picker, image tool, emoji picker and their glue), the shape palette block, the Connector and Container tools, the English emoji data (§4.5: at most 30 kB)
     const loaded = new Set([...b.base, ...lazy(b, 'src/editor/kinds/flowchart/index.ts', b.base)]);
     // 13.2 kB with the image tool's Icon tab, the overlay scrollbars of its grids and its place by the toolbar (12.8 kB measured)
@@ -359,7 +366,8 @@ for (const [entry, budget] of [['core', 156.1], ['theme-editor', 166.4], ['style
     // editor + History opened 263.3 kB (262.9 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
     // editor + History opened 264.2 kB (263.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
     // editor + History opened 264.8 kB (264.4 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-    report('editor + History opened', b.size(b.base) + b.size(lazy(b, 'src/diff/history.ts', b.base)), 264.8 * KB);
+    // editor + History opened 266 kB (265.6 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+    report('editor + History opened', b.size(b.base) + b.size(lazy(b, 'src/diff/history.ts', b.base)), 266 * KB);
   }
 }
 
@@ -441,7 +449,8 @@ const rows = [
   // viewer (first flowchart) 123.8 kB (123.4 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // viewer (first flowchart) 127 kB (126.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer (first flowchart) 127.9 kB (127.5 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['viewer (first flowchart)', ['src/viewer.ts', FLOW], 127.9],
+  // viewer (first flowchart) 128.8 kB (128.4 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['viewer (first flowchart)', ['src/viewer.ts', FLOW], 128.8],
   // a flowchart that draws one of the shapes beyond the 17: their geometry loads before it renders (T02.9, 74.7 kB measured)
   // 75.8 kB with media in the scene (T03, 75.4 kB measured); 79 kB with the icon registry (T04, 78.6 kB measured)
   // 89.9 kB with flowchart content (T06, 89.5 kB measured: the chunk also holds the media kit)
@@ -465,7 +474,8 @@ const rows = [
   // viewer (flowchart, more shapes) 134.8 kB (134.4 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // viewer (flowchart, more shapes) 138 kB (137.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer (flowchart, more shapes) 138.9 kB (138.5 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['viewer (flowchart, more shapes)', ['src/viewer.ts', FLOW, SHAPES], 138.9],
+  // viewer (flowchart, more shapes) 139.8 kB (139.4 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['viewer (flowchart, more shapes)', ['src/viewer.ts', FLOW, SHAPES], 139.8],
   // the built-in icon set, a lazy chunk of its own (T04 §4.7: at most 25 kB)
   // 20.5 kB (20.1 kB measured) the final size pass (BUG-017): tightened to measured + 0.4 kB
   ['built-in icons (lazy chunk)', [BUILTIN_ICONS], 20.5],
@@ -494,7 +504,8 @@ const rows = [
   // viewer + History opened 193.3 kB (192.9 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
   // viewer + History opened 196.5 kB (196.1 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer + History opened 197.3 kB (196.9 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['viewer + History opened', ['src/viewer.ts', FLOW, 'src/view/modules/tool-dock.ts', ...HISTORY, FLOW_DIFF], 197.3],
+  // viewer + History opened 198.2 kB (197.8 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['viewer + History opened', ['src/viewer.ts', FLOW, 'src/view/modules/tool-dock.ts', ...HISTORY, FLOW_DIFF], 198.2],
   // the editor loads diagram types on demand (T01.9): 181 kB (178.8 kB measured; 194.6 kB before), the first document's type a chunk of its own; 191.6 kB with the shape catalogue (191.2 kB measured); 187.4 kB once the shapes beyond the 17 load with the flowchart's editor code (T02.9, 187 kB measured)
   // 188.4 kB with media in the scene (T03, 188 kB measured); 191.1 kB with the icon registry (T04, 190.7 kB measured)
   // 194.5 kB with the insert dock (T05, 194.1 kB measured: the dock's buttons, shortcuts and labels, the inline editor's emoji button, the media hooks of the toolbar and Properties; the pickers and the emoji data are lazy)
@@ -521,7 +532,8 @@ const rows = [
   // editor 195.8 kB (195.4 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // editor 196.3 kB (195.9 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
   // editor 197 kB (196.6 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['editor', ['src/editor.ts'], 197],
+  // editor 198.2 kB (197.8 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+  ['editor', ['src/editor.ts'], 198.2],
   // 184.2 kB measured; 197.8 kB with the shape catalogue (197.3 kB measured); 198.2 kB once the shapes beyond the 17 load with the flowchart's editor code (T02.9, 197.8 kB measured: the same code as before, in more chunks, each compressed on its own)
   // 199.2 kB with media in the scene (T03, 198.8 kB measured); 201.9 kB with the icon registry (T04, 201.5 kB measured)
   // 206.9 kB with the insert dock (T05, 206.5 kB measured: the editor's part, and the flowchart's icon and image node ops and palette sections)
@@ -553,7 +565,8 @@ const rows = [
   // editor (first flowchart) 269 kB (268.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // editor (first flowchart) 269.4 kB (269.0 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
   // editor (first flowchart) 270.1 kB (269.7 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['editor (first flowchart)', ['src/editor.ts', 'src/editor/kinds/flowchart/index.ts'], 270.1],
+  // editor (first flowchart) 271.3 kB (270.9 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+  ['editor (first flowchart)', ['src/editor.ts', 'src/editor/kinds/flowchart/index.ts'], 271.3],
   // the first mindmap (T08, 70.8 kB measured): the viewer and the mindmap's kind chunk (parser, tidy tree layout, renderer)
   // 72 kB with state diagrams (T09, 71.6 kB measured: the viewer's +0.5 kB)
   // 75.1 kB with media in every kind and the sequence and ER fixes (T10, T11, 74.7 kB measured)
@@ -570,7 +583,8 @@ const rows = [
   // viewer (first mindmap) 86.2 kB (85.8 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // viewer (first mindmap) 89.6 kB (89.2 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer (first mindmap) 90.6 kB (90.2 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['viewer (first mindmap)', ['src/viewer.ts', kindChunk('mindmap')], 90.6],
+  // viewer (first mindmap) 91.6 kB (91.2 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['viewer (first mindmap)', ['src/viewer.ts', kindChunk('mindmap')], 91.6],
   // the first mindmap in the editor (T08, 225.7 kB measured): its kinds and the mindmap module's gestures
   // 227.9 kB with state diagrams (T09, 227.5 kB measured)
   // 232.7 kB with media in every kind and the sequence and ER fixes (T10, T11, 232.3 kB measured)
@@ -596,7 +610,8 @@ const rows = [
   // editor (first mindmap) 233 kB (232.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // editor (first mindmap) 233.5 kB (233.1 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
   // editor (first mindmap) 234.2 kB (233.8 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['editor (first mindmap)', ['src/editor.ts', 'src/editor/kinds/mindmap/index.ts', 'src/editor/modules/mindmap/gestures.ts'], 234.2],
+  // editor (first mindmap) 235.4 kB (235.0 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+  ['editor (first mindmap)', ['src/editor.ts', 'src/editor/kinds/mindmap/index.ts', 'src/editor/modules/mindmap/gestures.ts'], 235.4],
   // the first state diagram (T09, 85.6 kB measured): the viewer and the state's kind chunk (parser, compound layout, renderer, shapes)
   // 89.1 kB with media in every kind and the sequence and ER fixes (T10, T11, 88.7 kB measured)
   // 89.9 kB with rich text labels, animated connectors, an image node's source and the responsive canvas merged in (89.5 kB measured)
@@ -615,7 +630,8 @@ const rows = [
   // viewer (first state) 125.3 kB (124.9 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // viewer (first state) 128.7 kB (128.3 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // viewer (first state) 129.5 kB (129.1 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['viewer (first state)', ['src/viewer.ts', kindChunk('state')], 129.5],
+  // viewer (first state) 130.5 kB (130.1 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['viewer (first state)', ['src/viewer.ts', kindChunk('state')], 130.5],
   // the first state diagram in the editor (T09, 238.2 kB measured): its view, ops and edit kinds
   // 245.2 kB with media in every kind and the sequence and ER fixes (T10, T11, 244.8 kB measured)
   // 248.9 kB with rich text labels, animated connectors, an image node's source and the responsive canvas merged in (248.5 kB measured)
@@ -639,7 +655,8 @@ const rows = [
   // editor (first state) 266.9 kB (266.5 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // editor (first state) 270.7 kB (270.3 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // editor (first state) 271.7 kB (271.3 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['editor (first state)', ['src/editor.ts', 'src/editor/kinds/state/index.ts'], 271.7],
+  // editor (first state) 272.9 kB (272.5 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+  ['editor (first state)', ['src/editor.ts', 'src/editor/kinds/state/index.ts'], 272.9],
   // the English emoji data (T05 §4.5: at most 30 kB), a lazy chunk of its own
   // 29.4 kB (29.0 kB measured) the final size pass (BUG-017): tightened to measured + 0.4 kB
   ['emoji data, English (lazy chunk)', ['src/emoji/en.ts'], 29.4],
@@ -673,7 +690,8 @@ const rows = [
   // editor + History opened 245.8 kB (245.4 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // editor + History opened 246.2 kB (245.8 measured): mindmap readability (labels on a patterned or removed fill take a colour that reads on the page and a fainter hatching, render/look.ts in the main thread's and the worker's bundles; the mindmap's +N badge kept solid with a readable count), re-set to measured + 0.4 kB
   // editor + History opened 246.9 kB (246.5 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['editor + History opened', ['src/editor.ts', ...HISTORY], 246.9],
+  // editor + History opened 248.1 kB (247.7 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme; the theme menu's Edit theme… / Edit style… behind the editor's editThemes), re-set to measured + 0.4 kB
+  ['editor + History opened', ['src/editor.ts', ...HISTORY], 248.1],
   // 125.2 kB while the entry re-exported the all-kinds diff
   // 92.5 kB once the per-type diffs left the entry for the diff kinds (90.9 kB measured); 94.6 kB before; 91.5 kB with the shapes on demand (T02.9, 91.1 kB measured)
   // 92.5 kB with media in the scene (T03, 92.1 kB measured); 95.1 kB with the icon registry (T04, 94.7 kB measured)
@@ -689,7 +707,8 @@ const rows = [
   // diff 101.8 kB (101.4 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
   // diff 105.3 kB (104.9 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // diff 106.2 kB (105.8 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['diff', ['src/diff.ts'], 106.2],
+  // diff 107.2 kB (106.8 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['diff', ['src/diff.ts'], 107.2],
   // a flowchart pair with the default panels (the change list) and the flowchart's diff kind; 128 kB with the shape catalogue (127.6 kB measured); 124 kB once the shapes beyond the 17 load on demand (T02.9, 123.6 kB measured)
   // 125 kB with media in the scene (T03, 124.6 kB measured); 127.7 kB with the icon registry (T04, 127.3 kB measured)
   // 133.1 kB with flowchart content (T06, 132.7 kB measured: the flowchart's parser and renderer)
@@ -714,7 +733,8 @@ const rows = [
   // diff (first flowchart) 177.2 kB (176.8 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
   // diff (first flowchart) 180.4 kB (180.0 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
   // diff (first flowchart) 181.1 kB (180.7 measured): wheel activation (the kernel's focus gate for the wheel, pinch and touch: the activation state and its listeners, the viewport's gate, the touch-action and ring CSS, the `wheel-activation` option of every product, the "Click to zoom" hint), re-set to measured + 0.4 kB
-  ['diff (first flowchart)', ['src/diff.ts', FLOW, FLOW_DIFF, 'src/diff/modules/panels.ts'], 181.1],
+  // diff (first flowchart) 182 kB (181.6 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['diff (first flowchart)', ['src/diff.ts', FLOW, FLOW_DIFF, 'src/diff/modules/panels.ts'], 182],
   // 65.8 kB with the kind descriptor: the same code in more, smaller chunks (one per kind and layer), each compressed on its own (54.6 kB as one esbuild stream); 63 kB before; 76.8 kB with the shape catalogue (76.4 kB measured); 77 kB with the shapes beyond the 17 in chunks of their own (T02.9, 76.6 kB measured: the name table and the geometry apart)
   // 78.5 kB with media in the scene (T03, 78.1 kB measured: the image policy check, `safeImageUrl` / `checkImageUrl`, is exported)
   // 84.1 kB with the icon registry (T04, 83.7 kB measured: the registry, `createIconRegistry` with its decoder for synchronous lookups on the server, `iconNamesOf`)
@@ -734,7 +754,8 @@ const rows = [
   // core 174.1 kB (173.7 measured): links in label text (the link parser in the rich-text kit, the renderers' link check, the editor's link ops, the toolbar's link of the selected words), re-set to measured + 0.4 kB
   // core 174.6 kB (174.2 measured): the layout-off diff's pinned places (both versions' drawn boxes pinned, removed items where the old version drew them), re-set to measured + 0.4 kB
   // core 177 kB (176.6 measured): design 006 (the theme / style split: the look pass — hand-drawn lines and fill styles, render/look.ts, about 3 kB in every first chunk — the Sketch and Mermaid styles, the style registry and validation), re-set to measured + 0.4 kB
-  ['core', ['src/core.ts'], 177],
+  // core 178.1 kB (177.7 measured): readable labels in every diagram type (render/look.ts's label pass before the look, with the CSS colour names its contrast reads; the sequence badges' and tags' text by contrast and look-solid; Default Dark's Mermaid colours in the bundled theme), re-set to measured + 0.4 kB
+  ['core', ['src/core.ts'], 178.1],
 ];
 for (const [name, keys, budget] of rows) report(name, (await loads(keys)).n, budget * KB);
 // the pickers' chunks (T05), beyond what the editor with a flowchart has loaded

@@ -39,7 +39,7 @@ Some palette names are roles the styles draw with, which every theme sets for it
 | `border` | The outlines of nodes, participants, notes and tables |
 | `lifeline` | Sequence lifelines |
 
-Default Light's palette also holds the Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) that the Mermaid style draws with, so every theme has them. The colour pickers do not offer the role names (except `page` in the page toolbar) or the Mermaid colours, and a picked colour is never stored relative to one of them.
+Default Light's palette also holds the Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) that the Mermaid style draws with, so every theme has them; Default Dark holds Mermaid Dark's, and the built-in dark themes extend Default Dark, so the Mermaid style reads on a dark page too. The built-in themes' `border` and `lifeline` stand out on their page at 3:1 or more. The colour pickers do not offer the role names (except `page` in the page toolbar) or the Mermaid colours, and a picked colour is never stored relative to one of them.
 
 ## Extends
 
@@ -104,7 +104,7 @@ The built-in styles are bundled in every component and are also files in `@mmdx/
 %%@ node cache {"fillStyle":"dots"}
 ```
 
-Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. A label that would not stand out on the page once its fill is hatched or removed — light text drawn for a dark fill, as on a mindmap's root — takes the fill's colour (else the outline's, else the theme's text colour), and that fill is hatched fainter. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
+Before the look is applied, every label is checked against what is behind it (its halo, else its item's fill): one that does not reach 4.5:1 there (3:1 for large text) — the theme's text on a dark palette colour picked as a fill, a classDef's colour on a fill of another theme — takes the theme's text colour, the paper colour, black or white, the first that reads. Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. A label that would not stand out on the page once its fill is hatched or removed — light text drawn for a dark fill, as on a mindmap's root — takes the fill's colour (else the outline's, else the theme's text colour), and that fill is hatched fainter. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
 
 ### Presets live in the diagram
 

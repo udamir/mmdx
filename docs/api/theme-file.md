@@ -87,7 +87,9 @@ Some palette names are not hues but roles: the styles draw with them, and every 
 | `border` | The outlines of nodes, participants, activations, notes, blocks, tables and choices | `#1f1f1f` |
 | `lifeline` | Sequence lifelines | `#1f1f1f` |
 
-The Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) are what the built-in Mermaid style draws with; Default Light's palette holds them, so every theme has them, and the Mermaid Default and Mermaid Dark themes set them to stock Mermaid's colours. The colour pickers do not offer the role names (the page toolbar's `page` aside) or the Mermaid colours, and a colour a user picks is never stored relative to one of them, since they follow the page, not a hue.
+Outlines and lifelines carry meaning, so give `border` and `lifeline` at least 3:1 contrast with `page` (WCAG, graphics); the built-in themes do.
+
+The Mermaid colours (`mermaid-fill`, `mermaid-border`, `mermaid-text`, `mermaid-line`, `mermaid-cluster`, `mermaid-cluster-border`, `mermaid-note`, `mermaid-lifeline`, `mermaid-activation`) are what the built-in Mermaid style draws with; Default Light's palette holds stock Mermaid's colours and Default Dark's holds Mermaid Dark's, so every theme has them (a dark theme that extends Default Dark gets the dark ones), and the Mermaid Default and Mermaid Dark themes set them to stock Mermaid's colours. The colour pickers do not offer the role names (the page toolbar's `page` aside) or the Mermaid colours, and a colour a user picks is never stored relative to one of them, since they follow the page, not a hue.
 
 ## Colours
 
@@ -195,7 +197,7 @@ A kind plugin's diagram type has a section of its own once the plugin is registe
 
 A font family list is family names, quoted (`'Segoe UI'`, `"Segoe UI"`) or bare (`Roboto`, `sans-serif`), separated by commas, at most 300 characters. URLs, `;`, braces and `<` are not allowed. Style files cannot load fonts: the host page provides them.
 
-A diagram's `%%@ canvas {"handDrawn": …}` overrides the style's `handDrawn`; items, presets and the diagram's base style can set `fillStyle` (see [Style properties](#style-properties)). Hand-drawn lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
+A diagram's `%%@ canvas {"handDrawn": …}` overrides the style's `handDrawn`; items, presets and the diagram's base style can set `fillStyle` (see [Style properties](#style-properties)). Hand-drawn lines are seeded per item, so the picture is the same on every render, in the diff and in exports; layout, hit testing, ports and alignment use the crisp geometry. Labels on a patterned fill get a halo, and a fill the colour of the page is hatched in the outline's colour at 35 %. In every look a label that does not reach 4.5:1 on its fill or halo (3:1 for large text) is drawn in the theme's text colour, the paper colour, black or white, the first that reads. The portable Mermaid export of a hand-drawn diagram carries `config.look: handDrawn` in its frontmatter; the percentage and the fill styles have no Mermaid equivalent.
 
 ### `canvas`
 
