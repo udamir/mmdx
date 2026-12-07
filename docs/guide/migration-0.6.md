@@ -1,6 +1,6 @@
 # Migrating to 0.6
 
-0.6 splits what a theme held in two: a theme is colours, and how the items look is a style. Presets move into the diagrams that use them, the theme editor edits a draft, and an embedded diagram takes the mouse wheel only once you click it. Diagrams that use only the built-in themes and no presets look the same, apart from the new layout of diagrams without stored positions. This page lists everything a host can notice, with what to do.
+0.6 splits what a theme held in two: a theme is colours, and how the items look is a style. Presets move into the diagrams that use them, the theme editor edits a draft, and an embedded diagram takes the mouse wheel only once you click it. Diagrams that use only the built-in themes and no presets look the same, apart from the new layout of diagrams without stored positions and the colour changes for readability listed under [Changes a host may notice](#changes-a-host-may-notice). This page lists everything a host can notice, with what to do.
 
 ## Changes that need an edit
 
@@ -144,11 +144,15 @@ After **Delete** the editor opens a new draft. The default store starts empty: g
 |---|---|
 | The theme editor's theme list, font and page settings, preset and item tiles, tile zoom and editable sample code are gone; its pages are **Colours** and **All colours**, and **Use theme**, **Import…**, **Save as new**, Revert to file, Publish and Delete are in its header and ⋯ menu | Host instructions or tests that referred to the old controls |
 | The `teSamples` and `teZoom` storage keys are no longer read or written | Nothing; a host may clear them |
-| The theme editor's `te.*` message keys changed, and `theme.follow` is gone; the style editor's keys are new | A host's translation catalog: take the keys from [Configuration](/api/configuration) |
+| The theme editor's `te.*` message keys changed, and `theme.follow` is gone; the style editor's keys and the viewer's `view.clickToZoom` (the "Click to zoom" hint) are new | A host's translation catalog: take the keys from [Configuration](/api/configuration) |
 | The theme menu lists only the themes of the current light / dark mode, ticks the theme drawn, and has no **Follow light / dark** entry: a picked theme follows the light / dark toggle through its linked theme, and one without a linked theme gives way to Default Light or Default Dark in the other mode | Nothing, unless users relied on a picked theme staying in the other mode |
 | The studio's **Theme editor** button is **Theme & style**, a dialog with the theme editor and the style editor under two tabs | Host instructions that named the button |
 | Flowcharts, state and ER diagrams without stored positions are laid out as stock Mermaid lays them out (dagre) | Pictures of such diagrams in tests or screenshots; diagrams with stored positions keep them |
 | Sequence messages and ER relationships take the line colour (`@line`) in the light themes | Snapshot tests of rendered diagrams |
+| Borders and lifelines stand out on the page at 3:1 or more: darker in Catppuccin Latte and Rosé Pine Dawn, borders lighter in Catppuccin Mocha, GitHub Dark and Default Dark; Default Light's green and teal mindmap branches are a little darker | Snapshot tests of rendered diagrams |
+| The built-in dark themes (GitHub Dark, Catppuccin Mocha, Dracula) extend Default Dark instead of Default Light, and Default Dark holds Mermaid Dark's colours for the Mermaid style | A theme of yours that extends one of them inherits Default Dark's values where it sets none |
+| A label whose colour does not reach 4.5:1 on its fill or halo (3:1 for large text) is drawn in the theme's text colour, the paper colour, black or white, whichever reads first; this includes a colour the diagram sets (`color:white`, `rgb()`, `#hex`) | Diagrams that rely on a low-contrast label colour; snapshot tests |
+| Sequence diagrams: autonumber digits and block tags take white or black, whichever reads on their disc or tag; box titles take the box's text colour, else the theme's title colour, instead of a fixed dark grey; number discs, block tags and labels on the line are drawn solid under Sketch and the other fill styles | Snapshot tests of sequence diagrams |
 | `<a href>` and markdown `[text](url)` in labels are drawn as links through the link policy | Labels that showed such markup as text |
 | The core and viewer bundles are about 22 kB (gzip) larger, for the Mermaid layout | Size budgets of a host's bundle |
 
