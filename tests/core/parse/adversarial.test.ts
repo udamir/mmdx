@@ -6,27 +6,16 @@ import { LexBudget, lexBudget, TooComplex } from '../../../src/core/parse/limits
 import { parse } from '../../../src/core/parse/index.js';
 import { renderToSvg } from '../../../src/core.js';
 import { ADVERSARIAL, OVER_LIMIT } from '../../fixtures/adversarial.js';
+import { growthRatio, LINEAR_LIMIT } from '../../helpers/growth.js';
 
 const N = 10_000;
-
-/** Best of three, in ms. */
-const time = (f: () => unknown): number => {
-  let best = Infinity;
-  for (let i = 0; i < 3; i++) {
-    const t = performance.now();
-    f();
-    best = Math.min(best, performance.now() - t);
-  }
-  return best;
-};
 
 describe('parsers on adversarial sources', () => {
   it.each(ADVERSARIAL.map((c) => [c.name, c] as const))('%s: linear and never throws', (_, c) => {
     const small = c.make(N), big = c.make(4 * N);
     expect(() => parse(small)).not.toThrow();
-    const t1 = time(() => parse(small)), t4 = time(() => parse(big));
-    // quadratic growth would be ~16×; linear ~4×
-    if (t4 > 20) expect(t4 / Math.max(t1, 1)).toBeLessThan(6);
+    // quadratic growth would be ~16×, linear ~4×; under 5 ms for the small source is timer noise
+    expect(growthRatio(() => parse(small), () => parse(big), { floor: 5 })).toBeLessThan(LINEAR_LIMIT);
   });
 
   it.each(OVER_LIMIT.map((c) => [c.name, c] as const))('%s: stops with doc.too-complex', (_, c) => {

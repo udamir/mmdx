@@ -4,21 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { diffDiagrams, renderDiff } from '../../../src/core/diff/all.js';
 import { createContext } from '../../../src/core/context.js';
 import { align } from '../../../src/core/diff/kit.js';
-
-/** Best of three, in ms. */
-const time = (f: () => unknown): number => {
-  let best = Infinity;
-  for (let i = 0; i < 5; i++) {
-    const t = performance.now();
-    f();
-    best = Math.min(best, performance.now() - t);
-  }
-  return best;
-};
-const ratio = (small: () => unknown, big: () => unknown): number => {
-  const s = time(small), b = time(big);
-  return s < 2 ? 0 : b / s;
-};
+import { growthRatio as ratio } from '../../helpers/growth.js';
 
 describe('diff scaling', () => {
   it('align is near-linear for an edited list and for a replaced one', () => {
