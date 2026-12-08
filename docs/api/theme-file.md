@@ -486,12 +486,12 @@ A state is drawn with, in order: `node`, the diagram's base style, its preset, `
 ::: details Clean values
 ```json
 {
-  "node": { "fill": "@paper", "stroke": "@border", "strokeWidth": 1.4, "text": "@ink", "fontSize": 15, "fontWeight": 400, "radius": 10, "stack": false, "shape": "rect", "minW": 64, "minH": 38, "padX": 14, "padY": 9 },
+  "node": { "fill": "@paper", "stroke": "@border", "strokeWidth": 1.4, "text": "@ink", "fontSize": 16, "fontWeight": 400, "radius": 10, "stack": false, "shape": "rect", "minW": 64, "minH": 38, "padX": 14, "padY": 9 },
   "start": { "fill": "@ink", "w": 14 },
   "end": { "fill": "@paper", "stroke": "@ink", "strokeWidth": 1.6, "w": 18 },
   "choice": { "fill": "@paper", "stroke": "@border", "strokeWidth": 1.4, "w": 28 },
   "fork": { "fill": "@ink", "w": 70, "h": 7 },
-  "composite": { "fill": "@mist", "stroke": "@silver", "strokeWidth": 1.2, "radius": 12, "stack": false, "titleSize": 14, "titleColor": "@title", "titleWeight": 600, "titleAlign": "center", "pad": 16, "padTop": 34 },
+  "composite": { "fill": "@mist", "stroke": "@silver", "strokeWidth": 1.2, "radius": 12, "stack": false, "titleSize": 15, "titleColor": "@title", "titleWeight": 600, "titleAlign": "center", "pad": 16, "padTop": 34 },
   "compositeColors": {
     "0": { "fill": "@pale-blue", "stroke": "@azure" },
     "1": { "fill": "@peach", "stroke": "@rust" },
@@ -502,8 +502,8 @@ A state is drawn with, in order: `node`, the diagram's base style, its preset, `
     "6": { "fill": "@ice", "stroke": "@teal" },
     "7": { "fill": "@pale-lime", "stroke": "@forest" }
   },
-  "note": { "fill": "@cream", "stroke": "@ochre", "text": "@ink", "strokeWidth": 1, "fontSize": 13, "color": "@ochre" },
-  "transition": { "color": "@line", "width": 1.3, "dash": "", "arrow": "filled", "labelSize": 12, "labelColor": null, "curve": 1 }
+  "note": { "fill": "@cream", "stroke": "@ochre", "text": "@ink", "strokeWidth": 1, "fontSize": 14, "color": "@ochre" },
+  "transition": { "color": "@line", "width": 1.3, "dash": "", "arrow": "filled", "labelSize": 14, "labelColor": null, "curve": 1 }
 }
 ```
 

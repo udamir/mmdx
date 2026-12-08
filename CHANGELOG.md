@@ -36,8 +36,7 @@ Each item is explained with before and after examples in the guide **Migrating t
 ### Fixes
 
 - A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, a connector is never hidden under a subgraph that holds one of its ends, and the diff with Layout off places each item where its version draws it.
-- Sequence diagrams: message labels wrap to fit their arrow (at most three lines, then "…" with the full text as a tooltip), box titles get room above the participants, participant heads never overlap, block labels stay readable over activation bars, and with the block width `touched` a block inside another stays within it and a block's frame goes around its notes.
-- The examples are tidier: no overlapping items or labels, and one text size per kind of label.
+- Sequence diagrams: message labels wrap to fit their arrow (at most three lines, then "…" with the full text as a tooltip), box titles get room above the participants, participant heads never overlap, block labels are drawn over the lifelines and activation bars that cross them, and with the block width `touched` a block inside another stays within it and a block's frame goes around its notes.
 
 ## 0.5.0 — 2026-11-14
 

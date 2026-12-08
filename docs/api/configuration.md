@@ -1376,6 +1376,7 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.ig.relationships` | Relationships |
 | `te.ig.states` | States |
 | `te.ig.composites` | Composite states |
+| `te.ig.boxes` | Boxes |
 | `te.ig.transitions` | Transitions |
 | `te.ig.root` | Root |
 | `te.ig.branches` | Branches |
@@ -1396,6 +1397,8 @@ Registered by `<mmdx-theme-editor>`, `<mmdx-style-editor>` and the studio's them
 | `te.if.showComments` | Column comments |
 | `te.if.pkUnderline` | Underline keys |
 | `te.if.branchWidth` | Width |
+| `te.if.boxPad` | Padding |
+| `te.if.titleGap` | Space under the title |
 | `te.dash.solid` | Solid |
 | `te.dash.dashed` | Dashed |
 | `te.dash.dotted` | Dotted |

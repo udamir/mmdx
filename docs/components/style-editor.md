@@ -97,7 +97,7 @@ Global's preview shows one diagram type at a time: the arrows over its sides, th
 | Page | Settings |
 |---|---|
 | Flowchart | Nodes: fill · Groups: fill, title (centred or left) · Connectors: line (solid, dashed, dotted) |
-| Sequence | Participants: fill, repeat at the bottom · Messages: labels on the line, reply line · Notes: fill · Blocks: fill, tag (loop, alt…), width (all participants or its own) |
+| Sequence | Participants: fill, repeat at the bottom · Messages: labels on the line, reply line · Notes: fill · Blocks: fill, tag (loop, alt…), width (all participants or its own) · Boxes: padding, space under the title (px) |
 | ER | Tables: fill, layout (compact or table), column types, column comments, underlined keys · Relationships: line |
 | State | States: fill · Composite states: fill · Transitions: line · Notes: fill |
 | Mindmap | Root: fill · Branches: width |
