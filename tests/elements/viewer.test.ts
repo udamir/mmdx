@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { forgetKinds } from '../../src/core/kinds/registry.js';
 import { registerExtendedShapes } from '../../src/core/extras.js';
+import { ICON_LOADING_URL } from '../../src/core/icons/draw.js';
 import { forgetMediaKit } from '../../src/core/media/kit.js';
 import { forgetShapes, shapeById } from '../../src/core/shapes/registry.js';
 import { readFileSync } from 'node:fs';
@@ -33,12 +34,17 @@ describe('kinds on demand', () => {
   });
 
   describe('the shapes beyond the 17 (T02.9)', () => {
-    afterEach(() => registerExtendedShapes());
+    // a viewer left alive keeps listening to the shared registries: destroy each one
+    const shown: DiagramViewer[] = [];
+    afterEach(() => {
+      for (const v of shown.splice(0)) v.destroy();
+      registerExtendedShapes();
+    });
     const show = async (source: string): Promise<ShadowRoot> => {
       const host = document.createElement('div');
       document.body.append(host);
       const rendered = new Promise((r) => host.addEventListener('mmdx-render', r, { once: true }));
-      new DiagramViewer(host, { lazy: false, source });
+      shown.push(new DiagramViewer(host, { lazy: false, source }));
       await rendered;
       return host.shadowRoot!;
     };
@@ -58,7 +64,13 @@ describe('kinds on demand', () => {
       forgetMediaKit();
       const sr = await show('flowchart LR\n  A["`**bold** text`"] --> n1\n  n1["User"]\n  n1@{ icon: "fa:user", form: "rounded" }');
       expect(sr.querySelector('.el[data-id="A"] tspan[font-weight="700"]')?.textContent).toBe('bold');
-      expect(sr.querySelector('.el[data-id="n1"] image')).not.toBeNull();
+      // the icon itself, not the placeholder drawn while the decoder and the built-in icons load: the load ends in this
+      // test (finishing later, it would repaint every viewer alive then, a later test's too)
+      await vi.waitFor(() => {
+        const href = sr.querySelector('.el[data-id="n1"] image')?.getAttribute('href');
+        expect(href).toBeTruthy();
+        expect(href).not.toBe(ICON_LOADING_URL);
+      });
       sr.host.remove();
     });
 

@@ -238,6 +238,24 @@ describe('IconRegistry', () => {
 });
 
 describe('the built-in set and the Font Awesome look-alikes', () => {
+  it('emits change once per load, however many lookups waited on it', async () => {
+    // a fresh module: neither the decoder nor the built-in chunk is loaded yet
+    vi.resetModules();
+    const fresh = await import('../../../src/core/icons/index.js');
+    const r = fresh.createIconRegistry();
+    const changes: string[] = [];
+    r.onChange((p) => changes.push(p.join()));
+    const names = ['fa:car', 'fa:user', 'fa:house', 'tabler:car', 'tabler:user'];
+    for (let i = 0; i < 3; i++) for (const n of names) r.get(n);
+    await r.preload(names);
+    for (let i = 0; i < 3; i++) for (const n of names) r.get(n);
+    await r.preload(names);
+    expect(r.get('tabler:car').status).toBe('ready');
+    // at most one per load: the decoder, the built-in chunk, the tabler pack (15 lookups waited on them)
+    expect(changes.length).toBeGreaterThan(0);
+    expect(changes.length).toBeLessThanOrEqual(3);
+  });
+
   it('tabler:… loads the built-in chunk once and draws from it', async () => {
     const r = createIconRegistry();
     expect(r.has('tabler')).toBe(true);

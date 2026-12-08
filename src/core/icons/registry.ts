@@ -102,6 +102,8 @@ export class IconRegistry implements IconLookup {
   private readonly own = new Map<string, PackState>();
   private builtinState: PackState | null = null;
   private readonly listeners = new Set<(packs: readonly string[]) => void>();
+  /** The loads `waitOn` already emits for, with the packs it emits for each. */
+  private readonly waits = new WeakMap<Promise<unknown>, Set<string>>();
   private readonly now: () => number;
   private readonly parent: IconRegistry | null;
   private table: Map<string, IconResult> | null = null;
@@ -255,8 +257,15 @@ export class IconRegistry implements IconLookup {
     return [r.status === 'ready' ? { ...r, fallback: `${BUILTIN_PACK}:${target}` } : r, wait];
   }
 
-  /** Emits `change` once a load this registry waits on settles (the decoder, the built-in chunk). */
+  /**
+   * Emits `change` once a load this registry waits on settles (the decoder, the built-in chunk): once per load and
+   * pack, however many lookups asked while it was loading.
+   */
   private waitOn(p: Promise<unknown>, pack: string): Promise<unknown> {
+    let packs = this.waits.get(p);
+    if (!packs) this.waits.set(p, (packs = new Set()));
+    if (packs.has(pack)) return p;
+    packs.add(pack);
     const done = (): void => this.emit([pack]);
     p.then(done, done);
     return p;
