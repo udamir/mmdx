@@ -31,7 +31,7 @@ export interface StyleControlsEnv {
   endStep(): void;
 }
 
-type ItemKind = 'fill' | 'bool' | 'range' | readonly (readonly [string, string])[];
+type ItemKind = 'fill' | 'bool' | 'range' | 'px' | readonly (readonly [string, string])[];
 type ItemField = readonly [path: string, label: string, kind: ItemKind];
 
 const DASHES = [['', 'te.dash.solid'], ['6 4', 'te.dash.dashed'], ['1.5 4', 'te.dash.dotted']] as const;
@@ -48,6 +48,7 @@ const ITEM_GROUPS: Readonly<Record<StyleType, readonly (readonly [heading: strin
     ['te.ig.notes', [['sequence.note.fill', 'te.if.fill', 'fill']]],
     ['te.ig.blocks', [['sequence.block.fill', 'te.if.fill', 'fill'], ['sequence.block.showTag', 'te.if.blockTags', 'bool'],
       ['sequence.layout.blockSpan', 'te.if.blockSpan', [['full', 'te.span.full'], ['touched', 'te.span.touched']]]]],
+    ['te.ig.boxes', [['sequence.box.pad', 'te.if.boxPad', 'px'], ['sequence.box.padTop', 'te.if.titleGap', 'px']]],
   ],
   er: [
     ['te.ig.tables', [['er.entity.fill', 'te.if.fill', 'fill'], ['er.entity.mode', 'te.if.entityMode', [['compact', 'te.mode.compact'], ['table', 'te.mode.table']]],
@@ -197,6 +198,16 @@ function itemField(env: StyleControlsEnv, group: string, [path, key, kind]: Item
     c.checked = !!cur;
     c.addEventListener('change', () => setItem(c.checked));
     ctl = c;
+  } else if (kind === 'px') {
+    // a size in px (0–80)
+    const n = h('input', { type: 'number', class: 'ed-num', min: '0', max: '80', step: '1', 'aria-label': aria });
+    n.value = String(typeof cur === 'number' ? cur : 0);
+    n.addEventListener('input', () => {
+      const v = Number(n.value);
+      if (n.value !== '' && Number.isFinite(v) && v >= 0 && v <= 80) setItem(v);
+    });
+    n.addEventListener('change', env.endStep);
+    ctl = n;
   } else if (kind === 'range') {
     const r = h('input', { type: 'range', min: '2', max: '20', step: '1', 'aria-label': aria });
     r.value = String(typeof cur === 'number' ? cur : 11);

@@ -48,7 +48,7 @@ export const THEME_MENU_CSS = /* css */ `
 .vp-btn:hover:not(:disabled), .vp-btn[aria-expanded=true] { background: var(--mmdx-float-2); border-color: transparent; }
 .vp-caret { color: var(--mmdx-muted); }
 .mmdx-menu.mmdx-theme-menu { flex-direction: row; align-items: stretch; min-width: 0; }
-.mmdx-theme-menu .tm-col { display: flex; flex-direction: column; min-width: 190px; max-height: min(70vh, 460px); overflow-y: auto; }
+.mmdx-theme-menu .tm-col { display: flex; flex-direction: column; min-width: 190px; max-height: min(70vh, 460px); overflow-x: hidden; overflow-y: auto; }
 .mmdx-theme-menu .tm-col + .tm-col { border-left: 1px solid var(--mmdx-float-line); margin-left: 6px; padding-left: 6px; }
 .mmdx-theme-menu.stacked { flex-direction: column; max-height: 70vh; overflow-y: auto; }
 .mmdx-theme-menu.stacked .tm-col { max-height: none; overflow: visible; }

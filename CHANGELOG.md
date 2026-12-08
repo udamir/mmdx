@@ -14,7 +14,7 @@ Themes are now colours only and a new style file sets how diagrams look, with ed
 - **Closer to stock Mermaid.** New Mermaid Default and Mermaid Dark themes, and flowcharts, state and ER diagrams without stored positions are laid out as Mermaid lays them out (the layout engine makes the bundles larger).
 - **Diagrams act like images until you use them.** Scrolling passes over an embedded diagram; click, tap or Tab to it and the wheel zooms it.
 - **Links in labels.** HTML and markdown links in label text are drawn as links and open in View mode.
-- **Readable in every theme and style.** Labels, badges, borders and lifelines take colours that stand out from their fill and the page.
+- **Readable in every theme and style.** Labels, badges, borders and lifelines take colours that stand out from their fill and the page, and the built-in styles use one text scale per diagram type.
 
 ### Breaking changes
 
@@ -25,16 +25,19 @@ Each item is explained with before and after examples in the guide **Migrating t
 - The mouse wheel zooms in every component, and an embedded diagram takes it only once it is clicked, tapped or tabbed to. Set `wheel-activation="always"` in a full-page app; the guide lists the settings that keep the 0.5 wheel.
 - `<mmdx-theme-editor>` always edits a draft: it no longer opens Default Light, loading or importing a theme fills the draft instead of saving it, and its default store starts empty. Give it a theme `source` and save after an import.
 - The theme editor's old controls and their saved settings are gone, its message keys changed and the theme menu's **Follow light / dark** entry is gone. Update your translations and any instructions that name the old controls.
-- Rendered diagrams look different: the new layout, darker or lighter borders and lifelines in some built-in themes, line-coloured sequence messages and ER relationships, and label colours replaced where they do not read on their fill. Review image snapshots.
+- Rendered diagrams look different: the new layout, smaller text in the built-in styles (one size per kind of label), darker or lighter borders and lifelines in some built-in themes, line-coloured sequence messages and ER relationships, label colours replaced where they do not read on their fill, and connectors drawn on the layer of the items they join. Review image snapshots.
 
 ### New
 
 - Host API for styles: register, store and validate them; the built-in style files ship in the package.
 - Editor: pick the diagram's style and hand-drawn amount, set an item's fill style, link selected label words and draw a connector from a node to itself; with the `editThemes` feature the theme menu offers **Edit theme…** and **Edit style…**.
+- Sequence boxes have `pad` and `padTop` settings, in the style and per box, for the space around their participants and under their title.
 
 ### Fixes
 
-- A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, and the diff with Layout off places each item where its version draws it.
+- Mindmaps read in every style and theme: the root's label stays readable when Sketch or a fill style hatches or removes its fill, a folded branch's +N badge keeps its fill and a readable count, and the green and teal branches of Default Light and Mermaid Default are a little darker, so every branch stands out from the page.
+- A connector from a node to itself is drawn beside the node, a curved connector next to a subgraph no longer cuts its corner, a connector is never hidden under a subgraph that holds one of its ends, and the diff with Layout off places each item where its version draws it.
+- Sequence diagrams: message labels wrap to fit their arrow (at most three lines, then "…" with the full text as a tooltip), box titles get room above the participants, participant heads never overlap, block labels are drawn over the lifelines and activation bars that cross them, and with the block width `touched` a block inside another stays within it and a block's frame goes around its notes.
 
 ## 0.5.0 — 2026-11-14
 

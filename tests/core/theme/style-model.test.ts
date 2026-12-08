@@ -45,7 +45,7 @@ describe('style model', () => {
     const f = styleFileOf({ start: clean, clean, model: m, head }) as unknown as Record<string, Record<string, Record<string, unknown>>>;
     expect(f['flowchart']!['node']!['strokeWidth']).toBe(3.2);
     expect(f['flowchart']!['edge']!['width']).toBe(2.6);
-    expect(f['flowchart']!['node']!['fontSize']).toBe(Math.round(18 * 1.15));
+    expect(f['flowchart']!['node']!['fontSize']).toBe(Math.round(16 * 1.15));
     expect(f['sequence']!['message']!['labelSize']).toBe(Math.round(16 * 1.15));
     // a control that did not change writes nothing
     expect(f['flowchart']!['node']!['radius']).toBeUndefined();

@@ -40,7 +40,7 @@ export const MENU_CSS = /* css */ `
 .mmdx-bmenu .mmdx-check { width: 14px; display: inline-block; flex: none; }
 .mmdx-bmenu .mmdx-menu-label { flex: 1; }
 .mmdx-bmenu kbd { border: 0; background: none; padding: 0 0 0 12px; color: var(--mmdx-muted); font: inherit; font-size: 11px; }
-.mmdx-bmenu hr { border: 0; border-top: 1px solid var(--mmdx-float-line); margin: 5px 2px; }
+.mmdx-bmenu hr { border: 0; border-top: 1px solid var(--mmdx-float-line); margin: 5px 2px; width: auto; align-self: stretch; }
 `;
 
 /**

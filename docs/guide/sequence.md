@@ -97,6 +97,8 @@ Icon tokens in messages and notes are drawn too (without markdown); emoji are te
 
 A message is an arrow from its sender's lifeline to its receiver's, with its text above the line (or on it, with `labelOnLine`); a message to the sender itself is a loop. A dotted message (`-->>`, `-->`, `--x`, `--)` and the dotted half arrows) is dashed with the style's `replyDash` (`4 3` in Clean), unless a preset of the diagram or the message's own metadata sets a `dash`. Half arrows draw half a triangle, or a single stroke, above or below the line at the receiver, or, reversed, at the sender.
 
+A message's text wraps at spaces so that it covers at most 90% of its arrow (with its background, when it is on the line), and a word wider than that breaks between letters. Line breaks you write (`<br>`) are kept. A label has at most three lines: the rest is cut with "…" and the whole text is the label's tooltip (and stays in the code, the editor and exports). A self message's text wraps before the next lifeline on the right (at 250 px when there is none). The rows below move down to make room. When mmdx places the participants, it still spaces them for the unwrapped text, so wrapping mostly affects participants placed by hand and very long texts. Stock Mermaid widens the space between participants to fit the text instead, and wraps only when asked to (`%%{init: {"sequence": {"wrap": true}}}%%`, `%%{wrap}%%` or a `wrap:` message prefix), without a line limit.
+
 A central connection's end is a small circle on the lifeline's centre, where the arrow stops. Mermaid opens a process at such an end that it never closes, so it draws no activation bar there, and neither does mmdx.
 
 ## Numbering
@@ -113,7 +115,9 @@ A central connection's end is a small circle on the lifeline's centre, where the
 
 The kind tags are on by default (the style's `block.showTag`). The page setting `blockTags: false` (`%%@ canvas {"blockTags":false}`, **Block kind tags** in the page's Properties) hides them; a block's own `showTag` (its metadata or its preset) still wins. See [Style file → sequence](/api/theme-file#sequence).
 
-`box` … `end` groups the participants declared inside it under a title, in its colour.
+`box` … `end` groups the participants declared inside it under a title, in its colour. The title sits above the participants, never on them: the box keeps room for it (wrapped to the box's width, at most three lines, then cut with "…" and shown in full as a tooltip). The space around the participants (`pad`) and under the title (`padTop`) come from the style (**Boxes** on the style editor's Sequence page) and can be set per box in Properties (**Padding**, **Space under the title**). See [Style file → sequence](/api/theme-file#sequence).
+
+Participants never overlap: when they are placed by hand (`x`) closer than their heads allow, the ones on the right move right until there are 10 px between heads, and a box's padding (10 px between two boxes) at a box's edge. Stock Mermaid spaces participants with `actorMargin` and pads boxes with `boxMargin` and `boxTextMargin`; mmdx keeps its own spacing (`gap`) and only pushes overlapping participants apart.
 
 ## Links
 

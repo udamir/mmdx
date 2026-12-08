@@ -83,43 +83,12 @@ sequenceDiagram
   end
 
 %% ---- diagram-studio layout (safe to keep: Mermaid ignores %% comments) ----
-%%@ canvas {"v":1,"blockSpan":"touched"}
-%%@ participant init {"h":90,"w":250,"wrap":true}
-%%@ participant env {"h":90,"x":436,"w":250,"wrap":true}
-%%@ participant net {"w":250,"h":90,"x":721,"wrap":true}
-%%@ participant vol {"w":250,"h":90,"x":1006,"wrap":true}
-%%@ participant svc {"w":250,"h":90,"x":1290,"wrap":true}
-%%@ participant repo {"w":250,"h":90,"x":1575,"wrap":true}
-%%@ participant rdc {"w":250,"h":90,"wrap":true,"x":1860}
-%%@ participant docker {"w":250,"h":90,"wrap":true,"x":2320}
-%%@ message m1 {"labelSize":22}
-%%@ message m2 {"labelSize":22}
-%%@ message m3 {"labelSize":22}
-%%@ message m4 {"labelSize":22}
-%%@ message m5 {"labelSize":22}
-%%@ message m6 {"labelSize":22}
-%%@ message m7 {"labelSize":22}
-%%@ message m8 {"labelSize":22,"dy":-13}
-%%@ message m9 {"labelSize":22}
-%%@ message m10 {"labelSize":22,"dy":-10}
-%%@ message m11 {"labelSize":22}
-%%@ message m12 {"labelSize":22,"dy":-9}
-%%@ message m13 {"labelSize":22,"dy":-8}
-%%@ message m14 {"labelSize":22}
-%%@ message m15 {"labelSize":22,"dy":-9}
-%%@ message m16 {"labelSize":22,"dy":-15}
-%%@ message m17 {"labelSize":22,"dy":-40}
-%%@ message m18 {"labelSize":22}
-%%@ message m19 {"labelSize":22}
-%%@ message m20 {"labelSize":22}
-%%@ message m21 {"labelSize":22}
-%%@ message m22 {"labelSize":22}
-%%@ message m23 {"labelSize":22}
-%%@ message m24 {"labelSize":22,"dy":-3}
-%%@ message m25 {"labelSize":22}
-%%@ message m26 {"labelSize":22,"dy":-7}
-%%@ message m28 {"labelSize":22,"dy":-6}
-%%@ message m27 {"labelSize":22}
-%%@ block b5 {"labelSize":32}
-%%@ block b3 {"labelSize":32,"dy":15}
-%%@ block b1 {"labelSize":32,"dy":-28}
+%%@ canvas {"v":1}
+%%@ participant init {"wrap":true}
+%%@ participant env {"wrap":true}
+%%@ participant net {"wrap":true}
+%%@ participant vol {"wrap":true}
+%%@ participant svc {"wrap":true}
+%%@ participant repo {"wrap":true}
+%%@ participant rdc {"wrap":true}
+%%@ participant docker {"wrap":true}

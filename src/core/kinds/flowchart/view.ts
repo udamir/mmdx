@@ -27,6 +27,11 @@ export const VIEW: ViewKind<FlowchartModel> = {
   },
   connectors: (model) =>
     model.edges.filter((e) => e.line !== 'invisible').map((e) => ({ ref: { kind: 'edge', id: e.id }, from: { kind: 'node', id: e.from }, to: { kind: 'node', id: e.to } })),
+  // a subgraph with all it holds, an edge on the layer of its higher end (an end may be a subgraph)
+  stacking(model) {
+    const end = (id: string): ItemRef => ({ kind: model.groups.has(id) && !model.nodes.has(id) ? 'group' : 'node', id });
+    return { parents: VIEW.parents(model), connectors: model.edges.map((e) => ({ ref: { kind: 'edge', id: e.id }, from: end(e.from), to: end(e.to) })) };
+  },
   frames(model, lit) {
     const out: ItemRef[] = [];
     for (const nid of lit)

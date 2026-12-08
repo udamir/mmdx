@@ -22,12 +22,13 @@ import { ActivationTracker } from '../../ids.js';
 import type { ItemMeta } from '../../meta/types.js';
 import type { Participant, SeqBlockStart, SeqMessage, SeqNote, SequenceModel } from '../../model.js';
 import { messageNumbers } from './parse.js';
-import { el, g } from '../../scene/build.js';
+import { el, g, title as tooltip } from '../../scene/build.js';
 import type { SceneNode, TextRun } from '../../scene/types.js';
 import { shapeDef } from '../../shapes/registry.js';
 import type { StyleProps } from '../../style.js';
 import type { FontSpec } from '../../text/measure.js';
 import { textBlockWidth, wrap } from '../../text/wrap.js';
+import { ELLIPSIS, fitLines } from '../../text/fit.js';
 import { fmt } from '../../scene/serialize.js';
 import { baseStyle, countBy, Defs, font, hiddenOf, itemGroup, itemLink, LINK_COLOR, linkAttr, mergeStyle, metaNum, pickStyle, presetOf, shapeNodes, stackedShapeNodes, textBlock, urlRef, withLink } from '../../render/common.js';
 import { hasLinkMarkup } from '../../text/links.js';
@@ -64,6 +65,8 @@ interface Txt {
   lines: string[];
   rich?: TextRun[][];
   w: number;
+  /** Cut short to its lines (the last ends with "…"): the whole text is the label's tooltip. */
+  cut?: boolean;
 }
 
 interface Part {
@@ -122,8 +125,13 @@ interface BlockOut {
   y0: number;
   y1: number;
   parts: Set<number>;
+  /** How far across the notes in it reach (`blockSpan: touched` puts the frame around them too). */
+  notesX0: number;
+  notesX1: number;
   elses: { y: number; label: string }[];
   depth: number;
+  /** The block it is drawn in (its fill is behind this one's labels when this one has none). */
+  parent: BlockOut | undefined;
   hidden: boolean;
 }
 
@@ -159,12 +167,17 @@ interface SeqRun {
   mt(k: ItemColl, id: string): ItemMeta;
   kit: ReturnType<typeof lazyKit>;
   hasIcons(s: string): boolean;
-  /** A text's lines (wrapped at `maxW` when given): runs when it holds icon tokens, else plain as before. */
-  textOf(text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number): Txt;
+  /**
+   * A text's lines (wrapped at `maxW` when given; at most `fit.lines`, the last cut with "…", when given): runs when it
+   * holds icon tokens, else plain as before. `fit.quiet`: its icon misses are not reported (read once already).
+   */
+  textOf(text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number, fit?: { lines: number; quiet?: boolean }): Txt;
   drawText(t: Txt, x: number, y: number, o: TextOpts): SceneNode[];
   msgStyle(it: SeqMessage): { m: ItemMeta; preset: string; st: StyleProps };
   /** A message's text, read once (its icon tokens report their misses once). */
   msgText(it: SeqMessage, st: StyleProps): Txt;
+  /** A message's label as drawn: wrapped at `maxW`, at most MSG_LINES lines, the rest cut with "…". */
+  msgLabel(it: SeqMessage, st: StyleProps, maxW: number): Txt;
 }
 
 interface NoteOut {
@@ -221,24 +234,29 @@ export function renderSequence(model: SequenceModel, env: RenderEnv): SubResult 
     W = m + L.margin / 2;
   }
 
-  // ---- draw: boxes, blocks (outer first), lifelines, processes, notes, messages, heads (and mirrored feet)
+  // ---- draw: boxes, block frames (outer first), lifelines, processes, the blocks' tags, conditions and section labels
+  // (over the lifelines and processes, which cross them), notes, messages, heads (and mirrored feet)
   const body: SceneNode[] = [];
   const boxGeom = drawBoxes(r, parts, idx, cx, bottom, body);
-  const blockGeom = drawBlocks(r, rows.blocks, cx, W, body);
+  const blockLabels: SceneNode[] = [];
+  const blockGeom = drawBlocks(r, rows.blocks, cx, W, body, blockLabels);
   const lifelines = drawLifelines(r, parts, cx, bottom, body);
   const actGeom = drawActs(r, rows.acts, parts, idx, cx, body);
+  body.push(...blockLabels);
   const noteGeom = drawNotes(r, rows.notes, body);
   const msgGeom = drawMessages(r, defs, msgs, body);
   const { partGeom, footGeom } = drawHeads(r, parts, cx, bottom, body);
 
   // ---- finish: bounds, the title, the geometry
   const pad = env.pad;
-  const bounds = {
-    x: 0,
-    y: top - (model.boxes.length ? 40 : 14) - pad,
-    w: W + L.margin / 2 + pad,
-    h: (L.mirror ? bottom + rows.headH : bottom + 24) - top + 40 + pad * 2,
-  };
+  // the page's top: 14 above the heads, 10 above the highest box (its title area)
+  let y0 = top - (model.boxes.length ? 40 : 14) - pad;
+  for (const b of boxGeom.values()) y0 = Math.min(y0, b.y - b.h / 2 - 10 - pad);
+  const y1 = (L.mirror ? bottom + rows.headH : bottom + 24) + pad + (model.boxes.length ? 0 : 26);
+  // the page's right side: past the last participant, and past the frames of blocks around their participants
+  let right = W + L.margin / 2 + pad;
+  for (const b of blockGeom.values()) right = Math.max(right, b.x + b.w / 2 + pad);
+  const bounds = { x: 0, y: y0, w: right, h: y1 - y0 };
 
   // the diagram's `title` (parsed but never drawn by the prototype, A.13): a page title above the participants
   body.unshift(...diagramTitle(bounds, model.title, ctx, family, pad));
@@ -292,13 +310,23 @@ function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
   // icon tokens in names, messages and notes draw through the media kit (a lazy chunk), asked for only when a text has one
   const kit = lazyKit();
   const hasIcons = (s: string): boolean => s.includes(':') && [...s.matchAll(ICON_TOKEN)].some((t) => ctx.icons.resolve(t[2]!, 'token') !== null);
-  const textOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number): Txt => {
+  const textOf = (text: string, fnt: FontSpec, color: string | undefined, line: number | undefined, maxW?: number, fit?: { lines: number; quiet?: boolean }): Txt => {
     const k = hasIcons(text) || hasLinkMarkup(text) ? kit() : null;
-    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics: env.diagnostics } : { diagnostics: env.diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
+    const diagnostics = fit?.quiet ? [] : env.diagnostics;
+    const runs = k ? k.labelRuns(text, { icons: k.iconResolver(ctx, color, fnt.size, line === undefined ? { diagnostics } : { diagnostics, line }), iconSize: fnt.size, links: (url) => itemLink(ctx, url) }) : null;
     if (k && runs) {
-      const r = k.wrapRuns(runs, maxW ?? 0, fnt, ctx.measure);
+      let r = k.wrapRuns(runs, maxW ?? 0, fnt, ctx.measure);
+      const cut = !!fit && r.length > fit.lines;
+      if (cut) r = cutRuns(r, fit.lines, maxW ?? 0, (l) => k.runsBlockWidth([l], fnt, ctx.measure));
       const out: Txt = { lines: r.map(k.runsText), w: k.runsBlockWidth(r, fnt, ctx.measure) };
       if (k.richLines(r)) out.rich = r;
+      if (cut) out.cut = true;
+      return out;
+    }
+    if (fit) {
+      const f = fitLines(text, maxW ?? 0, fit.lines, fnt, ctx.measure);
+      const out: Txt = { lines: f.lines, w: textBlockWidth(f.lines, fnt, ctx.measure) };
+      if (f.cut) out.cut = true;
       return out;
     }
     const lines = maxW !== undefined ? wrap(text, maxW, fnt, ctx.measure) : text.split('\n');
@@ -318,8 +346,13 @@ function seqRun(model: SequenceModel, env: RenderEnv): SeqRun {
     },
     msgText(it, st) {
       let t = msgTexts.get(it.id);
-      if (!t) msgTexts.set(it.id, (t = textOf(it.text, font(st.labelSize ?? 14, st.fontWeight || 400, st.fontFamily || family), st.labelColor ?? undefined, it.src)));
+      if (!t) msgTexts.set(it.id, (t = textOf(it.text, msgFont(st, family), st.labelColor ?? undefined, it.src)));
       return t;
+    },
+    msgLabel(it, st, maxW) {
+      // read once already (msgText): its icon misses are not reported again
+      this.msgText(it, st);
+      return textOf(it.text, msgFont(st, family), st.labelColor ?? undefined, it.src, maxW, { lines: MSG_LINES, quiet: true });
     },
   };
 }
@@ -404,7 +437,35 @@ function placeParts(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, 
     if (mx !== undefined) cx[i] = mx;
     else if (i > 0) cx[i] = cx[i - 1]! + (auto[i]! - auto[i - 1]!);
   });
+  keepApart(r, parts, idx, cx);
   return { cx, auto };
+}
+
+/**
+ * Heads never overlap (participants placed by hand included): left to right, each head starts at least PART_GAP past
+ * the one before it in the same box (or both in none); past a box's edge, its padding and PART_GAP; between two boxes,
+ * both paddings and BOX_GAP between the frames. A participant pushed right takes the ones after it along only as far
+ * as they would overlap.
+ */
+function keepApart(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, number>, cx: number[]): void {
+  const box = new Map<number, { id: string; pad: number }>();
+  for (const bx of r.model.boxes) {
+    if (r.hidden.box.has(bx.id)) continue;
+    const pad = boxPad(boxStyle(r, bx));
+    for (const id of bx.members) {
+      const i = idx.get(id);
+      if (i !== undefined) box.set(i, { id: bx.id, pad });
+    }
+  }
+  const order = parts.map((_, i) => i).filter((i) => !parts[i]!.hidden).sort((a, b) => cx[a]! - cx[b]! || a - b);
+  for (let k = 1; k < order.length; k++) {
+    const a = order[k - 1]!, b = order[k]!;
+    const ba = box.get(a), bb = box.get(b);
+    // in one box (or none): PART_GAP between the heads; else the boxes' pads and BOX_GAP between two boxes' frames
+    const apart = ba?.id === bb?.id ? PART_GAP : (ba?.pad ?? 0) + (bb?.pad ?? 0) + (ba && bb ? BOX_GAP : PART_GAP);
+    const need = parts[a]!.w / 2 + parts[b]!.w / 2 + apart;
+    if (cx[b]! - cx[a]! < need) cx[b] = cx[a]! + need;
+  }
 }
 
 /** The vertical pass: the items row by row in code order — messages (self, created and destroyed participants, processes opened and closed), notes, blocks and their sections. */
@@ -437,7 +498,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
     if (!lv) return cxOf(pid);
     return cxOf(pid) + (lv - 1) * 5 + dir * (s[lv - 1]!.data.w / 2);
   };
-  const activate = (pid: string, y0: number, from?: string): void => {
+  const activate = (pid: string, y0: number, from?: string): Act =>
     tracker.open(pid, (id) => {
       const m = mt('activations', id);
       const pr = presetOf(P.activation, str(m.preset));
@@ -445,8 +506,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const a: Act = { y0, st, w: metaNum(m.w) || toNum(pr?.w) || S.activation.w || 14 };
       if (from !== undefined) a.from = from;
       return a;
-    });
-  };
+    }).data;
   const deactivate = (pid: string, y1: number, to?: string): void => {
     const a = tracker.close(pid);
     if (!a) return;
@@ -475,33 +535,38 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const { m, st, preset } = r.msgStyle(it);
       const isHidden = hidden.participant.has(it.from) || hidden.participant.has(it.to) || hidden.message.has(it.id) || inHiddenBlock();
       y += metaNum(m.dy) || 0;
-      const text = r.msgText(it, st);
-      const lines = text.lines;
       const lh = (st.labelSize ?? 14) * L.lineH;
-      const labelH = lines.length * lh;
       const self = it.from === it.to;
       const num = numbers.get(it.id) ?? 0;
       if (self) {
-        const ly = y + 14;
         const x0 = actEdge(it.from, 1);
+        // the label (right of the loop) wraps before the next lifeline on the right, else at SELF_LABEL_W
+        const text = r.msgLabel(it, st, selfLabelWidth(cx, cxOf(it.from), x0));
+        const lines = text.lines, labelH = lines.length * lh;
+        const ly = y + 14;
         msgs.push({ it, st, m, preset, hidden: isHidden, self: true, y: ly, x0, x1: x0 + 60, text, lines, lh, num, bg: currentFill() });
         y = ly + 34 + Math.max(0, labelH - 30);
       } else {
         const made = createdBy.get(it.id);
         // a created participant's head is centred on its creating message: room for its upper half first
         if (made && made.p.id === it.to) y += made.h / 2;
-        const ly = y + (st.labelOnLine ? Math.max(L.rowH, labelH + 18) / 2 : labelH + 8);
         const dir = cxOf(it.to) > cxOf(it.from) ? 1 : -1;
-        if (it.activate) activate(it.to, ly - 12, it.id);
+        // a process opened by the message (`+`): the arrow ends at its edge; its top follows the label's height
+        const opened = it.activate ? activate(it.to, 0, it.id) : null;
         let x0 = actEdge(it.from, dir);
         let x1 = actEdge(it.to, -dir);
         // central connections end at the circle on the lifeline's centre
         if (it.central === 'from' || it.central === 'both') x0 = cxOf(it.from) + dir * CENTRAL_R;
         if (it.central === 'to' || it.central === 'both') x1 = cxOf(it.to) - dir * CENTRAL_R;
-        if (made && made.p.id === it.to) {
-          made.createdY = ly;
-          x1 = cxOf(it.to) - dir * (made.w / 2 + 3);
-        }
+        if (made && made.p.id === it.to) x1 = cxOf(it.to) - dir * (made.w / 2 + 3);
+        // the label wraps to cover at most MSG_LABEL_SHARE of the arrow (on the line: with its background's padding), in
+        // at most MSG_LINES lines
+        const share = Math.abs(x1 - x0) * MSG_LABEL_SHARE;
+        const text = r.msgLabel(it, st, Math.max(1, st.labelOnLine ? share - 2 * ON_LINE_PAD : share));
+        const lines = text.lines, labelH = lines.length * lh;
+        const ly = y + (st.labelOnLine ? Math.max(L.rowH, labelH + 18) / 2 : labelH + 8);
+        if (opened) opened.y0 = ly - 12;
+        if (made && made.p.id === it.to) made.createdY = ly;
         msgs.push({ it, st, m, preset, hidden: isHidden, self: false, y: ly, x0, x1, text, lines, lh, num, bg: currentFill() });
         if (it.deactivate) deactivate(it.from, ly + 12, it.id);
         y = ly + (st.labelOnLine ? Math.max(L.rowH, labelH + 18) / 2 : 12);
@@ -525,10 +590,13 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const text = r.textOf(it.text, font(fontSize, 400, family), st.text, it.src);
       const [x0, x1] = noteSpan(it, it.targets.map(cxOf), text.w + 24);
       const h = text.lines.length * fontSize * 1.3 + 16;
-      notes.push({
-        it, st, m, x0, x1, y0: y + 6, h, text,
-        hidden: it.targets.some((t) => hidden.participant.has(t)) || hidden.note.has(it.id) || inHiddenBlock(),
-      });
+      const noteHidden = it.targets.some((t) => hidden.participant.has(t)) || hidden.note.has(it.id) || inHiddenBlock();
+      notes.push({ it, st, m, x0, x1, y0: y + 6, h, text, hidden: noteHidden });
+      if (!noteHidden)
+        for (const b of blockStack) {
+          b.notesX0 = Math.min(b.notesX0, x0);
+          b.notesX1 = Math.max(b.notesX1, x1);
+        }
       y += h + 18;
       touched(it.targets);
     } else if (it.kind === 'blockStart') {
@@ -536,7 +604,7 @@ function verticalPass(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string
       const fill = it.color ? it.color : undefined;
       const st = mergeStyle(ctx, S.block, L.blockTags ? null : { showTag: false }, baseStyle(meta, 'block'), fill ? { fill } : null, presetOf(P.block, str(m.preset)), pickStyle(m, ['showTag']));
       y += metaNum(m.dy) || 0;
-      const b: BlockOut = { it, m, st, y0: y, y1: y, parts: new Set(), elses: [], depth: blockStack.length, hidden: hidden.block.has(it.id) || inHiddenBlock() };
+      const b: BlockOut = { it, m, st, y0: y, y1: y, parts: new Set(), notesX0: Infinity, notesX1: -Infinity, elses: [], depth: blockStack.length, parent: blockStack[blockStack.length - 1], hidden: hidden.block.has(it.id) || inHiddenBlock() };
       blockStack.push(b);
       y += L.blockGapTop * (it.label || st.showTag ? 1 : 0.5);
     } else if (it.kind === 'blockElse') {
@@ -588,10 +656,25 @@ function noteSpan(it: SeqNote, xs: readonly number[], tw: number): [number, numb
   return [x0, x0 + tw];
 }
 
-/** Mermaid's participant boxes (`box`): around their members' heads, down around the mirrored feet too. */
+/** A box's style: theme → preset → Mermaid's own colour (box rgb(…) Label) → the box's overrides. */
+function boxStyle(r: SeqRun, bx: SequenceModel['boxes'][number]): StyleProps {
+  const { env, S, P, mt } = r;
+  const bm = mt('boxes', bx.id);
+  return mergeStyle(env.ctx, S.box, baseStyle(env.meta, 'box'), presetOf(P.box, str(bm.preset)), bx.color ? { fill: bx.color } : null, pickStyle(bm));
+}
+
+/** A box's padding around its participants (sides, bottom, above its title). */
+const boxPad = (st: StyleProps): number => st.pad ?? 12;
+
+/**
+ * Mermaid's participant boxes (`box`): around their members' heads (`pad` on the sides and below, down around the
+ * mirrored feet too) with the title above them: `pad` above the title, the title (wrapped to the box, at most
+ * MSG_LINES lines, cut with "…" and the whole title as its tooltip), then `padTop` above the heads; a box without a
+ * title is `pad` + `padTop` above them.
+ */
 function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, number>, cx: readonly number[], bottom: number, body: SceneNode[]): Map<string, BoxGeom> {
-  const { model, env, S, P, L, family, hidden, mt } = r;
-  const { ctx, meta } = env;
+  const { model, env, L, family, hidden, mt } = r;
+  const { ctx } = env;
   const top = L.top;
   const boxGeom = new Map<string, BoxGeom>();
   for (const bx of model.boxes) {
@@ -599,8 +682,8 @@ function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, n
     const ids = bx.members.map((id) => idx.get(id)).filter((i): i is number => i !== undefined);
     if (!ids.length) continue;
     const bm = mt('boxes', bx.id);
-    // theme → preset → Mermaid's own colour (box rgb(…) Label) → this box's overrides
-    const bst = mergeStyle(ctx, S.box, baseStyle(meta, 'box'), presetOf(P.box, str(bm.preset)), bx.color ? { fill: bx.color } : null, pickStyle(bm));
+    const bst = boxStyle(r, bx);
+    const pad = boxPad(bst), padTop = bst.padTop ?? 18;
     // with participants repeated at the bottom, the box reaches down around those copies too
     let maxH = -Infinity, x0 = Infinity, x1 = -Infinity;
     for (const i of ids) {
@@ -609,58 +692,93 @@ function drawBoxes(r: SeqRun, parts: readonly Part[], idx: ReadonlyMap<string, n
       x0 = Math.min(x0, cx[i]! - pt.w / 2);
       x1 = Math.max(x1, cx[i]! + pt.w / 2);
     }
-    x0 -= 12;
-    x1 += 12;
-    const boxBottom = L.mirror ? bottom + maxH + 12 : bottom + 10;
+    x0 -= pad;
+    x1 += pad;
+    const size = bst.labelSize ?? 14;
+    const fnt = font(size, bst.fontWeight || 400, family);
+    const title = bx.label ? fitLines(bx.label, Math.max(1, x1 - x0 - 2 * pad), MSG_LINES, fnt, ctx.measure) : null;
+    const titleH = title ? title.lines.length * size * 1.3 : 0;
+    const y0 = top - pad - titleH - padTop;
+    const boxBottom = L.mirror ? bottom + maxH + pad : bottom + Math.max(0, pad - 2);
     const href = itemLink(ctx, bm.link);
     const children: SceneNode[] = [
       el('rect', {
-        x: x0, y: top - 30, width: x1 - x0, height: boxBottom - top + 30, rx: 8,
+        x: x0, y: y0, width: x1 - x0, height: boxBottom - y0, rx: 8,
         fill: bst.fill, stroke: bst.stroke, 'stroke-width': bst.strokeWidth, ...dashAttrs(bst.dash, bst.strokeWidth ?? 1.5),
       }),
     ];
-    if (bx.label)
-      children.push(
-        ...withLink(href, [
-          textBlock([bx.label], (x0 + x1) / 2, top - 14, { size: bst.labelSize ?? 14, color: href ? LINK_COLOR : bst.text || ctx.color('@title') || '#333', family, underline: !!href }),
-        ]),
-      );
+    if (title) {
+      const t = withLink(href, [
+        textBlock(title.lines, (x0 + x1) / 2, y0 + pad + titleH / 2, { size, weight: bst.fontWeight || 400, color: href ? LINK_COLOR : bst.text || ctx.color('@title') || '#333', family, underline: !!href }),
+      ]);
+      children.push(...(title.cut ? [g({ class: 'box-title' }, [tooltip(bx.label), ...t])] : t));
+    }
     body.push(itemGroup('box', bx.id, 'box', children, linkAttr(href)));
-    boxGeom.set(bx.id, { x: (x0 + x1) / 2, y: (top - 30 + boxBottom) / 2, w: x1 - x0, h: boxBottom - top + 30 });
+    boxGeom.set(bx.id, { x: (x0 + x1) / 2, y: (y0 + boxBottom) / 2, w: x1 - x0, h: boxBottom - y0 });
   }
   return boxGeom;
 }
 
-/** The blocks, outer first: the page's width (or around their participants), the kind tag, the label, the sections' dashed lines. */
-function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[], W: number, body: SceneNode[]): Map<string, BoxGeom & { y0: number; y1: number }> {
+/**
+ * The blocks, outer first: the frame (the page's width, or around their participants) and the sections' dashed lines
+ * into `body`; the kind tag, the condition and the sections' labels into `labels`, a part of the block drawn over the
+ * lifelines and processes that cross it (each text on a backdrop of the colour behind it, so a lifeline or a process
+ * never runs through the letters).
+ */
+function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[], W: number, body: SceneNode[], labels: SceneNode[]): Map<string, BoxGeom & { y0: number; y1: number }> {
   const { env, L, family } = r;
   const { ctx } = env;
   const blockGeom = new Map<string, BoxGeom & { y0: number; y1: number }>();
   const fullX0 = L.margin / 2, fullX1 = W;
+  const step = L.blockPad + 6;
+  const touched = (L.blockSpan || 'full') !== 'full';
+  // `touched`: a frame 60 px past its participants and 12 px past its notes, around the blocks in it a step further
+  // out (a block ends before the one it is in: `blocks` has the inner ones first)
+  const spans = new Map<BlockOut, [number, number]>();
+  if (touched)
+    for (const b of blocks) {
+      if (b.hidden || !b.parts.size) continue;
+      let [lo, hi] = spans.get(b) ?? [Infinity, -Infinity];
+      for (const i of b.parts) {
+        lo = Math.min(lo, cx[i]! - 60);
+        hi = Math.max(hi, cx[i]! + 60);
+      }
+      lo = Math.min(lo, b.notesX0 - 12);
+      hi = Math.max(hi, b.notesX1 + 12);
+      spans.set(b, [lo, hi]);
+      if (b.parent) {
+        const [plo, phi] = spans.get(b.parent) ?? [Infinity, -Infinity];
+        spans.set(b.parent, [Math.min(plo, lo - step), Math.max(phi, hi + step)]);
+      }
+    }
   for (const b of [...blocks].sort((p, q) => p.depth - q.depth)) {
     if (b.hidden) continue;
     const { st } = b;
     const labelSize = st.labelSize ?? 14, sw = st.strokeWidth ?? 1.5;
     let x0: number, x1: number;
-    const inset = b.depth * (L.blockPad + 6);
-    if ((L.blockSpan || 'full') === 'full' || !b.parts.size) {
+    const span = spans.get(b);
+    if (span) [x0, x1] = span;
+    else {
+      const inset = b.depth * step;
       x0 = fullX0 + inset;
       x1 = fullX1 - inset;
-    } else {
-      let lo = Infinity, hi = -Infinity;
-      for (const i of b.parts) {
-        lo = Math.min(lo, cx[i]!);
-        hi = Math.max(hi, cx[i]!);
-      }
-      x0 = lo - 60 - inset;
-      x1 = hi + 60 + inset;
     }
     const tag = st.showTag && b.it.block !== 'rect' ? b.it.block : '';
     const inner: SceneNode[] = shapeNodes('rect', { x: (x0 + x1) / 2, y: (b.y0 + b.y1) / 2, w: x1 - x0, h: b.y1 - b.y0 }, st);
+    const caption: SceneNode[] = [];
+    const bg = labelGround(r, b);
+    // a text on its backdrop (solid: the look leaves it as it is)
+    const backed = (text: string, x: number, y: number, o: TextOpts): SceneNode => {
+      const w = ctx.measure.width(text, font(o.size, o.weight ?? 400, o.family ?? family));
+      return g({ class: 'look-solid' }, [
+        el('rect', { x: x - 4, y: y - o.size * 0.7, width: w + 8, height: o.size * 1.4, fill: bg }),
+        textBlock([text], x, y, o),
+      ]);
+    };
     let lx = x0 + 12;
     if (tag) {
       const tw = ctx.measure.width(tag, font(labelSize * 0.8, 700, family)) + 16;
-      inner.push(g({ class: 'look-solid' }, [
+      caption.push(g({ class: 'look-solid' }, [
         el('path', { d: `M${fmt(x0)},${fmt(b.y0)} h${fmt(tw)} v${fmt(labelSize + 4)} l-8,8 H${fmt(x0)} Z`, fill: st.stroke }),
         textBlock([tag], x0 + tw / 2 - 2, b.y0 + (labelSize + 10) / 2, { size: labelSize * 0.8, weight: 700, color: onColor(st.stroke), family }),
       ]));
@@ -668,9 +786,9 @@ function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[
     }
     const href = itemLink(ctx, b.m.link);
     if (b.it.label)
-      inner.push(
+      caption.push(
         ...withLink(href, [
-          textBlock([tag ? `[${b.it.label}]` : b.it.label], lx, b.y0 + 28, {
+          backed(tag ? `[${b.it.label}]` : b.it.label, lx, b.y0 + 28, {
             size: labelSize, weight: st.fontWeight || 400, color: href ? LINK_COLOR : st.labelColor ?? undefined,
             family: st.fontFamily || family, anchor: 'start', underline: !!href,
           }),
@@ -678,12 +796,28 @@ function drawBlocks(r: SeqRun, blocks: readonly BlockOut[], cx: readonly number[
       );
     for (const e of b.elses) {
       inner.push(el('line', { x1: x0, y1: e.y, x2: x1, y2: e.y, stroke: st.stroke, 'stroke-width': sw * 0.6, 'stroke-dasharray': '7 5' }));
-      if (e.label) inner.push(textBlock([`[${e.label}]`], lx, e.y + 20, { size: labelSize * 0.85, color: st.labelColor ?? undefined, family, anchor: 'start' }));
+      if (e.label) caption.push(backed(`[${e.label}]`, lx, e.y + 20, { size: labelSize * 0.85, color: st.labelColor ?? undefined, family, anchor: 'start' }));
     }
     body.push(itemGroup('block', b.it.id, 'block', inner, linkAttr(href)));
+    // the same item (selecting, hovering and editing it work on either); a part of its own in the diff and the morph
+    if (caption.length) labels.push(itemGroup('block', b.it.id, 'block-label', caption, linkAttr(href), 'label'));
     blockGeom.set(b.it.id, { x: (x0 + x1) / 2, y: (b.y0 + b.y1) / 2, w: x1 - x0, h: b.y1 - b.y0, y0: b.y0, y1: b.y1 });
   }
   return blockGeom;
+}
+
+/**
+ * The colour behind a block's labels: its own fill when it is drawn solid, else that of the block it is in, else the
+ * page (a patterned or unfilled block shows the page there, as the look's halo does).
+ */
+function labelGround(r: SeqRun, b: BlockOut): string {
+  const look = r.env.theme.look.fillStyle;
+  for (let x: BlockOut | undefined = b; x; x = x.parent) {
+    const f = x.st.fill, fs = x.st.fillStyle ?? look;
+    if (fs !== 'solid') return r.env.paper;
+    if (f && f !== 'none' && f !== 'transparent') return f;
+  }
+  return r.env.paper;
 }
 
 /** The lifelines (from a created participant's row, to a destroyed one's cross) and the editor's handle on each. */
@@ -801,11 +935,11 @@ function drawMessages(r: SeqRun, defs: Defs, msgs: readonly MsgOut[], body: Scen
         el('circle', { cx: x + 54, cy: yy + 12, r: 2.5, fill: st.color }),
         // the loop comes back leftwards; a reversed head sits where it leaves the lifeline
         ...halfHead(it, it.reverse ? x : x + 2, it.reverse ? yy : yy + 24, -1, -1, size, width * 0.75, st.color),
-        ...withLink(href, [
-          ...r.drawText(gm.text, x + 66, yy + 12, {
+        ...tipped(gm, withLink(href, [
+          ...r.drawText(gm.text, x + SELF_LABEL_DX, yy + 12, {
             size: labelSize, color: labelColor, family: st.fontFamily || family, weight: st.fontWeight || 400, anchor: 'start', lh: L.lineH, underline: !!href,
           }),
-        ]),
+        ])),
       );
       if (gm.num) inner.push(...numberBadge(gm.num, x + 12, yy, st.color, family));
       msgGeom.set(it.id, { x0: x, x1: x + 60, y: yy, self: true });
@@ -835,8 +969,8 @@ function drawMessages(r: SeqRun, defs: Defs, msgs: readonly MsgOut[], body: Scen
             }),
           ]),
         ];
-        if (st.labelOnLine) inner.push(g({ class: 'look-solid' }, [el('rect', { x: cxm - tw / 2 - 6, y: ty - th / 2, width: tw + 12, height: th, fill: gm.bg }), ...lbl]));
-        else inner.push(...lbl);
+        if (st.labelOnLine) inner.push(g({ class: 'look-solid' }, [...(gm.text.cut ? [tooltip(gm.it.text)] : []), el('rect', { x: cxm - tw / 2 - ON_LINE_PAD, y: ty - th / 2, width: tw + 2 * ON_LINE_PAD, height: th, fill: gm.bg }), ...lbl]));
+        else inner.push(...tipped(gm, lbl));
       }
       if (gm.num) inner.push(...numberBadge(gm.num, x0 + (x1 > x0 ? 12 : -12), yy, st.color, family));
       msgGeom.set(it.id, { x0, x1, y: yy });
@@ -844,6 +978,11 @@ function drawMessages(r: SeqRun, defs: Defs, msgs: readonly MsgOut[], body: Scen
     body.push(itemGroup('message', it.id, 'message', inner, { 'data-from': it.from, 'data-to': it.to, ...linkAttr(href) }));
   }
   return msgGeom;
+}
+
+/** A label cut short (its last line ends with "…"): in a group whose tooltip is the whole text. */
+function tipped(gm: MsgOut, nodes: SceneNode[]): SceneNode[] {
+  return gm.text.cut ? [g({ class: 'msg-label' }, [tooltip(gm.it.text), ...nodes])] : nodes;
 }
 
 /** The participants' heads (at a created one's row), and their mirrored feet at the bottom (under a destroyed one's cross). */
@@ -918,6 +1057,45 @@ function headNodes(r: SeqRun, x: Part, px: number, cy: number, href: ReturnType<
 
 /** Radius of a central connection's circle. */
 const CENTRAL_R = 5;
+
+/** A message label's lines at most; the rest is cut with "…" (the whole text is its tooltip). */
+const MSG_LINES = 3;
+/** The share of its arrow a message label may cover (it wraps to fit). */
+const MSG_LABEL_SHARE = 0.9;
+/** A self message's label: where it starts right of the lifeline, its widest when no lifeline is to its right, its narrowest. */
+const SELF_LABEL_DX = 66, SELF_LABEL_W = 250, SELF_LABEL_MIN = 120;
+/** The padding of a label's background on the line, each side. */
+const ON_LINE_PAD = 6;
+/** The least space between two participants' heads, and between two boxes. */
+const PART_GAP = 10, BOX_GAP = 10;
+
+/** A message label's font. */
+const msgFont = (st: StyleProps, family: string): FontSpec => font(st.labelSize ?? 14, st.fontWeight || 400, st.fontFamily || family);
+
+/** A self message's label width: up to the next lifeline on the right (12 px short), else SELF_LABEL_W; at least SELF_LABEL_MIN. */
+function selfLabelWidth(cx: readonly number[], at: number, x0: number): number {
+  let next = Infinity;
+  for (const v of cx) if (v > at && v < next) next = v;
+  return Number.isFinite(next) ? Math.max(SELF_LABEL_MIN, next - (x0 + SELF_LABEL_DX) - 12) : SELF_LABEL_W;
+}
+
+/** Rich lines cut to `max`: the last one shortened (text from its end, then icons) until it fits `maxW` with "…" after it. */
+function cutRuns(lines: readonly TextRun[][], max: number, maxW: number, width: (l: readonly TextRun[]) => number): TextRun[][] {
+  const out = lines.slice(0, max);
+  const last = (out[max - 1] ?? []).map((x) => ({ ...x }));
+  const tail = (): TextRun[] => {
+    const prev = last[last.length - 1];
+    return [...last, { text: ELLIPSIS, mark: null, ...(prev?.href ? { href: prev.href } : {}) }];
+  };
+  while (last.length && maxW > 0 && width(tail()) > maxW) {
+    const x = last[last.length - 1]!;
+    const chars = [...x.text];
+    if (x.icon || chars.length <= 1) last.pop();
+    else x.text = chars.slice(0, -1).join('').trimEnd();
+  }
+  out[max - 1] = tail();
+  return out;
+}
 
 /** Text on a badge or tag of colour `bg`: white, else near-black, else black, the first that reads at 4.5:1 (WCAG). */
 const onColor = (bg: string | undefined): string => {

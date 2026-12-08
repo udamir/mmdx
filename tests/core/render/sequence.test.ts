@@ -36,11 +36,15 @@ const geomOf = (src: string): SequenceGeometry => {
 };
 
 /** The `<g>` of an item in the SVG. */
+/** The markup of an item (every part of it: a block's frame and its labels are drawn apart). */
 const groupOf = (svg: string, kind: string, id: string): string => {
-  const at = svg.indexOf(`data-kind="${kind}" data-id="${id}"`);
-  if (at < 0) return '';
-  const end = svg.indexOf('data-kind=', at + 20);
-  return svg.slice(at, end < 0 ? undefined : end);
+  const key = `data-kind="${kind}" data-id="${id}"`;
+  let out = '';
+  for (let at = svg.indexOf(key); at >= 0; at = svg.indexOf(key, at + key.length)) {
+    const end = svg.indexOf('data-kind=', at + 20);
+    out += svg.slice(at, end < 0 ? undefined : end);
+  }
+  return out;
 };
 
 describe('sequence rendering: Mermaid features', () => {
@@ -135,6 +139,39 @@ describe('sequence look defaults (T11.2): dotted replies dashed, block kind tags
     expect(tag(renderProd(`${SRC}%%@ canvas {"blockTags":false}\n%%@ block b1 {"showTag":true}`).svg)).toBe(true);
     expect(tag(renderProd(`${SRC}%%@ block b1 {"showTag":false}`).svg)).toBe(false);
     for (const theme of THEME_IDS) expect(tag(renderProd(SRC, theme).svg), theme).toBe(true);
+  });
+});
+
+describe('blockSpan touched: frames around their participants', () => {
+  const SRC = `sequenceDiagram
+  participant A
+  participant B
+  participant C
+  loop outer
+    A->>C: call
+    opt inner
+      B->>C: post
+      Note over C: a long note over C
+    end
+  end
+%%@ canvas {"blockSpan":"touched"}
+`;
+  const edges = (g: SequenceGeometry, id: string): [number, number] => {
+    const b = g.blocks.get(id)!;
+    return [b.x - b.w / 2, b.x + b.w / 2];
+  };
+  it('a block in another stays inside it, a step in; a note in a block stays inside its frame; the page holds them', () => {
+    const g = geomOf(SRC);
+    const [o0, o1] = edges(g, 'b1'), [i0, i1] = edges(g, 'b2');
+    const n = g.notes.get('n1')!;
+    expect(i0).toBeGreaterThan(o0);
+    expect(i1).toBeLessThan(o1);
+    expect(n.x - n.w / 2).toBeGreaterThan(i0);
+    expect(n.x + n.w / 2).toBeLessThan(i1);
+    // 60 px past the participants
+    const c = g.participants.get('C')!.x;
+    expect(i1).toBeGreaterThanOrEqual(c + 60);
+    expect(renderProd(SRC).result.bounds.w).toBeGreaterThan(o1);
   });
 });
 
